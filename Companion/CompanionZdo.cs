@@ -1,0 +1,160 @@
+using UnityEngine;
+
+namespace BondedCompanion.Companion;
+
+/// <summary>What a companion does when it isn't fighting.</summary>
+internal enum CompanionOrder
+{
+    Follow = 0,
+    Stay = 1,
+    Guard = 2,
+}
+
+/// <summary>When a companion fights.</summary>
+internal enum CombatMode
+{
+    /// <summary>Never starts a fight.</summary>
+    Passive = 0,
+
+    /// <summary>Only fights what is attacking its owner or itself.</summary>
+    Defensive = 1,
+
+    /// <summary>Seeks out enemies, as vanilla tames do.</summary>
+    Offensive = 2,
+}
+
+/// <summary>
+/// The companion's network data. It's the only thing other players need: whose companion it is, what it was told to do
+/// and whether it's injured. Only the ZDO owner writes it.
+/// </summary>
+internal static class CompanionZdo
+{
+    /// <summary>The owner's player ID (Player.GetPlayerID), which stays the same across sessions.</summary>
+    private static readonly int OwnerKey = "bondedcompanion_owner".GetStableHashCode();
+
+    /// <summary>The owner's character this session. It changes when they log in again or respawn.</summary>
+    private static readonly int OwnerCharacterUserKey = "bondedcompanion_owner_char_user".GetStableHashCode();
+
+    private static readonly int OwnerCharacterIdKey = "bondedcompanion_owner_char_id".GetStableHashCode();
+
+    private static readonly int OwnerNameKey = "bondedcompanion_owner_name".GetStableHashCode();
+
+    /// <summary>The companion's lasting ID, kept in the owner's save.</summary>
+    private static readonly int CompanionIdKey = "bondedcompanion_id".GetStableHashCode();
+
+    /// <summary>Which spawn of the companion this is: a copy with an older spawn is a leftover to remove.</summary>
+    private static readonly int SpawnKey = "bondedcompanion_spawn".GetStableHashCode();
+
+    private static readonly int OrderKey = "bondedcompanion_order".GetStableHashCode();
+    private static readonly int GuardPointKey = "bondedcompanion_guard_point".GetStableHashCode();
+    private static readonly int CombatModeKey = "bondedcompanion_combat_mode".GetStableHashCode();
+
+    /// <summary>When the injury ends by itself, in ZNet time ticks; 0 when not injured.</summary>
+    private static readonly int InjuredUntilKey = "bondedcompanion_injured_until".GetStableHashCode();
+
+    /// <summary>On the owner's player: the spawn of their companion, so others can spot a leftover copy.</summary>
+    public static readonly int PlayerSpawnKey = "bondedcompanion_player_spawn".GetStableHashCode();
+
+    public static bool IsCompanion(ZDO zdo)
+    {
+        return zdo != null && zdo.GetLong(OwnerKey) != 0L;
+    }
+
+    public static long Owner(ZDO zdo)
+    {
+        return zdo.GetLong(OwnerKey);
+    }
+
+    public static ZDOID OwnerCharacter(ZDO zdo)
+    {
+        return new ZDOID(zdo.GetLong(OwnerCharacterUserKey), (uint)zdo.GetLong(OwnerCharacterIdKey));
+    }
+
+    public static string OwnerName(ZDO zdo)
+    {
+        return zdo.GetString(OwnerNameKey);
+    }
+
+    public static string CompanionId(ZDO zdo)
+    {
+        return zdo.GetString(CompanionIdKey);
+    }
+
+    public static string Spawn(ZDO zdo)
+    {
+        return zdo.GetString(SpawnKey);
+    }
+
+    public static CompanionOrder Order(ZDO zdo)
+    {
+        return (CompanionOrder)zdo.GetInt(OrderKey);
+    }
+
+    public static Vector3 GuardPoint(ZDO zdo)
+    {
+        return zdo.GetVec3(GuardPointKey, zdo.GetPosition());
+    }
+
+    public static CombatMode Combat(ZDO zdo)
+    {
+        return (CombatMode)zdo.GetInt(CombatModeKey, (int)CombatMode.Defensive);
+    }
+
+    public static long InjuredUntil(ZDO zdo)
+    {
+        return zdo.GetLong(InjuredUntilKey);
+    }
+
+    public static bool IsInjured(ZDO zdo)
+    {
+        return zdo != null && zdo.GetLong(InjuredUntilKey) != 0L;
+    }
+
+    /// <summary>Marks the animal as the companion of <paramref name="player"/>. The caller owns the ZDO.</summary>
+    public static void SetOwner(ZDO zdo, Player player, string companionId, string spawn)
+    {
+        zdo.Set(OwnerKey, player.GetPlayerID());
+        SetOwnerCharacter(zdo, player);
+        zdo.Set(CompanionIdKey, companionId);
+        zdo.Set(SpawnKey, spawn);
+    }
+
+    /// <summary>Points the companion at the owner's current character, after they log in again or respawn.</summary>
+    public static void SetOwnerCharacter(ZDO zdo, Player player)
+    {
+        ZDOID character = player.GetZDOID();
+        zdo.Set(OwnerCharacterUserKey, character.UserID);
+        zdo.Set(OwnerCharacterIdKey, character.ID);
+        zdo.Set(OwnerNameKey, player.GetPlayerName());
+    }
+
+    /// <summary>Turns the companion back into an ordinary tame.</summary>
+    public static void Clear(ZDO zdo)
+    {
+        zdo.Set(OwnerKey, 0L);
+        zdo.Set(OwnerCharacterUserKey, 0L);
+        zdo.Set(OwnerCharacterIdKey, 0L);
+        zdo.Set(OwnerNameKey, "");
+        zdo.Set(CompanionIdKey, "");
+        zdo.Set(SpawnKey, "");
+        zdo.Set(OrderKey, 0);
+        zdo.Set(CombatModeKey, (int)CombatMode.Defensive);
+        zdo.Set(InjuredUntilKey, 0L);
+    }
+
+    public static void SetOrder(ZDO zdo, CompanionOrder order, Vector3 guardPoint)
+    {
+        zdo.Set(OrderKey, (int)order);
+        zdo.Set(GuardPointKey, guardPoint);
+    }
+
+    public static void SetCombat(ZDO zdo, CombatMode mode)
+    {
+        zdo.Set(CombatModeKey, (int)mode);
+    }
+
+    public static void SetInjuredUntil(ZDO zdo, long ticks)
+    {
+        zdo.Set(InjuredUntilKey, ticks);
+    }
+}

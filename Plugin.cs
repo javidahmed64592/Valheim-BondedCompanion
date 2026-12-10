@@ -1,0 +1,50 @@
+using BepInEx;
+using BepInEx.Logging;
+
+using BondedCompanion.Behaviour;
+using BondedCompanion.Commands;
+using BondedCompanion.Companion;
+using BondedCompanion.Core;
+
+using HarmonyLib;
+
+using Jotunn.Utils;
+
+namespace BondedCompanion;
+
+/// <summary>
+/// One animal companion per character. The player bonds with one of their tames; the companion is saved with the
+/// character, so it comes along to every world and server. While its owner plays it keeps up with them, takes
+/// commands, fights by the chosen combat mode and is injured instead of killed.
+/// </summary>
+[BepInPlugin(PluginGUID, PluginName, PluginVersion)]
+[BepInDependency(Jotunn.Main.ModGuid)]
+[NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Minor)]
+public class BondedCompanionPlugin : BaseUnityPlugin
+{
+    public const string PluginGUID = "javidahmed64592.bondedcompanion";
+    public const string PluginName = "Bonded Companion";
+    public const string PluginVersion = "0.1.0";
+
+    internal static ManualLogSource _log;
+
+    private Harmony _harmony;
+
+    private void Awake()
+    {
+        _log = Logger;
+        Bonding.BindConfig(Config);
+        CompanionKeeper.BindConfig(Config);
+        Injury.BindConfig(Config);
+        CompanionCommands.BindConfig(Config);
+        Translations.Load();
+
+        _harmony = new Harmony(PluginGUID);
+        _ = SafePatcher.PatchAll(_harmony, Config, Logger);
+    }
+
+    private void OnDestroy()
+    {
+        _harmony?.UnpatchSelf();
+    }
+}
