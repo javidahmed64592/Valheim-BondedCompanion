@@ -1,4 +1,4 @@
-using BondedCompanion.Behaviour;
+using BondedCompanion.Care;
 using BondedCompanion.Core;
 using BondedCompanion.UI;
 
@@ -35,25 +35,25 @@ internal static class Tameable_Interact_Patch
 
 /// <summary>Using food on your companion feeds it.</summary>
 [HarmonyPatch(typeof(Tameable), nameof(Tameable.UseItem))]
-[Feature(Features.Injury)]
+[Feature(Features.Care)]
 internal static class Tameable_UseItem_Patch
 {
     private static void Postfix(Tameable __instance, Humanoid user, ItemDrop.ItemData item, ref bool __result)
     {
-        if (!__result && Injury.Feed(__instance, user, item))
+        if (!__result && Feeding.Feed(__instance, user, item))
         {
             __result = true;
         }
     }
 }
 
-/// <summary>Food heals an injured companion.</summary>
+/// <summary>Eating makes a companion well fed, heals an injury and grows the bond.</summary>
 [HarmonyPatch(typeof(Tameable), nameof(Tameable.OnConsumedItem))]
-[Feature(Features.Injury)]
+[Feature(Features.Care)]
 internal static class Tameable_OnConsumedItem_Patch
 {
-    private static void Postfix(Tameable __instance)
+    private static void Postfix(Tameable __instance, ItemDrop item)
     {
-        Injury.OnAte(__instance);
+        Feeding.OnAte(__instance, item);
     }
 }

@@ -1,0 +1,106 @@
+using System.IO;
+using System.Reflection;
+
+using BepInEx.Configuration;
+
+using BondedCompanion.Companion;
+
+using Jotunn.Entities;
+using Jotunn.Managers;
+
+using UnityEngine;
+
+namespace BondedCompanion.Care;
+
+/// <summary>
+/// Petting your own companion comforts you both: you get faster stamina regeneration for a while, and it heals
+/// faster. A new petting buff can only start once the last one has worn off, so it's a habit, not something to spam.
+/// </summary>
+internal static class Petting
+{
+    private const string EffectName = "SE_BondedCompanion_Comfort";
+
+    /// <summary>
+    /// ImageConversion.LoadImage's other overload takes a ReadOnlySpan, which net472's reference assemblies lack, so
+    /// the byte[] overload is called through reflection (as in HalfBeam's IconLoader).
+    /// </summary>
+    private static readonly MethodInfo LoadImageMethod = typeof(ImageConversion).GetMethod(
+        "LoadImage", [typeof(Texture2D), typeof(byte[])]);
+
+    private static readonly int EffectHash = EffectName.GetStableHashCode();
+
+    private static ConfigEntry<float> _minutes;
+    private static ConfigEntry<float> _staminaRegen;
+
+    public static void BindConfig(ConfigFile config)
+    {
+        ConfigurationManagerAttributes synced = new() { IsAdminOnly = true };
+        _minutes = config.Bind("Care", "Petting Minutes", 5f,
+            new ConfigDescription("How long petting your companion comforts you both; you can comfort each other again once it's over. (Synced with server)",
+                new AcceptableValueRange<float>(1f, 60f), synced));
+        _staminaRegen = config.Bind("Care", "Petting Stamina Regen", 0.1f,
+            new ConfigDescription("Extra stamina regeneration while comforted at bond level 1; it grows with the bond. (Synced with server)",
+                new AcceptableValueRange<float>(0f, 1f), synced));
+    }
+
+    /// <summary>Registers the player's status effect. Called from the plugin's Awake.</summary>
+    public static void Register()
+    {
+        SE_Stats effect = ScriptableObject.CreateInstance<SE_Stats>();
+        effect.name = EffectName;
+        effect.m_name = "$bondedcompanion_se_comfort";
+        effect.m_tooltip = "$bondedcompanion_se_comfort_tooltip";
+        effect.m_startMessageType = MessageHud.MessageType.TopLeft;
+        effect.m_startMessage = "$bondedcompanion_se_comfort_start";
+        effect.m_icon = LoadIcon();
+        effect.m_ttl = 300f;
+        effect.m_staminaRegenMultiplier = 1.1f;
+        _ = ItemManager.Instance.AddStatusEffect(new CustomStatusEffect(effect, fixReference: false));
+    }
+
+    /// <summary>When a player pets a companion: if it's theirs and they aren't comforted already, comforts both.</summary>
+    public static void OnPetted(Tameable tameable, Humanoid user)
+    {
+        ZNetView nview = tameable.m_nview;
+        if (user is not Player player || player != Player.m_localPlayer || nview == null || !nview.IsValid())
+        {
+            return;
+        }
+
+        ZDO zdo = nview.GetZDO();
+        if (!CompanionZdo.IsCompanion(zdo) || CompanionZdo.Owner(zdo) != player.GetPlayerID()
+            || player.GetSEMan().HaveStatusEffect(EffectHash))
+        {
+            return;
+        }
+
+        float seconds = _minutes.Value * 60f;
+        int level = Bond.Level(zdo);
+        StatusEffect effect = player.GetSEMan().AddStatusEffect(EffectHash, resetTime: true);
+        if (effect is SE_Stats stats)
+        {
+            stats.m_ttl = seconds;
+            stats.m_staminaRegenMultiplier = 1f + (_staminaRegen.Value * Bond.BuffScale(level));
+        }
+
+        nview.ClaimOwnership();
+        CareZdo.SetContentUntil(zdo, CareZdo.Until(seconds));
+        Bond.AddXp(zdo, Bond.PetXp);
+    }
+
+    private static Sprite LoadIcon()
+    {
+        using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("BondedCompanion.Icons.comfort.png");
+        if (stream == null || LoadImageMethod == null)
+        {
+            return null;
+        }
+
+        using MemoryStream memory = new();
+        stream.CopyTo(memory);
+        Texture2D texture = new(2, 2, TextureFormat.RGBA32, false) { name = "bondedcompanion_comfort" };
+        return (bool)LoadImageMethod.Invoke(null, [texture, memory.ToArray()])
+            ? Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f))
+            : null;
+    }
+}

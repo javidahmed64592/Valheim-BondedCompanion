@@ -1,3 +1,4 @@
+using BondedCompanion.Care;
 using BondedCompanion.Commands;
 using BondedCompanion.Companion;
 
@@ -41,7 +42,7 @@ internal static class CompanionHoverText
             state += ", $hud_tamehungry";
         }
 
-        string text = name + " ( " + state + " )"
+        string text = name + " ( " + state + " )\n" + CareLine(zdo)
             + "\n[<color=yellow><b>$KEY_Use</b></color>] $hud_pet";
         if (mine)
         {
@@ -49,6 +50,29 @@ internal static class CompanionHoverText
         }
 
         return Localization.instance.Localize(text);
+    }
+
+    /// <summary>Its bond level and care: "Bond 3 · Well fed · Rested".</summary>
+    public static string CareLine(ZDO zdo)
+    {
+        string line = "$bondedcompanion_bond_level " + Bond.Level(zdo).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        int tier = CareZdo.WellFedTier(zdo);
+        if (tier > 0)
+        {
+            line += " · <color=#a8e07a>$bondedcompanion_well_fed</color> ($bondedcompanion_tier_" + tier + ")";
+        }
+
+        if (CareZdo.IsRested(zdo))
+        {
+            line += " · <color=#7ac8e0>$bondedcompanion_status_rested</color>";
+        }
+
+        if (CareZdo.IsContent(zdo))
+        {
+            line += " · <color=#e0a07a>$bondedcompanion_status_content</color>";
+        }
+
+        return line;
     }
 
     /// <summary>
@@ -72,6 +96,7 @@ internal static class CompanionHoverText
         if (Time.time - tameable.m_lastPetTime > 1f)
         {
             tameable.m_lastPetTime = Time.time;
+            Petting.OnPetted(tameable, user);
             _ = tameable.m_petEffect.Create(tameable.transform.position, tameable.transform.rotation);
             user.Message(MessageHud.MessageType.Center, tameable.GetHoverName() + " " + Localization.instance.Localize(tameable.m_tameText));
         }

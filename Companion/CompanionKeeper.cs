@@ -1,5 +1,7 @@
 using BepInEx.Configuration;
 
+using BondedCompanion.Care;
+
 using UnityEngine;
 
 namespace BondedCompanion.Companion;
@@ -35,6 +37,8 @@ internal static class CompanionKeeper
     private static float _closestDistance;
     private static float _closestSince;
     private static bool _wasInjured;
+    private static bool _wasRested;
+    private static int _lastLevel;
 
     public static void BindConfig(ConfigFile config)
     {
@@ -91,7 +95,7 @@ internal static class CompanionKeeper
         _recordPlayer = player;
         _record = record;
         _current = zdo.m_uid;
-        _wasInjured = CompanionZdo.IsInjured(zdo);
+        ResetReports(zdo);
         record.Save(player);
         SetPlayerSpawn(player, record.Spawn);
     }
@@ -145,6 +149,11 @@ internal static class CompanionKeeper
             return;
         }
 
+        if (_current != zdo.m_uid)
+        {
+            ResetReports(zdo);
+        }
+
         _current = zdo.m_uid;
         if (CompanionZdo.OwnerCharacter(zdo) != player.GetZDOID())
         {
@@ -162,7 +171,7 @@ internal static class CompanionKeeper
             TakeOwnership(zdo);
         }
 
-        ReportInjury(player, zdo, record);
+        ReportChanges(player, zdo, record);
 
         if (Time.time >= _nextSnapshot)
         {
@@ -239,7 +248,7 @@ internal static class CompanionKeeper
         }
 
         _current = zdo.m_uid;
-        _wasInjured = CompanionZdo.IsInjured(zdo);
+        ResetReports(zdo);
         record.Save(player);
         SetPlayerSpawn(player, record.Spawn);
         ResetStuck(0f);
@@ -278,18 +287,42 @@ internal static class CompanionKeeper
         return record;
     }
 
-    private static void ReportInjury(Player player, ZDO zdo, CompanionRecord record)
+    /// <summary>Tells the owner when their companion is injured or recovers, becomes rested, or the bond grows.</summary>
+    private static void ReportChanges(Player player, ZDO zdo, CompanionRecord record)
     {
+        string name = CompanionText.Name(zdo, record);
         bool injured = CompanionZdo.IsInjured(zdo);
-        if (injured == _wasInjured)
+        if (injured != _wasInjured)
         {
-            return;
+            _wasInjured = injured;
+            player.Message(MessageHud.MessageType.Center,
+                Localization.instance.Localize(injured ? "$bondedcompanion_injured" : "$bondedcompanion_recovered", name));
         }
 
-        _wasInjured = injured;
-        string name = CompanionText.Name(zdo, record);
-        player.Message(MessageHud.MessageType.Center,
-            Localization.instance.Localize(injured ? "$bondedcompanion_injured" : "$bondedcompanion_recovered", name));
+        bool rested = CareZdo.IsRested(zdo);
+        if (rested && !_wasRested)
+        {
+            player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize("$bondedcompanion_rested", name));
+        }
+
+        _wasRested = rested;
+
+        int level = Bond.Level(zdo);
+        if (level > _lastLevel)
+        {
+            player.Message(MessageHud.MessageType.Center,
+                Localization.instance.Localize("$bondedcompanion_level_up", name, level.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        _lastLevel = level;
+    }
+
+    /// <summary>Starts the change messages from the companion's current state, so nothing is announced on arrival.</summary>
+    private static void ResetReports(ZDO zdo)
+    {
+        _wasInjured = CompanionZdo.IsInjured(zdo);
+        _wasRested = CareZdo.IsRested(zdo);
+        _lastLevel = Bond.Level(zdo);
     }
 
     /// <summary>Brings a following companion to its owner when it's far behind or not getting any closer.</summary>

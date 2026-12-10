@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 
+using BondedCompanion.Care;
 using BondedCompanion.Companion;
 
 using UnityEngine;
@@ -53,6 +54,7 @@ internal static class CompanionBrain
         }
 
         Injury.UpdateRecovery(ai, zdo);
+        CompanionCare.Update(ai, zdo);
 
         bool injured = CompanionZdo.IsInjured(zdo);
         CompanionOrder order = injured ? CompanionOrder.Follow : CompanionZdo.Order(zdo);

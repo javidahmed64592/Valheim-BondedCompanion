@@ -3,6 +3,8 @@ using System.Collections.Generic;
 
 using BepInEx.Configuration;
 
+using BondedCompanion.Care;
+
 using UnityEngine;
 
 namespace BondedCompanion.Companion;
@@ -94,10 +96,17 @@ internal static class Bonding
         string name = CompanionText.Name(nview.GetZDO(), null);
         nview.ClaimOwnership();
         CompanionZdo.Clear(nview.GetZDO());
+        CareZdo.Clear(nview.GetZDO());
         if (instance.TryGetComponent(out MonsterAI ai))
         {
             ai.SetFollowTarget(null);
             ai.ResetPatrolPoint();
+        }
+
+        if (instance.TryGetComponent(out Character character))
+        {
+            // Back to an ordinary tame's health, without the bond and food.
+            character.SetupMaxHealth();
         }
 
         CompanionKeeper.Forget(player);

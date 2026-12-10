@@ -1,4 +1,6 @@
 using BondedCompanion.Behaviour;
+using BondedCompanion.Care;
+using BondedCompanion.Companion;
 
 using BondedCompanion.Core;
 
@@ -24,6 +26,59 @@ internal static class Character_OnDeath_Patch
     private static void Prefix(Character __instance)
     {
         Injury.OnDeath(__instance);
+    }
+}
+
+/// <summary>A kill made together grows the bond.</summary>
+[HarmonyPatch(typeof(Character), nameof(Character.OnDeath))]
+[Feature(Features.Care)]
+internal static class Character_OnDeath_BondPatch
+{
+    private static void Prefix(Character __instance)
+    {
+        Bond.OnDeath(__instance);
+    }
+}
+
+/// <summary>A companion's maximum health grows with its food and bond.</summary>
+[HarmonyPatch(typeof(Character), nameof(Character.SetupMaxHealth))]
+[Feature(Features.Care)]
+internal static class Character_SetupMaxHealth_Patch
+{
+    private static void Postfix(Character __instance)
+    {
+        CompanionCare.AfterSetupMaxHealth(__instance);
+    }
+}
+
+/// <summary>A rested companion takes less damage.</summary>
+[HarmonyPatch(typeof(Character), nameof(Character.ApplyDamage))]
+[Feature(Features.Care)]
+internal static class Character_ApplyDamage_CarePatch
+{
+    private static void Prefix(Character __instance, HitData hit)
+    {
+        ZDO zdo = __instance.m_nview != null ? __instance.m_nview.GetZDO() : null;
+        if (zdo != null && CompanionZdo.IsCompanion(zdo))
+        {
+            hit.ApplyModifier(CompanionCare.DamageTakenFactor(zdo));
+        }
+    }
+}
+
+/// <summary>A companion hits harder as the bond grows, and when rested.</summary>
+[HarmonyPatch(typeof(SEMan), nameof(SEMan.ModifyAttack))]
+[Feature(Features.Care)]
+internal static class SEMan_ModifyAttack_Patch
+{
+    private static void Postfix(SEMan __instance, ref HitData hitData)
+    {
+        Character character = __instance.m_character;
+        ZDO zdo = character != null && character.m_nview != null ? character.m_nview.GetZDO() : null;
+        if (zdo != null && CompanionZdo.IsCompanion(zdo))
+        {
+            hitData.m_damage.Modify(CompanionCare.DamageFactor(zdo));
+        }
     }
 }
 

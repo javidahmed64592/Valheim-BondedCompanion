@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 using BepInEx.Configuration;
 
+using BondedCompanion.Care;
 using BondedCompanion.Companion;
 using BondedCompanion.Core;
 
@@ -18,11 +19,14 @@ internal static class CompanionCommands
     /// <summary>The furthest point the companion can be sent to guard.</summary>
     private const float GuardRange = 60f;
 
+    /// <summary>How far from the player /companion rest looks for a bed.</summary>
+    private const float BedRange = 60f;
+
     /// <summary>How long a first /companion release waits for the second one that confirms it.</summary>
     private const float ReleaseConfirmSeconds = 10f;
 
     private static readonly List<string> Options =
-        ["follow", "stay", "guard", "passive", "defensive", "offensive", "mode", "status", "bond", "release"];
+        ["follow", "stay", "guard", "rest", "passive", "defensive", "offensive", "mode", "status", "bond", "release"];
     private static KeyBinding _followKey;
     private static KeyBinding _guardKey;
     private static KeyBinding _combatKey;
@@ -80,7 +84,7 @@ internal static class CompanionCommands
     /// <summary>Adds the chat commands; called once the game has set up its own.</summary>
     public static void RegisterChatCommands()
     {
-        const string help = "[follow|stay|guard|passive|defensive|offensive|status|bond|release] commands your companion";
+        const string help = "[follow|stay|guard|rest|passive|defensive|offensive|status|bond|release] commands your companion";
         _ = new Terminal.ConsoleCommand("companion", help, Run, optionsFetcher: () => Options);
         _ = new Terminal.ConsoleCommand("pet", help, Run, optionsFetcher: () => Options);
     }
@@ -109,6 +113,9 @@ internal static class CompanionCommands
                 break;
             case "guard":
                 Guard(player);
+                break;
+            case "rest":
+                Rest(player);
                 break;
             case "passive":
                 SetCombat(player, CombatMode.Passive);
@@ -174,6 +181,31 @@ internal static class CompanionCommands
         Order(player, zdo, CompanionOrder.Guard, point);
     }
 
+    /// <summary>Sends the companion to lie on the nearest bed for its kind, to rest.</summary>
+    private static void Rest(Player player)
+    {
+        ZDO zdo = Companion(player);
+        if (zdo == null)
+        {
+            return;
+        }
+
+        CompanionBed bed = Resting.FindBed(zdo, player.transform.position, BedRange);
+        if (bed == null)
+        {
+            player.Message(MessageHud.MessageType.Center, "$bondedcompanion_rest_no_bed");
+            return;
+        }
+
+        if (!bed.IsSheltered())
+        {
+            player.Message(MessageHud.MessageType.Center, "$bondedcompanion_rest_no_roof");
+            return;
+        }
+
+        Order(player, zdo, CompanionOrder.Stay, bed.transform.position);
+    }
+
     private static void Order(Player player, ZDO zdo, CompanionOrder order, Vector3 point)
     {
         CompanionKeeper.TakeOwnership(zdo);
@@ -218,7 +250,24 @@ internal static class CompanionCommands
             CompanionText.Name(zdo, null),
             Localization.instance.Localize(order),
             Localization.instance.Localize(CompanionText.Combat(CompanionZdo.Combat(zdo))),
-            distance.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            distance.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            + "\n" + Localization.instance.Localize(BondProgress(zdo)));
+    }
+
+    /// <summary>"Bond 3 · Well fed (tier 2) · 120/283 to the next level".</summary>
+    private static string BondProgress(ZDO zdo)
+    {
+        int level = Bond.Level(zdo);
+        string line = UI.CompanionHoverText.CareLine(zdo);
+        if (Bond.IsMaxLevel(level))
+        {
+            return line;
+        }
+
+        float xp = CareZdo.BondXp(zdo);
+        string progress = Mathf.FloorToInt(xp).ToString(System.Globalization.CultureInfo.InvariantCulture) + "/"
+            + Mathf.CeilToInt(Bond.XpForLevel(level + 1)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return line + " · " + Localization.instance.Localize("$bondedcompanion_next_level", progress);
     }
 
     private static void BondLookedAt(Player player)
