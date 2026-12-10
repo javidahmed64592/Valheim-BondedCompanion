@@ -19,6 +19,9 @@ internal static class Feeding
     /// <summary>The food being fed by hand, for the eating hook that follows (it gets no dropped item).</summary>
     private static string _handFed;
 
+    /// <summary>An injured companion looking for food, which counts as hungry while it looks.</summary>
+    private static Tameable _injuredLooking;
+
     public static void BindConfig(ConfigFile config)
     {
         ConfigurationManagerAttributes synced = new() { IsAdminOnly = true };
@@ -28,6 +31,31 @@ internal static class Feeding
         _healthPerTier = config.Bind("Care", "Well Fed Health Per Tier", 0.1f,
             new ConfigDescription("Extra maximum health while well fed, for each tier of the food. It also heals 1 + tier times as fast. (Synced with server)",
                 new AcceptableValueRange<float>(0f, 1f), synced));
+    }
+
+    /// <summary>
+    /// Before a creature's AI looks for food on the ground: an injured companion looks even when it isn't hungry,
+    /// since food heals its injury.
+    /// </summary>
+    public static void BeforeLookForFood(MonsterAI ai)
+    {
+        Tameable tameable = ai.m_tamable;
+        ZNetView nview = tameable != null ? tameable.m_nview : null;
+        _injuredLooking = nview != null && nview.IsValid() && CompanionZdo.IsCompanion(nview.GetZDO())
+            && CompanionZdo.IsInjured(nview.GetZDO())
+            ? tameable
+            : null;
+    }
+
+    public static void AfterLookForFood()
+    {
+        _injuredLooking = null;
+    }
+
+    /// <summary>Whether <paramref name="tameable"/> should look for food as if hungry right now.</summary>
+    public static bool LooksForFood(Tameable tameable)
+    {
+        return tameable == _injuredLooking;
     }
 
     public static float HealthFactor(int tier)

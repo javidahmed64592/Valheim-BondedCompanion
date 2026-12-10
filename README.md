@@ -37,11 +37,11 @@ Using your companion (E) pets it, which comforts you both (see below).
 
 ## Keeping Up
 
-A following companion that falls far behind or gets stuck appears behind you, so it comes with you through portals and doesn't get lost on the way. It waits on land while you're sailing, swimming or sitting down.
+A following companion that falls far behind, or gets stuck while you travel, appears in a clear spot beside you, so it comes with you through portals and doesn't get lost on the way. It waits on land while you're sailing, swimming or sitting down.
 
 ## Injuries
 
-At 0 health your companion is **injured** instead of killed. It limps after you whatever it was told to do, won't fight, and enemies ignore it. Feed it to heal it straight away: use its food from your hotbar while looking at it, or drop the food nearby. Otherwise it recovers by itself after a few minutes.
+At 0 health your companion is **injured** instead of killed. It limps after you whatever it was told to do, won't fight, and enemies ignore it. Feed it to heal it straight away: use its food from your hotbar while looking at it, or drop the food nearby and it eats it, hungry or not. Otherwise it recovers by itself after a few minutes.
 
 On worlds where dying deletes your items (the Hardcore death penalty), your companion dies for good instead, as you would.
 
@@ -58,13 +58,13 @@ Like you, your companion gets by without care but is much better with it. Its ca
 | Lox | Barley, flax | Cloudberries | Bread, salad |
 | Asksvin | Fiddlehead, vineberries | Smoke puffs | Marinated greens, sizzling berry broth, sparkling shroomshake |
 
-**Rest.** Build your companion a bed with the hammer (Furniture), one for its kind from its biome's materials, and put it under a roof. Type `/companion rest`, or tell it to stay on the bed, and after half a minute lying there it's **rested**: it hits harder and takes less damage. Like your own Rested, it lasts longer the more comfortable the room is, and it heals quickly while it lies there.
+**Rest.** Build your companion a bed with the hammer (Furniture), one for its kind from its biome's materials (a straw or jute rug in that kind's colour), and put it under a roof. Type `/companion rest`, or tell it to stay on the bed, and after half a minute lying there it's **rested**: it hits harder and takes less damage. Like your own Rested, it lasts longer the more comfortable the room is, and it heals quickly while it lies there.
 
 **Petting.** Pet your companion (E) to comfort you both: faster stamina regeneration for you, faster healing for it. You can comfort each other again once it wears off.
 
 **Bond.** Your bond grows as you spend time together away from your base, win fights together and look after it. Each level gives your companion more health and damage, and makes petting's comfort stronger. The bond belongs to the companion: releasing it starts over.
 
-If [HomeBubble](https://thunderstore.io/c/valheim/p/Aestelwen/HomeBubble/) is installed, your companion's care doesn't wear off inside a bubble, just like yours.
+If [HomeBubble](https://thunderstore.io/c/valheim/p/Aestelwen/HomeBubble/) is installed, your companion's care and your comfort don't wear off inside a bubble, just like your food and Rested.
 
 ## Configuration
 

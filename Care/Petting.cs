@@ -88,6 +88,19 @@ internal static class Petting
         Bond.AddXp(zdo, Bond.PetXp);
     }
 
+    /// <summary>
+    /// After a status effect's timer moved on: inside a HomeBubble that pauses timers, the Comforted effect is held
+    /// like the player's food and Rested.
+    /// </summary>
+    public static void AfterUpdateEffect(StatusEffect effect, float dt)
+    {
+        if (effect.NameHash() == EffectHash && effect.m_character is Player player
+            && HomeBubbleCompat.PausesTimersAt(player.transform.position))
+        {
+            effect.m_time = Mathf.Max(0f, effect.m_time - dt);
+        }
+    }
+
     private static Sprite LoadIcon()
     {
         using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("BondedCompanion.Icons.comfort.png");

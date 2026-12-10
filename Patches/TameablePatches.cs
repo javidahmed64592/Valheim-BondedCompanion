@@ -57,3 +57,33 @@ internal static class Tameable_OnConsumedItem_Patch
         Feeding.OnAte(__instance, item);
     }
 }
+
+/// <summary>An injured companion looks for food on the ground even when it isn't hungry.</summary>
+[HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.UpdateConsumeItem))]
+[Feature(Features.Care)]
+internal static class MonsterAI_UpdateConsumeItem_Patch
+{
+    private static void Prefix(MonsterAI __instance)
+    {
+        Feeding.BeforeLookForFood(__instance);
+    }
+
+    private static void Finalizer()
+    {
+        Feeding.AfterLookForFood();
+    }
+}
+
+/// <summary>Counts an injured companion as hungry only while its AI looks for food.</summary>
+[HarmonyPatch(typeof(Tameable), nameof(Tameable.IsHungry))]
+[Feature(Features.Care)]
+internal static class Tameable_IsHungry_Patch
+{
+    private static void Postfix(Tameable __instance, ref bool __result)
+    {
+        if (!__result && Feeding.LooksForFood(__instance))
+        {
+            __result = true;
+        }
+    }
+}

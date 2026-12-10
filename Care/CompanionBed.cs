@@ -12,11 +12,14 @@ internal sealed class CompanionBed : MonoBehaviour
     /// <summary>The prefab name of the creature this bed is for, e.g. "Wolf".</summary>
     public string Species = "";
 
+    /// <summary>Half the bed's shorter side in metres, set when the piece is made.</summary>
+    public float HalfSize;
+
     /// <summary>
-    /// How close to the bed's centre a companion must be to lie on it, scaled with the bed. Never less than the 1.5 m
-    /// a staying companion keeps to its spot.
+    /// How close to the bed's centre a companion must be to lie on it: anywhere on the bed, and never less than the
+    /// 1.5 m a staying companion keeps to its spot.
     /// </summary>
-    public float Reach => Mathf.Max(1.6f, 1.2f * transform.lossyScale.x);
+    public float Reach => Mathf.Max(1.6f, HalfSize + 0.3f);
 
     private ZNetView _nview;
 

@@ -20,11 +20,21 @@ internal static class CompanionKeeper
     /// <summary>Time for the world around a newly arrived player to load before their companion is placed.</summary>
     private const float ArrivalDelay = 3f;
 
-    /// <summary>Within this distance a companion that isn't getting closer counts as fighting or pottering, not stuck.</summary>
-    private const float StuckMinDistance = 10f;
+    /// <summary>The player moving faster than this (metres a second) counts as travelling, for getting stuck.</summary>
+    private const float MovingSpeed = 1f;
+
+    /// <summary>Distances between the player and the companion's side to try, nearest last.</summary>
+    private static readonly float[] ArrivalGaps = [1.5f, 0.75f];
+
+    /// <summary>Directions to try, in degrees from straight behind the player.</summary>
+    private static readonly float[] ArrivalAngles = [0f, 35f, -35f, 70f, -70f, 110f, -110f, 145f, -145f, 180f];
 
     private static ConfigEntry<float> _catchUpDistance;
+    private static ConfigEntry<float> _stuckDistance;
     private static ConfigEntry<float> _stuckSeconds;
+
+    private static int _solidMask;
+    private static int _blockMask;
 
     private static Player _recordPlayer;
     private static CompanionRecord _record;
@@ -35,7 +45,8 @@ internal static class CompanionKeeper
     private static float _nextLeftoverCheck;
     private static float _arrivedAt;
     private static float _closestDistance;
-    private static float _closestSince;
+    private static float _stuckFor;
+    private static float _lastCatchUp;
     private static bool _wasInjured;
     private static bool _wasRested;
     private static int _lastLevel;
@@ -47,9 +58,13 @@ internal static class CompanionKeeper
             new ConfigDescription(
                 "A following companion further away than this many metres appears behind you, for example after you use a portal. (Synced with server)",
                 new AcceptableValueRange<float>(20f, 200f), synced));
+        _stuckDistance = config.Bind("Following", "Stuck Distance", 20f,
+            new ConfigDescription(
+                "A following companion can only get stuck further away than this many metres, so it never jumps to you around your base. (Synced with server)",
+                new AcceptableValueRange<float>(10f, 100f), synced));
         _stuckSeconds = config.Bind("Following", "Stuck Seconds", 8f,
             new ConfigDescription(
-                "A following companion that hasn't got any closer to you for this many seconds appears behind you. (Synced with server)",
+                "A following companion that hasn't got any closer while you've been on the move for this many seconds appears behind you. (Synced with server)",
                 new AcceptableValueRange<float>(3f, 60f), synced));
     }
 
@@ -240,7 +255,8 @@ internal static class CompanionKeeper
     private static void Place(Player player, CompanionRecord record)
     {
         bool staysHere = record.Order != (int)CompanionOrder.Follow && record.GuardWorld == ZNet.instance.GetWorldUID();
-        Vector3 position = staysHere ? record.GuardPosition : BehindPlayer(player);
+        GameObject prefab = ZNetScene.instance.GetPrefab(record.Prefab);
+        Vector3 position = staysHere ? record.GuardPosition : ArrivalSpot(player, prefab);
         ZDO zdo = CompanionSpawner.Spawn(record, player, position);
         if (zdo == null)
         {
@@ -325,9 +341,15 @@ internal static class CompanionKeeper
         _lastLevel = Bond.Level(zdo);
     }
 
-    /// <summary>Brings a following companion to its owner when it's far behind or not getting any closer.</summary>
+    /// <summary>
+    /// Brings a following companion to its owner when it's far behind, or stuck: well away and not getting any closer
+    /// while the owner travels. Standing still, or pottering about near it, never makes it jump.
+    /// </summary>
     private static void CatchUp(Player player, ZDO zdo, GameObject instance)
     {
+        float dt = Mathf.Min(Time.time - _lastCatchUp, 1f);
+        _lastCatchUp = Time.time;
+
         bool follows = CompanionZdo.Order(zdo) == CompanionOrder.Follow || CompanionZdo.IsInjured(zdo);
         if (!follows || !CanArriveBeside(player))
         {
@@ -344,22 +366,34 @@ internal static class CompanionKeeper
         }
 
         bool fighting = instance != null && instance.TryGetComponent(out MonsterAI ai) && ai.GetTargetCreature() != null;
-        if (instance == null || fighting || distance < StuckMinDistance || distance < _closestDistance - 1f)
+        if (instance == null || fighting || distance < _stuckDistance.Value || distance < _closestDistance - 1f)
         {
             ResetStuck(distance);
             return;
         }
 
-        if (Time.time - _closestSince > _stuckSeconds.Value)
+        if (IsTravelling(player))
+        {
+            _stuckFor += dt;
+        }
+
+        if (_stuckFor > _stuckSeconds.Value)
         {
             Teleport(player, zdo, instance);
         }
     }
 
+    private static bool IsTravelling(Player player)
+    {
+        Vector3 velocity = player.GetVelocity();
+        velocity.y = 0f;
+        return velocity.magnitude > MovingSpeed;
+    }
+
     private static void ResetStuck(float distance)
     {
         _closestDistance = distance;
-        _closestSince = Time.time;
+        _stuckFor = 0f;
     }
 
     /// <summary>
@@ -376,7 +410,7 @@ internal static class CompanionKeeper
 
     private static void Teleport(Player player, ZDO zdo, GameObject instance)
     {
-        Vector3 position = BehindPlayer(player);
+        Vector3 position = ArrivalSpot(player, instance);
         TakeOwnership(zdo);
         if (instance != null && instance.TryGetComponent(out Character character))
         {
@@ -393,14 +427,80 @@ internal static class CompanionKeeper
         ResetStuck(0f);
     }
 
-    /// <summary>A spot on the ground just behind the player, or their own spot when there's none.</summary>
-    private static Vector3 BehindPlayer(Player player)
+    /// <summary>
+    /// A clear spot on the ground near the player for the companion (<paramref name="body"/>, its loaded object or
+    /// prefab) to appear: behind them if there's room, otherwise beside or in front of them, never inside a wall or
+    /// behind one. The player's own spot when there's nowhere else.
+    /// </summary>
+    private static Vector3 ArrivalSpot(Player player, GameObject body)
     {
+        if (_solidMask == 0)
+        {
+            _solidMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
+            _blockMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle");
+        }
+
+        Size(body, out float radius, out float height);
         Vector3 origin = player.transform.position;
-        Vector3 behind = origin - (player.transform.forward * 2.5f);
-        return ZoneSystem.instance.GetSolidHeight(behind, out float height, 2) && Mathf.Abs(height - origin.y) < 2f
-            ? new Vector3(behind.x, height, behind.z)
-            : origin;
+        Vector3 eye = origin + Vector3.up;
+        Vector3 back = -player.transform.forward;
+        back.y = 0f;
+        back = back.sqrMagnitude > 0.01f ? back.normalized : Vector3.back;
+
+        foreach (float gap in ArrivalGaps)
+        {
+            foreach (float angle in ArrivalAngles)
+            {
+                Vector3 spot = origin + (Quaternion.Euler(0f, angle, 0f) * back * (gap + radius));
+                if (IsClear(eye, spot, origin.y, radius, height, out Vector3 ground))
+                {
+                    return ground;
+                }
+            }
+        }
+
+        return origin;
+    }
+
+    /// <summary>
+    /// Whether the companion fits standing on the ground at <paramref name="spot"/>: ground near the player's height,
+    /// nothing between it and the player, and room for its body.
+    /// </summary>
+    private static bool IsClear(Vector3 eye, Vector3 spot, float floor, float radius, float height, out Vector3 ground)
+    {
+        ground = spot;
+        if (!Physics.Raycast(spot + (Vector3.up * 2f), Vector3.down, out RaycastHit hit, 4f, _solidMask, QueryTriggerInteraction.Ignore)
+            || Mathf.Abs(hit.point.y - floor) > 1.5f)
+        {
+            return false;
+        }
+
+        ground = hit.point;
+        if (Physics.Linecast(eye, ground + Vector3.up, _blockMask, QueryTriggerInteraction.Ignore))
+        {
+            return false;
+        }
+
+        float bottom = radius + 0.2f;
+        float top = Mathf.Max(bottom, height - radius);
+        return !Physics.CheckCapsule(ground + (Vector3.up * bottom), ground + (Vector3.up * top), radius * 0.9f,
+            _blockMask, QueryTriggerInteraction.Ignore);
+    }
+
+    /// <summary>The companion's body size from its capsule collider: its half-width and its height.</summary>
+    private static void Size(GameObject body, out float radius, out float height)
+    {
+        radius = 0.5f;
+        height = 1.5f;
+        CapsuleCollider capsule = body != null ? body.GetComponent<CapsuleCollider>() : null;
+        if (capsule == null)
+        {
+            return;
+        }
+
+        float scale = body.transform.lossyScale.x;
+        radius = Mathf.Min(capsule.radius * scale, 1.5f);
+        height = capsule.direction == 1 ? capsule.height * scale : radius * 2f;
     }
 
     private static void SetPlayerSpawn(Player player, string spawn)
