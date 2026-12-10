@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Staying and guarding:** a companion sent to guard runs straight to the spot instead of zigzagging and stopping short, and a staying or guarding companion now holds its spot instead of wandering up to 10-20 metres around it.
+
 ## 0.1.0
 
 - **Bonding:** look at one of your tames (boar, wolf, lox or asksvin) and press H to make it your companion. One per character. Setting: `Creatures` under `[Bonding]`.
