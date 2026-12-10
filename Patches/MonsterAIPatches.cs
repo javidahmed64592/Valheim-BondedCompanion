@@ -20,13 +20,15 @@ internal static class MonsterAI_UpdateAI_Patch
         __result = false;
         return false;
     }
+}
 
-    private static void Postfix(MonsterAI __instance, float dt, bool __result)
+/// <summary>A companion told to stay or guard holds its spot instead of wandering around it.</summary>
+[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.IdleMovement))]
+internal static class BaseAI_IdleMovement_Patch
+{
+    private static bool Prefix(BaseAI __instance, float dt)
     {
-        if (__result)
-        {
-            CompanionBrain.AfterUpdate(__instance, dt);
-        }
+        return CompanionBrain.BeforeIdleMovement(__instance, dt);
     }
 }
 

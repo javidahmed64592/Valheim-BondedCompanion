@@ -16,8 +16,11 @@ internal static class CompanionBrain
     /// <summary>How long a companion may be without its owner before it's removed; covers respawning and slow lists.</summary>
     private const float LeftoverGrace = 10f;
 
-    /// <summary>A guarding companion further than this from its spot runs there rather than wandering back.</summary>
-    private const float GuardArriveDistance = 5f;
+    /// <summary>How close to its spot a staying or guarding companion keeps.</summary>
+    private const float HoldDistance = 1.5f;
+
+    /// <summary>Further than this from its spot it runs back rather than walking.</summary>
+    private const float RunDistance = 6f;
 
     private static readonly Dictionary<ZDOID, float> OwnerMissingSince = [];
 
@@ -91,27 +94,33 @@ internal static class CompanionBrain
     }
 
     /// <summary>
-    /// After the AI updates: a companion sent to guard a spot runs straight there instead of wandering, unless it's
-    /// fighting on the way.
+    /// In place of vanilla's idle wandering, which keeps a tame anywhere within 10-20 m of its patrol point: a
+    /// companion told to stay or guard goes straight back to its spot and holds it. Returns false to skip vanilla.
     /// </summary>
-    public static void AfterUpdate(MonsterAI ai, float dt)
+    /// <remarks>
+    /// The wandering can't simply be followed by a move to the spot in the same frame: the AI reuses its last path for
+    /// a second, so the move would follow the wandering path, zigzagging.
+    /// </remarks>
+    public static bool BeforeIdleMovement(BaseAI ai, float dt)
     {
         ZDO zdo = CompanionZdoOf(ai);
-        if (zdo == null || CompanionZdo.IsInjured(zdo) || CompanionZdo.Order(zdo) != CompanionOrder.Guard)
+        if (zdo == null || CompanionZdo.IsInjured(zdo) || CompanionZdo.Order(zdo) == CompanionOrder.Follow)
         {
-            return;
-        }
-
-        if (ai.m_targetCreature != null || ai.m_character.InAttack() || (ai.m_tamable != null && ai.m_tamable.HaveRider()))
-        {
-            return;
+            return true;
         }
 
         Vector3 point = CompanionZdo.GuardPoint(zdo);
-        if (Utils.DistanceXZ(point, ai.transform.position) > GuardArriveDistance)
+        float distance = Utils.DistanceXZ(point, ai.transform.position);
+        if (distance > HoldDistance)
         {
-            _ = ai.MoveTo(dt, point, GuardArriveDistance * 0.5f, run: true);
+            _ = ai.MoveTo(dt, point, HoldDistance * 0.5f, run: distance > RunDistance);
         }
+        else
+        {
+            ai.StopMoving();
+        }
+
+        return false;
     }
 
     /// <summary>The companion's ZDO, when this client simulates a companion; otherwise null.</summary>
