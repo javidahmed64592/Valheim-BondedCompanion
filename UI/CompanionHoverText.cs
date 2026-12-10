@@ -1,0 +1,81 @@
+using BondedCompanion.Commands;
+using BondedCompanion.Companion;
+
+using UnityEngine;
+
+namespace BondedCompanion.UI;
+
+/// <summary>
+/// The text shown when looking at a tame: a companion shows its orders (to its owner) or whose it is (to anyone
+/// else), and a tame you could bond with shows the key for it.
+/// </summary>
+internal static class CompanionHoverText
+{
+    public static string For(Tameable tameable, string vanilla)
+    {
+        ZNetView nview = tameable.m_nview;
+        if (nview == null || !nview.IsValid())
+        {
+            return vanilla;
+        }
+
+        ZDO zdo = nview.GetZDO();
+        Player player = Player.m_localPlayer;
+        if (!CompanionZdo.IsCompanion(zdo))
+        {
+            return player != null && Bonding.Bondable(player) == tameable
+                ? vanilla + Localization.instance.Localize($"\n[<color=yellow><b>{CompanionCommands.BondKey}</b></color>] $bondedcompanion_bond")
+                : vanilla;
+        }
+
+        string name = tameable.GetHoverName();
+        bool mine = player != null && CompanionZdo.Owner(zdo) == player.GetPlayerID();
+        string state = CompanionZdo.IsInjured(zdo) switch
+        {
+            true => "<color=#ff8080>$bondedcompanion_status_injured</color>",
+            false when mine => CompanionText.Order(CompanionZdo.Order(zdo)) + ", " + CompanionText.Combat(CompanionZdo.Combat(zdo)),
+            false => "$bondedcompanion_hover_owner " + CompanionZdo.OwnerName(zdo),
+        };
+        if (tameable.IsHungry())
+        {
+            state += ", $hud_tamehungry";
+        }
+
+        string text = name + " ( " + state + " )"
+            + "\n[<color=yellow><b>$KEY_Use</b></color>] $hud_pet";
+        if (mine)
+        {
+            text += "\n[<color=yellow><b>$KEY_AltPlace + $KEY_Use</b></color>] $hud_rename";
+        }
+
+        return Localization.instance.Localize(text);
+    }
+
+    /// <summary>
+    /// Using a companion pets it; it doesn't toggle following like a vanilla wolf, since its owner commands it with keys.
+    /// Returns false to skip vanilla's handling.
+    /// </summary>
+    public static bool BeforeInteract(Tameable tameable, Humanoid user, bool hold, bool alt)
+    {
+        ZNetView nview = tameable.m_nview;
+        if (hold || nview == null || !nview.IsValid() || !CompanionZdo.IsCompanion(nview.GetZDO()))
+        {
+            return true;
+        }
+
+        if (alt)
+        {
+            // Only the owner renames their companion.
+            return user is Player player && CompanionZdo.Owner(nview.GetZDO()) == player.GetPlayerID();
+        }
+
+        if (Time.time - tameable.m_lastPetTime > 1f)
+        {
+            tameable.m_lastPetTime = Time.time;
+            _ = tameable.m_petEffect.Create(tameable.transform.position, tameable.transform.rotation);
+            user.Message(MessageHud.MessageType.Center, tameable.GetHoverName() + " " + Localization.instance.Localize(tameable.m_tameText));
+        }
+
+        return false;
+    }
+}

@@ -1,0 +1,10 @@
+namespace BondedCompanion.Patches;
+
+/// <summary>Names of the features that can be turned off on their own (see SafePatcher).</summary>
+internal static class Features
+{
+    public const string CombatModes = "Combat modes";
+    public const string Injury = "Injury";
+    public const string HoverText = "Hover text";
+    public const string ChatCommands = "Chat commands";
+}

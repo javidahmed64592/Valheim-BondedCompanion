@@ -1,0 +1,172 @@
+using System.Collections.Generic;
+
+using BondedCompanion.Companion;
+
+using UnityEngine;
+
+namespace BondedCompanion.Behaviour;
+
+/// <summary>
+/// Runs with the companion's AI, on whichever client simulates it (normally its owner's). Turns its orders into the
+/// vanilla follow target and patrol point, and removes copies of a companion whose owner isn't playing as that
+/// character any more.
+/// </summary>
+internal static class CompanionBrain
+{
+    /// <summary>How long a companion may be without its owner before it's removed; covers respawning and slow lists.</summary>
+    private const float LeftoverGrace = 10f;
+
+    /// <summary>A guarding companion further than this from its spot runs there rather than wandering back.</summary>
+    private const float GuardArriveDistance = 5f;
+
+    private static readonly Dictionary<ZDOID, float> OwnerMissingSince = [];
+
+    /// <summary>Before the AI updates. Returns false when the companion was removed and the update should stop.</summary>
+    public static bool BeforeUpdate(MonsterAI ai)
+    {
+        ZDO zdo = CompanionZdoOf(ai);
+        if (zdo == null)
+        {
+            return true;
+        }
+
+        if (IsLeftover(zdo))
+        {
+            if (!OwnerMissingSince.TryGetValue(zdo.m_uid, out float since))
+            {
+                OwnerMissingSince[zdo.m_uid] = Time.time;
+            }
+            else if (Time.time - since > LeftoverGrace)
+            {
+                _ = OwnerMissingSince.Remove(zdo.m_uid);
+                BondedCompanionPlugin._log.LogInfo($"Removing {CompanionText.Name(zdo, null)}: its owner isn't here.");
+                ai.m_nview.Destroy();
+                return false;
+            }
+        }
+        else
+        {
+            _ = OwnerMissingSince.Remove(zdo.m_uid);
+        }
+
+        Injury.UpdateRecovery(ai, zdo);
+
+        bool injured = CompanionZdo.IsInjured(zdo);
+        CompanionOrder order = injured ? CompanionOrder.Follow : CompanionZdo.Order(zdo);
+        if (!string.IsNullOrEmpty(zdo.GetString(ZDOVars.s_follow)))
+        {
+            // Vanilla would otherwise send the companion after whoever last commanded it.
+            zdo.Set(ZDOVars.s_follow, "");
+        }
+
+        if (order == CompanionOrder.Follow)
+        {
+            if (ai.GetPatrolPoint(out _))
+            {
+                ai.ResetPatrolPoint();
+            }
+
+            Player owner = FindOwner(zdo);
+            GameObject target = owner != null ? owner.gameObject : null;
+            if (ai.GetFollowTarget() != target)
+            {
+                ai.SetFollowTarget(target);
+            }
+        }
+        else
+        {
+            if (ai.GetFollowTarget() != null)
+            {
+                ai.SetFollowTarget(null);
+            }
+
+            Vector3 point = CompanionZdo.GuardPoint(zdo);
+            if (!ai.GetPatrolPoint(out Vector3 current) || (current - point).sqrMagnitude > 0.25f)
+            {
+                ai.SetPatrolPoint(point);
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// After the AI updates: a companion sent to guard a spot runs straight there instead of wandering, unless it's
+    /// fighting on the way.
+    /// </summary>
+    public static void AfterUpdate(MonsterAI ai, float dt)
+    {
+        ZDO zdo = CompanionZdoOf(ai);
+        if (zdo == null || CompanionZdo.IsInjured(zdo) || CompanionZdo.Order(zdo) != CompanionOrder.Guard)
+        {
+            return;
+        }
+
+        if (ai.m_targetCreature != null || ai.m_character.InAttack() || (ai.m_tamable != null && ai.m_tamable.HaveRider()))
+        {
+            return;
+        }
+
+        Vector3 point = CompanionZdo.GuardPoint(zdo);
+        if (Utils.DistanceXZ(point, ai.transform.position) > GuardArriveDistance)
+        {
+            _ = ai.MoveTo(dt, point, GuardArriveDistance * 0.5f, run: true);
+        }
+    }
+
+    /// <summary>The companion's ZDO, when this client simulates a companion; otherwise null.</summary>
+    public static ZDO CompanionZdoOf(BaseAI ai)
+    {
+        ZNetView nview = ai.m_nview;
+        if (nview == null || !nview.IsValid() || !nview.IsOwner())
+        {
+            return null;
+        }
+
+        ZDO zdo = nview.GetZDO();
+        return CompanionZdo.IsCompanion(zdo) ? zdo : null;
+    }
+
+    /// <summary>The companion's owner, when their character is loaded here.</summary>
+    public static Player FindOwner(ZDO zdo)
+    {
+        long owner = CompanionZdo.Owner(zdo);
+        foreach (Player player in Player.GetAllPlayers())
+        {
+            if (player.GetPlayerID() == owner)
+            {
+                return player;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// A companion whose owner isn't online as the character it belongs to (they logged out, crashed or came back in
+    /// a new session), or a copy that isn't their current spawn.
+    /// </summary>
+    private static bool IsLeftover(ZDO zdo)
+    {
+        ZDOID character = CompanionZdo.OwnerCharacter(zdo);
+        bool online = false;
+        foreach (ZNet.PlayerInfo info in ZNet.instance.GetPlayerList())
+        {
+            if (info.m_characterID == character)
+            {
+                online = true;
+                break;
+            }
+        }
+
+        if (!online)
+        {
+            return true;
+        }
+
+        Player owner = FindOwner(zdo);
+        ZDO ownerZdo = owner != null && owner.m_nview != null ? owner.m_nview.GetZDO() : null;
+        string spawn = ownerZdo?.GetString(CompanionZdo.PlayerSpawnKey) ?? "";
+        return spawn.Length > 0 && spawn != CompanionZdo.Spawn(zdo);
+    }
+}
