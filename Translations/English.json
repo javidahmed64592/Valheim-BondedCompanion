@@ -34,6 +34,7 @@
   "bondedcompanion_bond_level": "Bond",
   "bondedcompanion_next_level": "$1 to the next level",
   "bondedcompanion_rested": "$1 is rested",
+  "bondedcompanion_bedtime": "$1 goes to its bed",
   "bondedcompanion_level_up": "Your bond with $1 grew to level $2",
   "bondedcompanion_rest_no_bed": "There's no bed for your companion nearby. Build one with the hammer.",
   "bondedcompanion_rest_no_roof": "Your companion's bed needs a roof over it",

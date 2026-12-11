@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **Food:** feeding your companion makes it well fed, with more health and faster healing. Better food (three tiers per kind, including cooked and later-biome food) lasts longer and helps more. Each kind's diet is a setting under `[Diet]`.
-- **Rest:** a bed for each kind of companion (Furniture, built from its biome's materials): a straw or jute rug sized for the animal, each in its own colour. Sent to a sheltered bed with `/companion rest` or told to stay on it, the companion becomes rested after half a minute: more damage and less damage taken, for longer in a more comfortable room. It heals fast while lying there.
+- **Rest:** a bed for each kind of companion (Furniture, built from its biome's materials): a straw or jute rug sized for the animal, each in its own colour. Sent to a sheltered bed with `/companion rest` or told to stay on it, the companion becomes rested after half a minute: more damage and less damage taken, for longer in a more comfortable room. It heals fast while lying there. When you go to bed, a companion nearby goes to its own sheltered bed too and wakes up rested with you in the morning, then carries on with what it was doing.
 - **Petting** your own companion comforts you both: faster stamina regeneration for you and faster healing for it, until it wears off.
 - **Bond level:** grows with time together away from your base, fights won together and care. Each level gives the companion more health and damage and makes petting's comfort stronger. Settings under `[Bond]`; care settings under `[Care]`.
 - Care and bond show in the companion's hover text and `/companion status`, and travel with your character. HomeBubble's bubbles hold the companion's care timers and your comfort as they do your food and Rested.

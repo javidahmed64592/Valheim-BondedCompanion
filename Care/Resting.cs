@@ -72,6 +72,13 @@ internal static class Resting
 
         // Rested, and kept topped up for as long as it lies there.
         CareZdo.SetRestProgress(zdo, _restSeconds.Value);
+        MakeRested(zdo, bed);
+        return true;
+    }
+
+    /// <summary>Makes the companion rested from <paramref name="bed"/>, for as long as the comfort around it allows.</summary>
+    public static void MakeRested(ZDO zdo, CompanionBed bed)
+    {
         int comfort = SE_Rested.CalculateComfortLevel(true, bed.transform.position);
         float minutes = _baseMinutes.Value + (comfort * _minutesPerComfort.Value);
         if (!CareZdo.IsRested(zdo))
@@ -80,7 +87,6 @@ internal static class Resting
         }
 
         CareZdo.SetRestedUntil(zdo, CareZdo.Until(minutes * 60f));
-        return true;
     }
 
     /// <summary>The nearest bed for the companion's kind, for sending it there.</summary>

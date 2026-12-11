@@ -58,7 +58,7 @@ Like you, your companion gets by without care but is much better with it. Its ca
 | Lox | Barley, flax | Cloudberries | Bread, salad |
 | Asksvin | Fiddlehead, vineberries | Smoke puffs | Marinated greens, sizzling berry broth, sparkling shroomshake |
 
-**Rest.** Build your companion a bed with the hammer (Furniture), one for its kind from its biome's materials (a straw or jute rug in that kind's colour), and put it under a roof. Type `/companion rest`, or tell it to stay on the bed, and after half a minute lying there it's **rested**: it hits harder and takes less damage. Like your own Rested, it lasts longer the more comfortable the room is, and it heals quickly while it lies there.
+**Rest.** Build your companion a bed with the hammer (Furniture), one for its kind from its biome's materials (a straw or jute rug in that kind's colour), and put it under a roof. Type `/companion rest`, or tell it to stay on the bed, and after half a minute lying there it's **rested**: it hits harder and takes less damage. Like your own Rested, it lasts longer the more comfortable the room is, and it heals quickly while it lies there. When you go to bed, your companion goes to its bed too if both are within 60 metres, and wakes up rested with you in the morning.
 
 **Petting.** Pet your companion (E) to comfort you both: faster stamina regeneration for you, faster healing for it. You can comfort each other again once it wears off.
 
