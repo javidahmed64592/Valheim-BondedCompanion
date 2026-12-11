@@ -47,11 +47,21 @@ The pet screen shows one of your pets: its bond and progress to the next level, 
 
 Make gear for your pets and use it on a pet, from your hotbar while looking at it, to put it on. Each pet wears one of each; putting on another gives you back the old one.
 
-- **Collars** (workbench): a hunter's, guardian's or forager's collar gives your pet that role. Roles don't do anything yet; they will in a later version.
+- **Collars** (workbench): a hunter's, guardian's or forager's collar gives your pet that role (see Roles below).
 - **Barding** (workbench, forge and black forge): armour for your pet, from leather (6 armour) to gilded (62), one for each biome's metal or hide.
 - **Light:** any helmet with a light, such as the dvergr circlet, makes your pet carry that light.
 
 A pet's gear stays on it at home and between worlds. Releasing a pet gives its gear back to you; a pet that dies for good drops it.
+
+## Roles
+
+Combat modes decide when your companion fights; its collar's role decides how it helps while it's out with you (not at home, and not injured):
+
+- **Hunter:** does 25% more damage to creatures, and what it kills drops at your feet if you're within 50 metres.
+- **Guardian:** within 15 metres, takes a quarter of the damage aimed at you, until it's down to 30% health. It growls when something starts hunting you.
+- **Forager:** within 20 metres, gives a 30% chance of one more of the wild plants, mushrooms and stones you pick (things that grow back).
+
+The amounts are settings under `[Roles]`. Jobs for pets at home come in a later version.
 
 ## Combat Modes
 

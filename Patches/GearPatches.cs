@@ -6,17 +6,24 @@ using HarmonyLib;
 
 namespace BondedCompanion.Patches;
 
-/// <summary>A pet's barding counts as its armour. Players override this method, so only creatures come here.</summary>
-[HarmonyPatch(typeof(Character), nameof(Character.GetBodyArmor))]
+/// <summary>
+/// A pet's barding is its armour. Vanilla only applies body armour to players, so it's applied here, after resistances
+/// as vanilla does.
+/// </summary>
+[HarmonyPatch(typeof(Character), nameof(Character.ApplyDamage))]
 [Feature(Features.Gear)]
-internal static class Character_GetBodyArmor_Patch
+internal static class Character_ApplyDamage_GearPatch
 {
-    private static void Postfix(Character __instance, ref float __result)
+    private static void Prefix(Character __instance, HitData hit)
     {
         ZNetView nview = __instance.m_nview;
-        if (nview != null && nview.IsValid())
+        if (!__instance.IsPlayer() && nview != null && nview.IsValid())
         {
-            __result += PetGear.Armour(nview.GetZDO());
+            float armour = PetGear.Armour(nview.GetZDO());
+            if (armour > 0f)
+            {
+                hit.ApplyArmor(armour);
+            }
         }
     }
 }

@@ -86,11 +86,11 @@
   "bondedcompanion_role_guardian": "Guardian",
   "bondedcompanion_role_forager": "Forager",
   "item_bondedcompanion_collar_hunter": "Hunter's collar",
-  "item_bondedcompanion_collar_hunter_description": "A red leather collar for a pet. It gives your pet the hunter role.",
+  "item_bondedcompanion_collar_hunter_description": "A red leather collar for a pet. A hunter does more damage to creatures, and what it kills drops at your feet.",
   "item_bondedcompanion_collar_guardian": "Guardian's collar",
-  "item_bondedcompanion_collar_guardian_description": "A blue leather collar for a pet. It gives your pet the guardian role.",
+  "item_bondedcompanion_collar_guardian_description": "A blue leather collar for a pet. A guardian takes some of the damage aimed at you and growls when something starts hunting you.",
   "item_bondedcompanion_collar_forager": "Forager's collar",
-  "item_bondedcompanion_collar_forager_description": "A green leather collar for a pet. It gives your pet the forager role.",
+  "item_bondedcompanion_collar_forager_description": "A green leather collar for a pet. A forager nearby often finds one more of the wild plants you pick.",
   "item_bondedcompanion_barding_leather": "Leather barding",
   "item_bondedcompanion_barding_leather_description": "Armour fitted for a pet. Use it on your pet to give it 6 armour.",
   "item_bondedcompanion_barding_bronze": "Bronze barding",
@@ -106,5 +106,10 @@
   "item_bondedcompanion_barding_flametal": "Flametal barding",
   "item_bondedcompanion_barding_flametal_description": "Armour fitted for a pet. Use it on your pet to give it 54 armour.",
   "item_bondedcompanion_barding_gold": "Gilded barding",
-  "item_bondedcompanion_barding_gold_description": "Armour fitted for a pet. Use it on your pet to give it 62 armour."
+  "item_bondedcompanion_barding_gold_description": "Armour fitted for a pet. Use it on your pet to give it 62 armour.",
+  "bondedcompanion_guardian_warn": "$1 growls: something is coming for you",
+  "bondedcompanion_forager_found": "$1 found one more",
+  "bondedcompanion_perks_hunter": "more damage to creatures, kills drop at your feet",
+  "bondedcompanion_perks_guardian": "takes some of your damage, warns of enemies",
+  "bondedcompanion_perks_forager": "finds more of the wild plants you pick"
 }

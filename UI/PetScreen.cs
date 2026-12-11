@@ -172,7 +172,9 @@ internal static class PetScreen
             "$bondedcompanion_screen_health " + Mathf.CeilToInt(health).ToString(culture) + " / " + Mathf.CeilToInt(maxHealth).ToString(culture),
             "$bondedcompanion_screen_damage " + Signed(damage) + "%   $bondedcompanion_screen_armour " + Mathf.RoundToInt(PetGear.Armour(zdo)).ToString(culture)
                 + (taken != 0 ? "   $bondedcompanion_screen_protection " + Signed(-taken) + "%" : ""),
-            "$bondedcompanion_screen_role " + (role == PetRole.None ? "<color=#bbbbbb>$bondedcompanion_role_none</color>" : "$bondedcompanion_role_" + role.ToString().ToLowerInvariant()),
+            "$bondedcompanion_screen_role " + (role == PetRole.None
+                ? "<color=#bbbbbb>$bondedcompanion_role_none</color>"
+                : "$bondedcompanion_role_" + role.ToString().ToLowerInvariant() + "  <color=#bbbbbb><size=14>$bondedcompanion_perks_" + role.ToString().ToLowerInvariant() + "</size></color>"),
             state + " · " + CompanionText.Combat(CompanionZdo.Combat(zdo)),
         ];
         string care = CompanionHoverText.CareStates(zdo);
