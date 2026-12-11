@@ -16,6 +16,7 @@
 - Care and bond show in the companion's hover text and `/companion status`, and travel with your character. HomeBubble's bubbles hold the companion's care timers and your comfort as they do your food and Rested.
 - **Staying and guarding:** a companion sent to guard runs straight to the spot instead of zigzagging and stopping short, and a staying or guarding companion now holds its spot instead of wandering up to 10-20 metres around it.
 - **Keeping up:** a companion only counts as stuck while you're on the move and it's more than 20 metres away (`Stuck Distance` under `[Following]`), so it no longer jumps to you while you stand still or around your base. When it does catch up it appears in a clear spot beside you, never inside a wall.
+- **Room to walk:** a following companion stops further from you the bigger it is: about 3 metres for a boar or wolf, 5 for a lox or asksvin and 6 for a moose, instead of 3 for all of them.
 - **Injuries:** an injured companion eats food on the ground nearby even when it isn't hungry, since food heals it.
 
 ## 0.1.0

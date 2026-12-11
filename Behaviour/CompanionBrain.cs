@@ -23,7 +23,11 @@ internal static class CompanionBrain
     /// <summary>Further than this from its spot it runs back rather than walking.</summary>
     private const float RunDistance = 6f;
 
+    /// <summary>Further than this beyond its following gap, a following companion runs to catch up.</summary>
+    private const float FollowRunMargin = 7f;
+
     private static readonly Dictionary<ZDOID, float> OwnerMissingSince = [];
+    private static readonly Dictionary<int, float> FollowGaps = [];
 
     /// <summary>Before the AI updates. Returns false when the companion was removed and the update should stop.</summary>
     public static bool BeforeUpdate(MonsterAI ai)
@@ -148,6 +152,56 @@ internal static class CompanionBrain
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Following its owner, a companion stops at a distance that grows with its size: vanilla's 3 metres suits a boar,
+    /// but leaves a moose's or lox's body pressed against you. Returns false when it handled the follow.
+    /// </summary>
+    public static bool BeforeFollow(BaseAI ai, GameObject target, float dt)
+    {
+        if (target == null || CompanionZdoOf(ai) == null)
+        {
+            return true;
+        }
+
+        float gap = FollowGap(ai);
+        float distance = Vector3.Distance(target.transform.position, ai.transform.position);
+        if (distance < gap)
+        {
+            ai.StopMoving();
+        }
+        else
+        {
+            _ = ai.MoveTo(dt, target.transform.position, 0f, run: distance > gap + FollowRunMargin);
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// How far from its owner a companion stops: 2 metres plus its body's reach on each side, so 3 metres for a boar,
+    /// about 5 for a lox or asksvin and 6 for a moose. Cached per kind.
+    /// </summary>
+    private static float FollowGap(BaseAI ai)
+    {
+        int prefab = ai.m_nview.GetZDO().GetPrefab();
+        if (FollowGaps.TryGetValue(prefab, out float gap))
+        {
+            return gap;
+        }
+
+        float reach = 0.5f;
+        if (ai.TryGetComponent(out CapsuleCollider capsule))
+        {
+            // A capsule lying along the body (asksvin, moose) reaches half its length forwards and back.
+            float scale = ai.transform.lossyScale.x;
+            reach = (capsule.direction == 1 ? capsule.radius : Mathf.Max(capsule.radius, capsule.height * 0.5f)) * scale;
+        }
+
+        gap = 2f + (2f * reach);
+        FollowGaps[prefab] = gap;
+        return gap;
     }
 
     /// <summary>The companion's ZDO, when this client simulates a companion; otherwise null.</summary>

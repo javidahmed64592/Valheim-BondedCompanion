@@ -32,6 +32,16 @@ internal static class BaseAI_IdleMovement_Patch
     }
 }
 
+/// <summary>A following companion leaves room for its size between it and its owner.</summary>
+[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.Follow))]
+internal static class BaseAI_Follow_Patch
+{
+    private static bool Prefix(BaseAI __instance, UnityEngine.GameObject go, float dt)
+    {
+        return CompanionBrain.BeforeFollow(__instance, go, dt);
+    }
+}
+
 /// <summary>Applies the companion's combat mode to the target its AI picked.</summary>
 [HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.UpdateTarget))]
 [Feature(Features.CombatModes)]
