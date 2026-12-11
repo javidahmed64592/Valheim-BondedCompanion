@@ -39,7 +39,7 @@ internal static class CompanionCommands
     public static void BindConfig(ConfigFile config)
     {
         BondKey = KeyBinding.Bind(config, "Keybinds", "Bond", KeyCode.H, KeyModifier.None,
-            "While looking at one of your tames, makes it your companion. Each character has one.");
+            "While looking at one of your tames, makes it your companion; while looking at one of your pets at home, takes it along. Your follower stays at home at your nearest bed for it.");
         _followKey = KeyBinding.Bind(config, "Keybinds", "Follow Or Stay", KeyCode.H, KeyModifier.None,
             "Tells your companion to follow you, or to stay where it is.");
         _guardKey = KeyBinding.Bind(config, "Keybinds", "Guard", KeyCode.H, KeyModifier.Alt,
@@ -62,6 +62,13 @@ internal static class CompanionCommands
             if (tameable != null)
             {
                 Bonding.Bond(player, tameable);
+                return;
+            }
+
+            Tameable pet = Bonding.OwnHomePet(player);
+            if (pet != null)
+            {
+                Bonding.TakeAlong(player, pet);
                 return;
             }
         }
@@ -178,6 +185,17 @@ internal static class CompanionCommands
             return;
         }
 
+        // Aimed at a bed of its kind that it may use: it goes to that bed, as with /companion rest.
+        GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
+        CompanionBed bed = prefab != null ? CompanionBed.Under(point, prefab.name) : null;
+        long claimedBy = bed != null ? bed.ClaimedBy : 0L;
+        if (bed != null && (claimedBy == 0L || claimedBy == CompanionZdo.Owner(zdo)) && !bed.IsInUse(zdo))
+        {
+            Order(player, zdo, CompanionOrder.Stay, bed.transform.position);
+            CompanionZdo.SetBed(zdo, bed.transform.position);
+            return;
+        }
+
         Order(player, zdo, CompanionOrder.Guard, point);
     }
 
@@ -190,20 +208,18 @@ internal static class CompanionCommands
             return;
         }
 
-        CompanionBed bed = Resting.FindBed(zdo, player.transform.position, BedRange);
+        CompanionBed bed = CompanionBed.FindFree(zdo, player.transform.position, BedRange, sheltered: true);
         if (bed == null)
         {
-            player.Message(MessageHud.MessageType.Center, "$bondedcompanion_rest_no_bed");
-            return;
-        }
-
-        if (!bed.IsSheltered())
-        {
-            player.Message(MessageHud.MessageType.Center, "$bondedcompanion_rest_no_roof");
+            player.Message(MessageHud.MessageType.Center,
+                CompanionBed.FindFree(zdo, player.transform.position, BedRange, sheltered: false) != null
+                    ? "$bondedcompanion_rest_no_roof"
+                    : "$bondedcompanion_rest_no_bed");
             return;
         }
 
         Order(player, zdo, CompanionOrder.Stay, bed.transform.position);
+        CompanionZdo.SetBed(zdo, bed.transform.position);
     }
 
     private static void Order(Player player, ZDO zdo, CompanionOrder order, Vector3 point)
@@ -234,8 +250,16 @@ internal static class CompanionCommands
                 Localization.instance.Localize(CompanionText.Combat(next))));
     }
 
+    /// <summary>The follower's orders, distance and care, and the pets at home.</summary>
     private static void Status(Player player)
     {
+        List<PetRoster.HomePet> home = PetRoster.Load(player);
+        if (CompanionKeeper.Record(player) == null && home.Count > 0)
+        {
+            player.Message(MessageHud.MessageType.Center, HomeLine(home));
+            return;
+        }
+
         ZDO zdo = Companion(player);
         if (zdo == null)
         {
@@ -251,7 +275,23 @@ internal static class CompanionCommands
             Localization.instance.Localize(order),
             Localization.instance.Localize(CompanionText.Combat(CompanionZdo.Combat(zdo))),
             distance.ToString(System.Globalization.CultureInfo.InvariantCulture))
-            + "\n" + Localization.instance.Localize(BondProgress(zdo)));
+            + "\n" + Localization.instance.Localize(BondProgress(zdo))
+            + (home.Count > 0 ? "\n" + HomeLine(home) : ""));
+    }
+
+    /// <summary>"At home: Rex, Fluffy (in Other World)".</summary>
+    private static string HomeLine(List<PetRoster.HomePet> pets)
+    {
+        long world = ZNet.instance.GetWorldUID();
+        List<string> names = [];
+        foreach (PetRoster.HomePet pet in pets)
+        {
+            names.Add(pet.World == world
+                ? pet.Name
+                : Localization.instance.Localize("$bondedcompanion_status_in_world", pet.Name, pet.WorldName));
+        }
+
+        return Localization.instance.Localize("$bondedcompanion_status_home", string.Join(", ", names));
     }
 
     /// <summary>"Bond 3 · Well fed (tier 2) · 120/283 to the next level".</summary>
@@ -272,26 +312,38 @@ internal static class CompanionCommands
 
     private static void BondLookedAt(Player player)
     {
-        if (CompanionKeeper.Record(player) != null)
-        {
-            player.Message(MessageHud.MessageType.Center, "$bondedcompanion_already");
-            return;
-        }
-
         Tameable tameable = Bonding.Bondable(player);
-        if (tameable == null)
+        if (tameable != null)
         {
-            player.Message(MessageHud.MessageType.Center, "$bondedcompanion_bond_how");
+            Bonding.Bond(player, tameable);
             return;
         }
 
-        Bonding.Bond(player, tameable);
+        Tameable pet = Bonding.OwnHomePet(player);
+        if (pet != null)
+        {
+            Bonding.TakeAlong(player, pet);
+            return;
+        }
+
+        player.Message(MessageHud.MessageType.Center, "$bondedcompanion_bond_how");
     }
 
+    /// <summary>
+    /// Near one of the player's beds for it, the follower stays at home; anywhere else, a second release within a few
+    /// seconds lets it go for good.
+    /// </summary>
     private static void Release(Player player)
     {
         if (Companion(player) == null)
         {
+            return;
+        }
+
+        if (Bonding.HomeBedNearby(player) != null)
+        {
+            _releaseAskedAt = float.MinValue;
+            _ = Bonding.SendFollowerHome(player);
             return;
         }
 

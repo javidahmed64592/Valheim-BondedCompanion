@@ -1,6 +1,6 @@
 {
   "name": "BondedCompanion",
-  "description": "Your own animal companion: bond with one tame that travels with your character between worlds and fights at your side. Feed it, rest it and pet it to grow your bond and make it stronger.",
+  "description": "Your own animal companions: bond with your tames, keep them at home and choose one to travel with your character between worlds and fight at your side. Feed, rest and pet them to grow your bond.",
   "version_number": "0.1.0",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2360",

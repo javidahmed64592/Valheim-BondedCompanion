@@ -31,10 +31,12 @@ internal static class CompanionHoverText
 
         string name = tameable.GetHoverName();
         bool mine = player != null && CompanionZdo.Owner(zdo) == player.GetPlayerID();
+        bool home = CompanionZdo.IsHome(zdo);
+        string order = home ? "$bondedcompanion_hover_home" : CompanionText.Order(CompanionZdo.Order(zdo));
         string state = CompanionZdo.IsInjured(zdo) switch
         {
             true => "<color=#ff8080>$bondedcompanion_status_injured</color>",
-            false when mine => CompanionText.Order(CompanionZdo.Order(zdo)) + ", " + CompanionText.Combat(CompanionZdo.Combat(zdo)),
+            false when mine => order + ", " + CompanionText.Combat(CompanionZdo.Combat(zdo)),
             false => "$bondedcompanion_hover_owner " + CompanionZdo.OwnerName(zdo),
         };
         if (tameable.IsHungry())
@@ -47,6 +49,10 @@ internal static class CompanionHoverText
         if (mine)
         {
             text += "\n[<color=yellow><b>$KEY_AltPlace + $KEY_Use</b></color>] $hud_rename";
+            if (home)
+            {
+                text += $"\n[<color=yellow><b>{CompanionCommands.BondKey}</b></color>] $bondedcompanion_take_along";
+            }
         }
 
         return Localization.instance.Localize(text);

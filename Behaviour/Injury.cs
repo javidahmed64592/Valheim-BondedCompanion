@@ -113,12 +113,15 @@ internal static class Injury
         }
 
         CompanionRecord record = CompanionKeeper.Record(player);
-        if (record == null || record.Id != companionId)
+        if (record != null && record.Id == companionId)
+        {
+            CompanionKeeper.Forget(player);
+        }
+        else if (!PetRoster.Remove(player, companionId))
         {
             return;
         }
 
-        CompanionKeeper.Forget(player);
         player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$bondedcompanion_died", name));
     }
 

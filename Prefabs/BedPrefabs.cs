@@ -20,14 +20,14 @@ internal static class BedPrefabs
 {
     private static readonly int MainTex = Shader.PropertyToID("_MainTex");
 
-    private readonly struct Bed(string species, string rug, float scale, Color tint, RequirementConfig[] requirements)
+    private readonly struct Bed(string species, string rug, float scale, Color colour, RequirementConfig[] requirements)
     {
         public string Species { get; } = species;
         public string Rug { get; } = rug;
         public float Scale { get; } = scale;
 
-        /// <summary>Multiplies the colours of the rug's texture; above 1 brightens them.</summary>
-        public Color Tint { get; } = tint;
+        /// <summary>The bed's colour: the rug's texture is repainted in it, keeping its light and dark pattern.</summary>
+        public Color Colour { get; } = colour;
 
         public RequirementConfig[] Requirements { get; } = requirements;
     }
@@ -35,21 +35,21 @@ internal static class BedPrefabs
     private static readonly Bed[] Beds =
     [
         // Meadows: a mossy green nest of straw.
-        new("Boar", "rug_straw", 1.3f, new Color(0.85f, 1.05f, 0.7f),
+        new("Boar", "rug_straw", 1.3f, new Color(0.45f, 0.62f, 0.25f),
         [
             new RequirementConfig("Wood", 4, 0, true),
             new RequirementConfig("Dandelion", 6, 0, true),
         ]),
 
         // Mountain: a round rug in icy blue, lined with feathers.
-        new("Wolf", "jute_carpet_blue", 0.9f, new Color(1.2f, 1.6f, 1.7f),
+        new("Wolf", "jute_carpet_blue", 0.9f, new Color(0.7f, 0.85f, 1f),
         [
             new RequirementConfig("FineWood", 2, 0, true),
             new RequirementConfig("Feathers", 6, 0, true),
         ]),
 
         // Plains: a deep bed of golden barley straw.
-        new("Lox", "rug_straw", 2.8f, new Color(1.35f, 1.15f, 0.55f),
+        new("Lox", "rug_straw", 2.8f, new Color(0.9f, 0.68f, 0.25f),
         [
             new RequirementConfig("Wood", 4, 0, true),
             new RequirementConfig("Barley", 10, 0, true),
@@ -57,7 +57,7 @@ internal static class BedPrefabs
         ]),
 
         // Ashlands: an ember-red jute rug.
-        new("Asksvin", "jute_carpet", 1f, new Color(1.5f, 1f, 0.6f),
+        new("Asksvin", "jute_carpet", 1f, new Color(0.9f, 0.35f, 0.1f),
         [
             new RequirementConfig("Blackwood", 4, 0, true),
             new RequirementConfig("JuteRed", 4, 0, true),
@@ -94,7 +94,7 @@ internal static class BedPrefabs
             }
 
             prefab.transform.localScale = Vector3.one * bed.Scale;
-            Dye(prefab, bed.Tint);
+            Dye(prefab, bed.Colour);
             CompanionBed component = prefab.AddComponent<CompanionBed>();
             component.Species = bed.Species;
             component.HalfSize = HalfSize(prefab);
@@ -103,18 +103,18 @@ internal static class BedPrefabs
     }
 
     /// <summary>
-    /// Gives the clone its own copies of the rug's materials with a tinted copy of their texture, so the vanilla rug
-    /// keeps its colour. The rug shader ignores the material's colour, so the texture itself is tinted. Skipped
+    /// Gives the clone its own copies of the rug's materials with a recoloured copy of their texture, so the vanilla rug
+    /// keeps its colour. The rug shader ignores the material's colour, so the texture itself is repainted. Skipped
     /// without graphics (a dedicated server), where nothing is drawn.
     /// </summary>
-    private static void Dye(GameObject prefab, Color tint)
+    private static void Dye(GameObject prefab, Color colour)
     {
         if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
         {
             return;
         }
 
-        Dictionary<Texture, Texture2D> tinted = [];
+        Dictionary<Texture, Texture2D> recoloured = [];
         foreach (Renderer renderer in prefab.GetComponentsInChildren<Renderer>(includeInactive: true))
         {
             Material[] materials = renderer.sharedMaterials;
@@ -126,10 +126,10 @@ internal static class BedPrefabs
                     continue;
                 }
 
-                if (!tinted.TryGetValue(texture, out Texture2D copy))
+                if (!recoloured.TryGetValue(texture, out Texture2D copy))
                 {
-                    copy = Tinted(texture, tint);
-                    tinted[texture] = copy;
+                    copy = Recoloured(texture, colour);
+                    recoloured[texture] = copy;
                 }
 
                 materials[i] = new Material(materials[i]) { name = materials[i].name + "_bondedcompanion" };
@@ -140,8 +140,12 @@ internal static class BedPrefabs
         }
     }
 
-    /// <summary>A copy of <paramref name="source"/> with every pixel's colour multiplied by <paramref name="tint"/>.</summary>
-    private static Texture2D Tinted(Texture source, Color tint)
+    /// <summary>
+    /// A copy of <paramref name="source"/> repainted in <paramref name="colour"/>: each pixel keeps how light it is
+    /// compared with the texture's average, so the weave or straw still shows, but takes the bed's colour. Multiplying
+    /// the original colours instead barely changes a strongly coloured rug.
+    /// </summary>
+    private static Texture2D Recoloured(Texture source, Color colour)
     {
         // Game textures can't be read directly, so the GPU draws the texture into one that can.
         RenderTexture target = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
@@ -160,10 +164,12 @@ internal static class BedPrefabs
         RenderTexture.ReleaseTemporary(target);
 
         Color32[] pixels = copy.GetPixels32();
+        float average = AverageLightness(pixels);
         for (int i = 0; i < pixels.Length; i++)
         {
             Color32 pixel = pixels[i];
-            pixels[i] = new Color32(Scale(pixel.r, tint.r), Scale(pixel.g, tint.g), Scale(pixel.b, tint.b), pixel.a);
+            float light = Lightness(pixel) / average;
+            pixels[i] = new Color32(Scale(light, colour.r), Scale(light, colour.g), Scale(light, colour.b), pixel.a);
         }
 
         copy.SetPixels32(pixels);
@@ -171,9 +177,32 @@ internal static class BedPrefabs
         return copy;
     }
 
-    private static byte Scale(byte value, float factor)
+    private static float Lightness(Color32 pixel)
     {
-        return (byte)Mathf.Clamp(Mathf.RoundToInt(value * factor), 0, 255);
+        return ((0.299f * pixel.r) + (0.587f * pixel.g) + (0.114f * pixel.b)) / 255f;
+    }
+
+    /// <summary>The average lightness of the visible, not nearly black pixels.</summary>
+    private static float AverageLightness(Color32[] pixels)
+    {
+        float sum = 0f;
+        int count = 0;
+        foreach (Color32 pixel in pixels)
+        {
+            float light = Lightness(pixel);
+            if (pixel.a > 25 && light > 0.04f)
+            {
+                sum += light;
+                count++;
+            }
+        }
+
+        return count > 0 ? Mathf.Max(sum / count, 0.05f) : 1f;
+    }
+
+    private static byte Scale(float light, float channel)
+    {
+        return (byte)Mathf.Clamp(Mathf.RoundToInt(light * channel * 255f), 0, 255);
     }
 
     /// <summary>Half the scaled rug's shorter side, in metres, from its collider.</summary>

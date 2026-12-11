@@ -5,8 +5,9 @@ using UnityEngine;
 namespace BondedCompanion.Care;
 
 /// <summary>
-/// When its owner goes to bed, a companion nearby goes to its own bed too, and wakes up rested with them in the
-/// morning. Getting up without sleeping, or waking, sends it back to what it was doing.
+/// When its owner goes to bed, a companion nearby goes to a bed too (one of its owner's, or a free one that no other
+/// pet is using), and wakes up rested with them in the morning. Getting up without sleeping, or waking, sends it back
+/// to what it was doing.
 /// </summary>
 internal static class Bedtime
 {
@@ -28,8 +29,8 @@ internal static class Bedtime
             return;
         }
 
-        CompanionBed bed = Resting.FindBed(zdo, player.transform.position, Range);
-        if (bed == null || !bed.IsSheltered())
+        CompanionBed bed = CompanionBed.FindFree(zdo, player.transform.position, Range, sheltered: true);
+        if (bed == null)
         {
             return;
         }
@@ -40,6 +41,7 @@ internal static class Bedtime
         _guardPoint = CompanionZdo.GuardPoint(zdo);
         CompanionKeeper.TakeOwnership(zdo);
         CompanionZdo.SetOrder(zdo, CompanionOrder.Stay, bed.transform.position);
+        CompanionZdo.SetBed(zdo, bed.transform.position);
         player.Message(MessageHud.MessageType.TopLeft,
             Localization.instance.Localize("$bondedcompanion_bedtime", CompanionText.Name(zdo, null)));
     }
@@ -50,7 +52,7 @@ internal static class Bedtime
         ZDO zdo = Waiting();
         if (zdo != null)
         {
-            CompanionBed bed = Resting.FindBed(zdo, CompanionZdo.GuardPoint(zdo), 2f);
+            CompanionBed bed = CompanionBed.At(CompanionZdo.Bed(zdo));
             if (bed != null && bed.IsSheltered() && !CompanionZdo.IsInjured(zdo)
                 && Vector3.Distance(zdo.GetPosition(), player.transform.position) <= Range)
             {

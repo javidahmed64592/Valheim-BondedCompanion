@@ -52,6 +52,15 @@ internal static class CompanionZdo
     /// <summary>When the injury ends by itself, in ZNet time ticks; 0 when not injured.</summary>
     private static readonly int InjuredUntilKey = "bondedcompanion_injured_until".GetStableHashCode();
 
+    /// <summary>
+    /// A pet left at home: it lives in this world near its owner's beds instead of travelling with them, so it's never
+    /// a leftover to remove.
+    /// </summary>
+    private static readonly int HomeKey = "bondedcompanion_home".GetStableHashCode();
+
+    /// <summary>Where the bed it's using or heading for is (beds don't move); zero when none.</summary>
+    private static readonly int BedKey = "bondedcompanion_bed".GetStableHashCode();
+
     /// <summary>On the owner's player: the spawn of their companion, so others can spot a leftover copy.</summary>
     public static readonly int PlayerSpawnKey = "bondedcompanion_player_spawn".GetStableHashCode();
 
@@ -110,6 +119,31 @@ internal static class CompanionZdo
         return zdo != null && zdo.GetLong(InjuredUntilKey) != 0L;
     }
 
+    public static bool IsHome(ZDO zdo)
+    {
+        return zdo != null && zdo.GetBool(HomeKey);
+    }
+
+    /// <summary>The bed the pet is using or heading for, or zero.</summary>
+    public static Vector3 Bed(ZDO zdo)
+    {
+        return zdo.GetVec3(BedKey, Vector3.zero);
+    }
+
+    public static void SetHome(ZDO zdo, bool home)
+    {
+        zdo.Set(HomeKey, home);
+    }
+
+    /// <summary>Marks the bed at <paramref name="bed"/> as this pet's for now, or none with zero.</summary>
+    public static void SetBed(ZDO zdo, Vector3 bed)
+    {
+        if (Bed(zdo) != bed)
+        {
+            zdo.Set(BedKey, bed);
+        }
+    }
+
     /// <summary>Marks the animal as the companion of <paramref name="player"/>. The caller owns the ZDO.</summary>
     public static void SetOwner(ZDO zdo, Player player, string companionId, string spawn)
     {
@@ -140,12 +174,16 @@ internal static class CompanionZdo
         zdo.Set(OrderKey, 0);
         zdo.Set(CombatModeKey, (int)CombatMode.Defensive);
         zdo.Set(InjuredUntilKey, 0L);
+        zdo.Set(HomeKey, false);
+        zdo.Set(BedKey, Vector3.zero);
     }
 
+    /// <summary>A new order, which also lets go of any bed it was using.</summary>
     public static void SetOrder(ZDO zdo, CompanionOrder order, Vector3 guardPoint)
     {
         zdo.Set(OrderKey, (int)order);
         zdo.Set(GuardPointKey, guardPoint);
+        SetBed(zdo, Vector3.zero);
     }
 
     public static void SetCombat(ZDO zdo, CombatMode mode)

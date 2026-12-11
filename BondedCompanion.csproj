@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>BondedCompanion</AssemblyName>
-    <Description>Your own animal companion: bond with one tame that travels with your character between worlds and fights at your side. Feed it, rest it and pet it to grow your bond and make it stronger.</Description>
+    <Description>Your own animal companions: bond with your tames, keep them at home and choose one to travel with your character between worlds and fight at your side. Feed, rest and pet them to grow your bond.</Description>
     <Version>0.1.0</Version>
     <LangVersion>latest</LangVersion>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
