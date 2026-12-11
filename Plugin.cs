@@ -48,6 +48,7 @@ public class BondedCompanionPlugin : BaseUnityPlugin
         Translations.Load();
         Petting.Register();
         PrefabManager.OnVanillaPrefabsAvailable += BedPrefabs.Register;
+        PrefabManager.OnVanillaPrefabsAvailable += GearPrefabs.Register;
 
         _harmony = new Harmony(PluginGUID);
         _ = SafePatcher.PatchAll(_harmony, Config, Logger);

@@ -20,7 +20,7 @@ Your other pets stay at home. Build them beds (see Rest below) and press **E** o
 
 - **Leaving a pet at home:** near one of your beds for its kind, `/companion release` leaves your companion at home instead of letting it go.
 - **Taking one along:** look at one of your pets at home and press **H**. It becomes your companion, and your current companion stays at home at your nearest bed for its kind. You need to be near one; bonding with a new tame works the same way.
-- **At home**, a pet roams around its nearest bed by day. At night it goes to sleep in a bed until morning: one of yours, or else a free one, never a bed claimed by someone else or that another pet is using. Pets at home live in the world you left them in, and `/companion status` lists them.
+- **At home**, a pet roams around its nearest bed by day. At night it goes to sleep in a bed until morning: one of yours, or else a free one, never a bed claimed by someone else or that another pet is using. Pets at home live in the world you left them in, and are only there while you are: they're saved with your character, appear at home when you arrive and leave with you, so nothing can happen to them while you're away. `/companion status` lists them.
 
 ## Commands
 
@@ -32,11 +32,26 @@ Your other pets stay at home. Build them beds (see Rest below) and press **E** o
 | | `/companion rest` | Go and rest on a free bed |
 | | `/companion status` | Where it is, what it's doing, its care and bond, and your pets at home |
 | H on a pet at home | `/companion bond` | Take it along; your companion stays at home |
+| Alt + U, or Alt + E on any of your pets | `/companion screen` | Open the pet screen |
 | | `/companion release` | Near one of your beds for it: leave it at home. Anywhere else: let it go for good (type it twice); it stays where it is as an ordinary tame |
 
 `/pet` works the same as `/companion`. You can unbind any key and use the chat commands instead.
 
 Using your companion (E) pets it, which comforts you both (see below).
+
+## Pet Screen
+
+The pet screen shows one of your pets: its bond and progress to the next level, health, damage, armour, role, orders and care, and the gear it wears with a button to take each piece off. Rename it from here too. Open it with Alt + U for your companion, or Alt + E on any of your pets, including those at home. Escape or Alt + U closes it.
+
+## Gear
+
+Make gear for your pets and use it on a pet, from your hotbar while looking at it, to put it on. Each pet wears one of each; putting on another gives you back the old one.
+
+- **Collars** (workbench): a hunter's, guardian's or forager's collar gives your pet that role. Roles don't do anything yet; they will in a later version.
+- **Barding** (workbench, forge and black forge): armour for your pet, from leather (6 armour) to gilded (62), one for each biome's metal or hide.
+- **Light:** any helmet with a light, such as the dvergr circlet, makes your pet carry that light.
+
+A pet's gear stays on it at home and between worlds. Releasing a pet gives its gear back to you; a pet that dies for good drops it.
 
 ## Combat Modes
 
@@ -89,7 +104,7 @@ Settings are in `BepInEx/config/javidahmed64592.bondedcompanion.cfg`: the keys, 
 
 ## Uninstalling
 
-Your companion is stored in your character, so log out normally before removing the mod. Without the mod it won't appear; reinstalling brings it back. Pets at home stay in their world as ordinary tames, and become your pets again when you reinstall. Companion beds you built disappear without the mod.
+Your companion is stored in your character, so log out normally before removing the mod. Without the mod it won't appear; reinstalling brings it back. Pets at home are saved with your character too and come back when you reinstall. Companion beds you built disappear without the mod, and so does pet gear in inventories and chests. Gear your pets wear stays with them and comes back when you reinstall.
 
 ## License
 

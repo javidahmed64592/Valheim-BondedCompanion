@@ -1,0 +1,214 @@
+using System.Collections.Generic;
+
+using BondedCompanion.Gear;
+
+using Jotunn.Configs;
+using Jotunn.Entities;
+using Jotunn.Managers;
+
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace BondedCompanion.Prefabs;
+
+/// <summary>
+/// The pet gear: a collar for each role and barding for each biome's armour tier, crafted at the usual stations. Each
+/// is a clone of a vanilla item for its look and icon, made into a plain item so a player can't wear it. Trinkets are
+/// vanilla items with a light, such as the Dvergr circlet.
+/// </summary>
+internal static class GearPrefabs
+{
+    private readonly struct Item(string prefab, string copyOf, GearSlot slot, PetRole role, float armour, string station,
+        int level, Color? colour, RequirementConfig[] requirements)
+    {
+        public string Prefab { get; } = prefab;
+        public string CopyOf { get; } = copyOf;
+        public GearSlot Slot { get; } = slot;
+        public PetRole Role { get; } = role;
+        public float Armour { get; } = armour;
+        public string Station { get; } = station;
+        public int Level { get; } = level;
+
+        /// <summary>The icon is repainted in this colour, as the beds are; null keeps the copied icon.</summary>
+        public Color? Colour { get; } = colour;
+
+        public RequirementConfig[] Requirements { get; } = requirements;
+    }
+
+    private const string Workbench = "piece_workbench";
+    private const string Forge = "forge";
+    private const string BlackForge = "blackforge";
+
+    private static readonly Item[] Items =
+    [
+        Collar(PetRole.Hunter, new Color(0.85f, 0.28f, 0.2f), new RequirementConfig("BoneFragments", 4)),
+        Collar(PetRole.Guardian, new Color(0.3f, 0.5f, 0.95f), new RequirementConfig("Flint", 4)),
+        Collar(PetRole.Forager, new Color(0.45f, 0.8f, 0.3f), new RequirementConfig("Dandelion", 4)),
+        Barding("leather", "ArmorLeatherChest", 6f, Workbench, 2, new("LeatherScraps", 10), new("DeerHide", 4)),
+        Barding("bronze", "ArmorBronzeChest", 14f, Forge, 1, new("Bronze", 6), new("DeerHide", 4)),
+        Barding("iron", "ArmorIronChest", 22f, Forge, 2, new("Iron", 8), new("LeatherScraps", 6)),
+        Barding("silver", "ArmorWolfChest", 30f, Forge, 2, new("Silver", 8), new("LeatherScraps", 6)),
+        Barding("padded", "ArmorPaddedCuirass", 38f, Forge, 2, new("BlackMetal", 8), new("LinenThread", 8)),
+        Barding("carapace", "ArmorCarapaceChest", 46f, BlackForge, 1, new("Carapace", 12), new("ScaleHide", 4)),
+        Barding("flametal", "ArmorFlametalChest", 54f, BlackForge, 3, new("FlametalNew", 8), new("AskHide", 4)),
+        Barding("gold", "ArmorDeepNorthHeavyChest", 62f, BlackForge, 4, new("Gold", 10), new("SealHide", 4)),
+    ];
+
+    private static readonly Dictionary<string, Item> ByPrefab = [];
+    private static readonly Dictionary<string, bool> Trinkets = [];
+
+    public static bool TrySlot(string prefab, out GearSlot slot)
+    {
+        bool found = ByPrefab.TryGetValue(prefab ?? "", out Item item);
+        slot = item.Slot;
+        return found;
+    }
+
+    public static float ArmourOf(string prefab)
+    {
+        return ByPrefab.TryGetValue(prefab ?? "", out Item item) ? item.Armour : 0f;
+    }
+
+    public static PetRole RoleOf(string prefab)
+    {
+        return ByPrefab.TryGetValue(prefab ?? "", out Item item) ? item.Role : PetRole.None;
+    }
+
+    /// <summary>Whether an item a player can wear on their head gives light, like the Dvergr circlet.</summary>
+    public static bool IsTrinket(string prefab)
+    {
+        if (string.IsNullOrEmpty(prefab))
+        {
+            return false;
+        }
+
+        if (!Trinkets.TryGetValue(prefab, out bool trinket))
+        {
+            GameObject item = PetGear.ItemPrefab(prefab);
+            trinket = item != null && item.TryGetComponent(out ItemDrop drop)
+                && drop.m_itemData.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Helmet
+                && item.GetComponentInChildren<Light>(includeInactive: true) != null;
+            Trinkets[prefab] = trinket;
+        }
+
+        return trinket;
+    }
+
+    public static void Register()
+    {
+        PrefabManager.OnVanillaPrefabsAvailable -= Register;
+        foreach (Item item in Items)
+        {
+            string token = "$item_" + item.Prefab;
+            ItemConfig config = new()
+            {
+                Name = token,
+                Description = token + "_description",
+                CraftingStation = item.Station,
+                MinStationLevel = item.Level,
+                Requirements = item.Requirements,
+            };
+
+            CustomItem custom = new(item.Prefab, item.CopyOf, config);
+            if (custom.ItemDrop == null)
+            {
+                BondedCompanionPlugin._log.LogWarning($"Couldn't make {item.Prefab}: there's no {item.CopyOf} to copy.");
+                continue;
+            }
+
+            MakePlain(custom.ItemDrop.m_itemData.m_shared);
+            if (item.Colour is Color colour)
+            {
+                ItemDrop.ItemData.SharedData shared = custom.ItemDrop.m_itemData.m_shared;
+                if (shared.m_icons is { Length: > 0 })
+                {
+                    shared.m_icons = [Repaint(shared.m_icons[0], colour, item.Prefab)];
+                }
+            }
+
+            _ = ItemManager.Instance.AddItem(custom);
+            ByPrefab[item.Prefab] = item;
+        }
+    }
+
+    private static Item Collar(PetRole role, Color colour, RequirementConfig extra)
+    {
+        return new Item("bondedcompanion_collar_" + role.ToString().ToLowerInvariant(), "BeltStrength", GearSlot.Collar,
+            role, 0f, Workbench, 1, colour, [new RequirementConfig("LeatherScraps", 4), extra]);
+    }
+
+    private static Item Barding(string tier, string copyOf, float armour, string station, int level,
+        params RequirementConfig[] requirements)
+    {
+        return new Item("bondedcompanion_barding_" + tier, copyOf, GearSlot.Armour, PetRole.None, armour, station, level,
+            null, requirements);
+    }
+
+    /// <summary>
+    /// A plain item that only pets wear: not equippable, no armour or effects for a player, one quality level, and
+    /// light enough to carry.
+    /// </summary>
+    private static void MakePlain(ItemDrop.ItemData.SharedData shared)
+    {
+        shared.m_itemType = ItemDrop.ItemData.ItemType.Misc;
+        shared.m_armor = 0f;
+        shared.m_armorPerLevel = 0f;
+        shared.m_maxQuality = 1;
+        shared.m_maxStackSize = 1;
+        shared.m_setName = "";
+        shared.m_setSize = 0;
+        shared.m_setStatusEffect = null;
+        shared.m_equipStatusEffect = null;
+        shared.m_movementModifier = 0f;
+        shared.m_damageModifiers = [];
+        shared.m_weight = Mathf.Min(shared.m_weight, 5f);
+    }
+
+    /// <summary>The icon in <paramref name="colour"/>, keeping its light and dark shading, as the beds are painted.</summary>
+    private static Sprite Repaint(Sprite icon, Color colour, string name)
+    {
+        if (icon == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+        {
+            return icon;
+        }
+
+        Rect rect = icon.textureRect;
+        Texture2D source = icon.texture;
+        RenderTexture target = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32,
+            RenderTextureReadWrite.Default);
+        Graphics.Blit(source, target);
+        RenderTexture previous = RenderTexture.active;
+        RenderTexture.active = target;
+        Texture2D pixels = new((int)rect.width, (int)rect.height, TextureFormat.RGBA32, false);
+        pixels.ReadPixels(rect, 0, 0);
+        RenderTexture.active = previous;
+        RenderTexture.ReleaseTemporary(target);
+
+        Color[] data = pixels.GetPixels();
+        float sum = 0f;
+        int count = 0;
+        foreach (Color pixel in data)
+        {
+            if (pixel.a > 0.1f)
+            {
+                sum += pixel.grayscale;
+                count++;
+            }
+        }
+
+        float average = count > 0 ? Mathf.Max(sum / count, 0.05f) : 1f;
+        for (int i = 0; i < data.Length; i++)
+        {
+            float light = data[i].grayscale / average;
+            data[i] = new Color(Mathf.Clamp01(light * colour.r), Mathf.Clamp01(light * colour.g),
+                Mathf.Clamp01(light * colour.b), data[i].a);
+        }
+
+        pixels.SetPixels(data);
+        pixels.Apply();
+        Sprite sprite = Sprite.Create(pixels, new Rect(0f, 0f, pixels.width, pixels.height), new Vector2(0.5f, 0.5f),
+            icon.pixelsPerUnit);
+        sprite.name = name;
+        return sprite;
+    }
+}

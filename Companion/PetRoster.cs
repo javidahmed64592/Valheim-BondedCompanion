@@ -1,90 +1,103 @@
-using System;
 using System.Collections.Generic;
 
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace BondedCompanion.Companion;
 
 /// <summary>
-/// The character's pets left at home, saved in the character's custom data. A pet at home lives in the world it was
-/// left in; this list is only for counting pets and telling the player where they are. The pet that follows the
-/// character is kept in its <see cref="CompanionRecord"/> instead.
+/// The character's pets at home, saved in the character's custom data with everything needed to put them back in their
+/// world. The pet that follows the character is kept in its own <see cref="CompanionRecord"/>.
 /// </summary>
 internal static class PetRoster
 {
     private const string SaveKey = "bondedcompanion_roster";
 
-    [Serializable]
-    internal sealed class HomePet
-    {
-        public string Id = "";
-        public string Prefab = "";
-        public string Name = "";
-        public long World;
-        public string WorldName = "";
-    }
+    private static Player _player;
+    private static List<CompanionRecord> _pets = [];
 
-    public static List<HomePet> Load(Player player)
+    /// <summary>The character's pets at home, in every world.</summary>
+    public static List<CompanionRecord> Pets(Player player)
     {
-        if (player == null || !player.m_customData.TryGetValue(SaveKey, out string json) || string.IsNullOrEmpty(json))
+        if (player != _player)
         {
-            return [];
+            _player = player;
+            _pets = Load(player);
         }
 
-        try
-        {
-            return JsonConvert.DeserializeObject<List<HomePet>>(json) ?? [];
-        }
-        catch (JsonException e)
-        {
-            BondedCompanionPlugin._log.LogWarning($"Couldn't read the list of pets at home: {e.Message}");
-            return [];
-        }
+        return _pets;
     }
 
     /// <summary>How many pets the character has: those at home and the one following them.</summary>
     public static int Count(Player player)
     {
-        return Load(player).Count + (CompanionKeeper.Record(player) != null ? 1 : 0);
+        return Pets(player).Count + (CompanionKeeper.Record(player) != null ? 1 : 0);
     }
 
-    /// <summary>Adds or updates a pet at home in this world.</summary>
-    public static void Set(Player player, string id, string prefab, string name)
+    public static CompanionRecord Find(Player player, string id)
     {
-        List<HomePet> pets = Load(player);
-        HomePet pet = pets.Find(p => p.Id == id);
-        if (pet == null)
-        {
-            pet = new HomePet { Id = id };
-            pets.Add(pet);
-        }
-        else if (pet.Prefab == prefab && pet.Name == name && pet.World == ZNet.instance.GetWorldUID())
-        {
-            return;
-        }
+        return Pets(player).Find(p => p.Id == id);
+    }
 
-        pet.Prefab = prefab;
-        pet.Name = name;
-        pet.World = ZNet.instance.GetWorldUID();
-        pet.WorldName = ZNet.instance.GetWorldName();
-        Save(player, pets);
+    /// <summary>Adds a pet at home, or replaces the one with the same ID.</summary>
+    public static void Add(Player player, CompanionRecord record)
+    {
+        List<CompanionRecord> pets = Pets(player);
+        _ = pets.RemoveAll(p => p.Id == record.Id);
+        pets.Add(record);
+        Save(player);
     }
 
     /// <summary>Takes a pet off the list: it follows the player now, was released or died.</summary>
     public static bool Remove(Player player, string id)
     {
-        List<HomePet> pets = Load(player);
-        if (pets.RemoveAll(p => p.Id == id) == 0)
+        if (Pets(player).RemoveAll(p => p.Id == id) == 0)
         {
             return false;
         }
 
-        Save(player, pets);
+        Save(player);
         return true;
     }
 
-    private static void Save(Player player, List<HomePet> pets)
+    public static void Save(Player player)
     {
-        player.m_customData[SaveKey] = JsonConvert.SerializeObject(pets);
+        player.m_customData[SaveKey] = JsonConvert.SerializeObject(Pets(player));
+    }
+
+    private static List<CompanionRecord> Load(Player player)
+    {
+        List<CompanionRecord> pets = [];
+        if (player == null || !player.m_customData.TryGetValue(SaveKey, out string json) || string.IsNullOrEmpty(json))
+        {
+            return pets;
+        }
+
+        try
+        {
+            foreach (JToken token in JArray.Parse(json))
+            {
+                CompanionRecord record = token.ToObject<CompanionRecord>();
+                if (record == null || string.IsNullOrEmpty(record.Id) || string.IsNullOrEmpty(record.Prefab))
+                {
+                    continue;
+                }
+
+                // Lists from 0.1 named the world "World"; those pets still live in the world and are taken in when seen.
+                if (record.HomeWorld == 0L && token["World"] != null)
+                {
+                    record.HomeWorld = token.Value<long>("World");
+                    record.HomeWorldName = token.Value<string>("WorldName") ?? "";
+                }
+
+                pets.Add(record);
+            }
+        }
+        catch (JsonException e)
+        {
+            BondedCompanionPlugin._log.LogWarning($"Couldn't read the list of pets at home: {e.Message}");
+        }
+
+        return pets;
     }
 }

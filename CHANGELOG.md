@@ -2,8 +2,10 @@
 
 ## Unreleased
 
+- **Pet screen:** Alt+U (`Pet Screen` under `[Keybinds]`), `/companion screen` or Alt+E on any of your pets opens a screen with its bond progress, health, damage, armour, role, orders, care and gear, with buttons to take gear off and to rename it. Alt+E on your pet now opens this screen instead of renaming it straight away.
+- **Pet gear:** collars for the hunter, guardian and forager roles (roles do nothing yet), barding from leather to gilded (6 to 62 armour), and any helmet with a light, which your pet then carries. Use it on your pet to put it on. Gear stays on the pet at home and between worlds, comes back to you when you release the pet, and drops where a pet dies for good.
 - **Moose** from the Deep North can be bonded too, with its own diet (lingonberries to lingondricka) and a lingonberry-red bed of frostwood and norn thread. Wolves also eat moose meat. Configs that still have the old defaults for `Creatures` and the wolf's diet are moved to the new ones; changed values are kept.
-- **Several pets:** bond with up to 5 tames (`Max Pets` under `[Bonding]`). One is your companion and travels with you; the rest stay at home in the world you left them in.
+- **Several pets:** bond with up to 5 tames (`Max Pets` under `[Bonding]`). One is your companion and travels with you; the rest stay at home in the world you left them in. Pets at home are saved with your character and are only in their world while you are, so they can't die while you're away.
 - **Claiming beds:** press E on a free companion bed to claim it for your character, and again to give it up. The hover text shows whose it is.
 - **Pets at home** roam around their nearest claimed bed by day and sleep in a bed at night until morning. Near one of your beds for it, `/companion release` leaves your companion at home; elsewhere it still lets it go for good. Press H on a pet at home to take it along; your companion stays at home at your nearest bed.
 - **Sharing beds:** a pet only uses a bed that isn't claimed by another character and that no other pet is using, for bedtime, `/companion rest` and sleeping at home. Guard aimed at a bed sends your companion to that bed.

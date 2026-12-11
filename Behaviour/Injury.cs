@@ -98,6 +98,8 @@ internal static class Injury
         ZDO zdo = character.m_nview != null ? character.m_nview.GetZDO() : null;
         if (zdo != null && character.m_nview.IsOwner() && CompanionZdo.IsCompanion(zdo))
         {
+            // Its gear falls where it died, as a player's does.
+            Gear.PetGear.DropAll(zdo, character.transform.position);
             ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, DiedRpc,
                 CompanionZdo.Owner(zdo), CompanionZdo.CompanionId(zdo), CompanionText.Name(zdo, null));
         }
@@ -117,7 +119,11 @@ internal static class Injury
         {
             CompanionKeeper.Forget(player);
         }
-        else if (!PetRoster.Remove(player, companionId))
+        else if (PetRoster.Remove(player, companionId))
+        {
+            HomeKeeper.Untrack(companionId);
+        }
+        else
         {
             return;
         }

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using BepInEx.Configuration;
 
 using BondedCompanion.Care;
+using BondedCompanion.Gear;
 
 using UnityEngine;
 
@@ -131,13 +132,18 @@ internal static class Bonding
         }
 
         nview.ClaimOwnership();
-        CompanionRecord record = new() { Id = CompanionZdo.CompanionId(zdo), Spawn = Guid.NewGuid().ToString("N") };
+        string id = CompanionZdo.CompanionId(zdo);
+        CompanionRecord record = PetRoster.Find(player, id) ?? new CompanionRecord { Id = id };
+        record.Spawn = Guid.NewGuid().ToString("N");
+        record.HomeWorld = 0L;
+        record.HomeWorldName = "";
         CompanionZdo.SetHome(zdo, false);
         CompanionZdo.SetOwner(zdo, player, record.Id, record.Spawn);
         CompanionZdo.SetOrder(zdo, CompanionOrder.Follow, tameable.transform.position);
         zdo.Set(ZDOVars.s_follow, "");
         CompanionSpawner.Snapshot(zdo, record);
         _ = PetRoster.Remove(player, record.Id);
+        HomeKeeper.Untrack(record.Id);
         CompanionKeeper.Adopt(player, record, zdo);
 
         _ = tameable.m_petEffect.Create(tameable.transform.position, Quaternion.identity);
@@ -184,8 +190,12 @@ internal static class Bonding
         CompanionKeeper.TakeOwnership(zdo);
         CompanionZdo.SetHome(zdo, true);
         CompanionZdo.SetOrder(zdo, CompanionOrder.Stay, bed.transform.position);
-        PetRoster.Set(player, record.Id, record.Prefab, name);
+        CompanionSpawner.Snapshot(zdo, record);
+        record.HomeWorld = ZNet.instance.GetWorldUID();
+        record.HomeWorldName = ZNet.instance.GetWorldName();
+        record.HomePosition = bed.transform.position;
         CompanionKeeper.Forget(player);
+        HomeKeeper.Track(player, record, zdo);
         player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$bondedcompanion_home_stays", name));
         return true;
     }
@@ -202,6 +212,7 @@ internal static class Bonding
 
         string name = CompanionText.Name(nview.GetZDO(), null);
         nview.ClaimOwnership();
+        PetGear.UnequipAll(player, nview.GetZDO());
         CompanionZdo.Clear(nview.GetZDO());
         CareZdo.Clear(nview.GetZDO());
         if (instance.TryGetComponent(out MonsterAI ai))

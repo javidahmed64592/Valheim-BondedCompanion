@@ -8,4 +8,6 @@ internal static class Features
     public const string Care = "Care";
     public const string HoverText = "Hover text";
     public const string ChatCommands = "Chat commands";
+    public const string Gear = "Gear";
+    public const string PetScreen = "Pet screen";
 }

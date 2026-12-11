@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 using Newtonsoft.Json;
 
@@ -7,8 +8,9 @@ using UnityEngine;
 namespace BondedCompanion.Companion;
 
 /// <summary>
-/// The companion as the character remembers it, saved in the character's custom data. The companion lives in a world
-/// only while its owner plays there; this record is what comes back with them to any world.
+/// A pet as the character remembers it, saved in the character's custom data. A pet lives in a world only while its
+/// owner plays there: the follower in any world they join, a pet at home only in its own world. This record is what
+/// puts it back.
 /// </summary>
 [Serializable]
 internal sealed class CompanionRecord
@@ -58,6 +60,24 @@ internal sealed class CompanionRecord
 
     /// <summary>Seconds left of the comfort from being petted.</summary>
     public float ContentSeconds;
+
+    /// <summary>Its gear by slot name (Collar, Armour, Trinket): item prefab names.</summary>
+    public Dictionary<string, string> Gear = [];
+
+    /// <summary>For a pet at home: the world it lives in (0 for the follower), and that world's name.</summary>
+    public long HomeWorld;
+
+    public string HomeWorldName = "";
+
+    /// <summary>For a pet at home: the spot it lives around, where it appears when its owner arrives.</summary>
+    public float[] HomePoint = [0f, 0f, 0f];
+
+    [JsonIgnore]
+    public Vector3 HomePosition
+    {
+        get => HomePoint is { Length: 3 } ? new Vector3(HomePoint[0], HomePoint[1], HomePoint[2]) : Vector3.zero;
+        set => HomePoint = [value.x, value.y, value.z];
+    }
 
     [JsonIgnore]
     public Vector3 GuardPosition

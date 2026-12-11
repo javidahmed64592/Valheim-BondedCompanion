@@ -1,6 +1,7 @@
 using System;
 
 using BondedCompanion.Care;
+using BondedCompanion.Gear;
 
 using UnityEngine;
 
@@ -39,6 +40,7 @@ internal static class CompanionSpawner
             ? 0f
             : Mathf.Max(1f, (float)(new DateTime(injuredUntil) - ZNet.instance.GetTime()).TotalSeconds);
 
+        record.Gear = PetGear.Save(zdo);
         record.BondXp = CareZdo.BondXp(zdo);
         record.WellFedTier = CareZdo.WellFedTier(zdo);
         record.WellFedSeconds = record.WellFedTier > 0 ? CareZdo.SecondsLeft(CareZdo.WellFedUntil(zdo)) : 0f;
@@ -80,6 +82,7 @@ internal static class CompanionSpawner
         CompanionOrder order = sameWorld ? (CompanionOrder)record.Order : CompanionOrder.Follow;
         CompanionZdo.SetOrder(zdo, order, sameWorld ? record.GuardPosition : position);
 
+        PetGear.Load(zdo, record.Gear);
         CareZdo.SetBondXp(zdo, record.BondXp);
         if (record.WellFedTier > 0 && record.WellFedSeconds > 0f)
         {

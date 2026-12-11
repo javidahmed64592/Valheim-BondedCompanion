@@ -152,6 +152,8 @@ internal static class CompanionKeeper
             record = CheckLoadedCompanions(player, record);
         }
 
+        HomeKeeper.Update(player);
+
         if (record == null)
         {
             return;
@@ -198,7 +200,7 @@ internal static class CompanionKeeper
         CatchUp(player, zdo, instance);
     }
 
-    /// <summary>When the owner leaves the world: saves the companion and takes it out of the world.</summary>
+    /// <summary>When the owner leaves the world: saves their pets and takes them out of the world.</summary>
     public static void OnLogout()
     {
         Player player = Player.m_localPlayer;
@@ -206,6 +208,8 @@ internal static class CompanionKeeper
         {
             return;
         }
+
+        HomeKeeper.OnLogout(player);
 
         CompanionRecord record = Record(player);
         ZDO zdo = record == null ? null : Find(player, record);
@@ -289,9 +293,7 @@ internal static class CompanionKeeper
 
             if (CompanionZdo.IsHome(zdo))
             {
-                // Keeps the list of pets at home up to date: its name and which world it's in.
-                GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
-                PetRoster.Set(player, CompanionZdo.CompanionId(zdo), prefab != null ? prefab.name : "", CompanionText.Name(zdo, null));
+                HomeKeeper.OnLoaded(player, zdo);
                 continue;
             }
 
