@@ -260,11 +260,19 @@ internal static class MenuPreview
 
     /// <summary>
     /// Stands the pet on the open side of the screen, right of the character (the fire is on the left), seen from where
-    /// the character select camera stops. A creature taller than the character stands further back, so it looks
-    /// about their size and stays clear of the camera. It turns to face the camera, a little towards the character.
+    /// the character select camera stops, at the character's depth: further back there are stumps and a slope. A
+    /// creature much taller than the character (lox, moose) is shrunk to <see cref="MaxHeight"/> times their height, so
+    /// it's still the biggest but fits the clearing and the camera. It turns to face the camera, a little towards the
+    /// character.
     /// </summary>
     private static void Place(Transform pet, float height, FejdStartup menu)
     {
+        const float limit = CharacterHeight * MaxHeight;
+        if (height > limit)
+        {
+            pet.localScale = Vector3.one * (limit / height);
+        }
+
         Transform point = menu.m_characterPreviewPoint;
         Transform eye = menu.m_cameraMarkerCharacter;
         Camera camera = menu.m_mainCamera != null ? menu.m_mainCamera.GetComponent<Camera>() : null;
@@ -274,9 +282,8 @@ internal static class MenuPreview
             return;
         }
 
-        // How deep the character stands in front of the camera, and the pet: deeper when it's taller.
-        float characterDepth = Vector3.Dot(point.position - eye.position, eye.forward);
-        float depth = characterDepth * Mathf.Max(1f, height / CharacterHeight);
+        // As deep in front of the camera as the character stands.
+        float depth = Vector3.Dot(point.position - eye.position, eye.forward);
 
         // The spot at that depth on the line through the right part of the screen.
         float tan = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
@@ -291,8 +298,11 @@ internal static class MenuPreview
         pet.SetPositionAndRotation(spot, facing * Quaternion.Euler(0f, TurnToCharacter, 0f));
     }
 
-    /// <summary>The character is about this tall; taller pets stand back by the ratio.</summary>
+    /// <summary>The character is about this tall.</summary>
     private const float CharacterHeight = 1.9f;
+
+    /// <summary>The tallest a pet is shown, as a multiple of the character's height.</summary>
+    private const float MaxHeight = 1.3f;
 
     /// <summary>Where across the screen the pet stands, from 0 (left) to 1 (right).</summary>
     private const float ScreenX = 0.8f;
