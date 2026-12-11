@@ -88,3 +88,20 @@ internal static class Pickable_Interact_Patch
         }
     }
 }
+
+/// <summary>A pet's pouch stays open while the pet keeps its following distance, beyond vanilla's 4 metres.</summary>
+[HarmonyPatch(typeof(InventoryGui), nameof(InventoryGui.Update))]
+[Feature(Features.Roles)]
+internal static class InventoryGui_Update_Patch
+{
+    private static void Prefix(InventoryGui __instance, out float __state)
+    {
+        __state = __instance.m_autoCloseDistance;
+        __instance.m_autoCloseDistance = Pouch.CloseDistance(__instance.m_currentContainer, __state);
+    }
+
+    private static void Finalizer(InventoryGui __instance, float __state)
+    {
+        __instance.m_autoCloseDistance = __state;
+    }
+}

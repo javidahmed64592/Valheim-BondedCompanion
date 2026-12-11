@@ -160,9 +160,15 @@ internal static class CompanionBrain
     /// </summary>
     public static bool BeforeFollow(BaseAI ai, GameObject target, float dt)
     {
-        if (target == null || CompanionZdoOf(ai) == null)
+        ZDO zdo = target != null ? CompanionZdoOf(ai) : null;
+        if (zdo == null)
         {
             return true;
+        }
+
+        if (Roles.Scavenging.Steer(ai, zdo, target, dt))
+        {
+            return false;
         }
 
         float gap = FollowGap(ai);

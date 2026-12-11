@@ -51,7 +51,7 @@ Make gear for your pets and use it on a pet, from your hotbar while looking at i
 - **Barding** (workbench, forge and black forge): armour for your pet, from leather (6 armour) to gilded (62), one for each biome's metal or hide.
 - **Light:** any helmet with a light, such as the dvergr circlet, makes your pet carry that light.
 
-A pet's gear stays on it at home and between worlds. Releasing a pet gives its gear back to you; a pet that dies for good drops it.
+A pet's gear and pouch stay with it at home and between worlds. Releasing a pet gives its gear and what's in its pouch back to you; a pet that dies for good drops them.
 
 ## Roles
 
@@ -59,7 +59,7 @@ Combat modes decide when your companion fights; its collar's role decides how it
 
 - **Hunter:** does 25% more damage to creatures, and what it kills drops at your feet if you're within 50 metres.
 - **Guardian:** within 15 metres, takes a quarter of the damage aimed at you, until it's down to 30% health. It growls when something starts hunting you.
-- **Forager:** within 20 metres, gives a 30% chance of one more of the wild plants, mushrooms and stones you pick (things that grow back).
+- **Forager:** gathers the wild plants, mushrooms, flint and stones that grow back within 12 metres of you into its pouch (8 slots), and tells you when the pouch is full. Open the pouch from the pet screen. Within 20 metres, it also gives a 30% chance of one more of what you pick yourself.
 
 The amounts are settings under `[Roles]`. Jobs for pets at home come in a later version.
 

@@ -213,6 +213,7 @@ internal static class Bonding
         string name = CompanionText.Name(nview.GetZDO(), null);
         nview.ClaimOwnership();
         PetGear.UnequipAll(player, nview.GetZDO());
+        Roles.Pouch.Empty(nview.GetZDO(), player, nview.transform.position);
         CompanionZdo.Clear(nview.GetZDO());
         CareZdo.Clear(nview.GetZDO());
         if (instance.TryGetComponent(out MonsterAI ai))
