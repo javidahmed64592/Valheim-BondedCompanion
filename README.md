@@ -10,7 +10,7 @@ Vanilla tames are livestock: they live in one world, get lost when you travel, a
 
 ## Bonding
 
-Look at one of your tames and press **H** to make it your pet. You can bond with a boar, wolf, lox or asksvin, and keep up to 5 pets (`Max Pets` under `[Bonding]`).
+Look at one of your tames and press **H** to make it your pet. You can bond with a boar, wolf, lox, asksvin or moose, and keep up to 5 pets (`Max Pets` under `[Bonding]`).
 
 One pet at a time is your **companion**: it follows you, and it's saved with your character, not the world. When you log out it leaves with you, and when you join any world or server with that character it appears beside you.
 
@@ -63,9 +63,10 @@ Like you, your companion gets by without care but is much better with it. Its ca
 | Companion | Everyday | Good | Favourite |
 | --------- | -------- | ---- | --------- |
 | Boar | Raspberries, blueberries, mushrooms | Carrots, turnips, yellow mushrooms | Onions, carrot soup, turnip stew, Queen's jam |
-| Wolf | Neck tails, raw meat, deer meat, raw fish | Lox and chicken meat, cooked meat, deer and fish | Sausages, cooked lox, chicken, asksvin and serpent meat |
+| Wolf | Neck tails, raw meat, deer meat, raw fish | Lox, chicken and moose meat, cooked meat, deer and fish | Sausages, cooked lox, chicken, asksvin, serpent and moose meat |
 | Lox | Barley, flax | Cloudberries | Bread, salad |
 | Asksvin | Fiddlehead, vineberries | Smoke puffs | Marinated greens, sizzling berry broth, sparkling shroomshake |
+| Moose | Lingonberries, oats | Kale, potatoes | Oatmeal with lingonberry jam, lingondricka |
 
 **Rest.** Build your companion a bed with the hammer (Furniture), one for its kind from its biome's materials (a straw or jute rug in that kind's colour), and put it under a roof. Type `/companion rest` (it picks your nearest bed, or else a free one), or aim Guard at a bed, and after half a minute lying there it's **rested**: it hits harder and takes less damage. Like your own Rested, it lasts longer the more comfortable the room is, and it heals quickly while it lies there. When you go to bed, your companion goes to a bed too if one is within 60 metres, and wakes up rested with you in the morning.
 

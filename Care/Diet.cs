@@ -17,9 +17,16 @@ internal static class Diet
     private static readonly Dictionary<string, string> Defaults = new()
     {
         ["Boar"] = "Raspberry:1, Blueberries:1, Mushroom:1, Carrot:2, Turnip:2, MushroomYellow:2, Onion:3, CarrotSoup:3, TurnipStew:3, QueensJam:3",
-        ["Wolf"] = "NeckTail:1, RawMeat:1, DeerMeat:1, FishRaw:1, LoxMeat:2, ChickenMeat:2, CookedMeat:2, CookedDeerMeat:2, NeckTailGrilled:2, FishCooked:2, Sausages:3, CookedLoxMeat:3, CookedChickenMeat:3, CookedAsksvinMeat:3, CookedBoneMawSerpentMeat:3",
+        ["Wolf"] = "NeckTail:1, RawMeat:1, DeerMeat:1, FishRaw:1, LoxMeat:2, ChickenMeat:2, MooseMeat:2, CookedMeat:2, CookedDeerMeat:2, NeckTailGrilled:2, FishCooked:2, Sausages:3, CookedLoxMeat:3, CookedChickenMeat:3, CookedAsksvinMeat:3, CookedBoneMawSerpentMeat:3, CookedMooseMeat:3",
         ["Lox"] = "Barley:1, Flax:1, Cloudberry:2, Bread:3, Salad:3",
         ["Asksvin"] = "Fiddleheadfern:1, Vineberry:1, MushroomSmokePuff:2, MarinatedGreens:3, SizzlingBerryBroth:3, SparklingShroomshake:3",
+        ["Moose"] = "Lingonberry:1, Oat:1, Kale:2, Poteitr:2, OatmealLingonberryJam:3, Lingondricka:3",
+    };
+
+    /// <summary>Earlier defaults, moved to the current ones when a config still has them unchanged.</summary>
+    private static readonly Dictionary<string, string> OldDefaults = new()
+    {
+        ["Wolf"] = "NeckTail:1, RawMeat:1, DeerMeat:1, FishRaw:1, LoxMeat:2, ChickenMeat:2, CookedMeat:2, CookedDeerMeat:2, NeckTailGrilled:2, FishCooked:2, Sausages:3, CookedLoxMeat:3, CookedChickenMeat:3, CookedAsksvinMeat:3, CookedBoneMawSerpentMeat:3",
     };
 
     /// <summary>Settings by lower-case species name.</summary>
@@ -36,10 +43,16 @@ internal static class Diet
         ConfigurationManagerAttributes synced = new() { IsAdminOnly = true };
         foreach (KeyValuePair<string, string> diet in Defaults)
         {
-            Entries[diet.Key.ToLowerInvariant()] = config.Bind("Diet", diet.Key, diet.Value,
+            ConfigEntry<string> entry = config.Bind("Diet", diet.Key, diet.Value,
                 new ConfigDescription(
                     $"What a {diet.Key.ToLowerInvariant()} companion eats: food prefab names with a tier from 1 (everyday) to 3 (best), separated by commas. Better food keeps it well fed for longer and makes it stronger. (Synced with server)",
                     null, synced));
+            if (OldDefaults.TryGetValue(diet.Key, out string old) && entry.Value == old)
+            {
+                entry.Value = diet.Value;
+            }
+
+            Entries[diet.Key.ToLowerInvariant()] = entry;
         }
     }
 

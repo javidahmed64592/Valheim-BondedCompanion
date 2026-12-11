@@ -62,6 +62,13 @@ internal static class BedPrefabs
             new RequirementConfig("Blackwood", 4, 0, true),
             new RequirementConfig("JuteRed", 4, 0, true),
         ]),
+
+        // Deep North: a large rug woven from norn thread, lingonberry red.
+        new("Moose", "jute_carpet", 1.6f, new Color(0.55f, 0.15f, 0.32f),
+        [
+            new RequirementConfig("Frostwood", 4, 0, true),
+            new RequirementConfig("NornThread", 4, 0, true),
+        ]),
     ];
 
     public static string PrefabName(string species)

@@ -25,10 +25,16 @@ internal static class Bonding
     public static void BindConfig(ConfigFile config)
     {
         ConfigurationManagerAttributes synced = new() { IsAdminOnly = true };
-        _creatures = config.Bind("Bonding", "Creatures", "Boar,Wolf,Lox,Asksvin",
+        _creatures = config.Bind("Bonding", "Creatures", "Boar,Wolf,Lox,Asksvin,Moose",
             new ConfigDescription(
                 "Prefab names of the tames you can bond with, separated by commas. (Synced with server)",
                 null, synced));
+        // Configs written before the moose was added still have the old default; move them to the new one.
+        if (_creatures.Value == "Boar,Wolf,Lox,Asksvin")
+        {
+            _creatures.Value = (string)_creatures.DefaultValue;
+        }
+
         _maxPets = config.Bind("Bonding", "Max Pets", 5,
             new ConfigDescription(
                 "How many pets each character can have: the one following them and those at home. (Synced with server)",
