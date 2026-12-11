@@ -5,7 +5,7 @@
   "bondedcompanion_bond_how": "Look at one of your tames to bond with it",
   "bondedcompanion_none": "You don't have a companion following you. Look at one of your tames and bond with it.",
   "bondedcompanion_not_here": "Your companion isn't in this world yet",
-  "bondedcompanion_release_confirm": "Type /companion release again within 10 seconds to let your companion go for good. To leave it at home instead, release it near a bed you claimed for it.",
+  "bondedcompanion_release_confirm": "Release again within 10 s to let it go for good.\nTo leave it at home, release it near your bed for it.",
   "bondedcompanion_release_far": "Your companion must be nearby to let it go",
   "bondedcompanion_released": "$1 is no longer your companion",
   "bondedcompanion_too_many": "You can't keep more than $1 pets",
