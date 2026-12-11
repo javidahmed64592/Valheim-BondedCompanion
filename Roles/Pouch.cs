@@ -1,5 +1,10 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 
+using BepInEx.Configuration;
+
+using BondedCompanion.Care;
 using BondedCompanion.Companion;
 using BondedCompanion.Gear;
 
@@ -10,19 +15,83 @@ namespace BondedCompanion.Roles;
 /// <summary>
 /// A pet's pouch: a small vanilla container on a hidden child of the pet that keeps its items in the pet's own network
 /// data, so it travels with the pet. A forager fills it with what it gathers; its owner empties it from the pet screen.
+/// Its size grows with the bond: each species starts with its own number of rows, and gains a row every few levels.
 /// </summary>
 internal static class Pouch
 {
-    public const int Width = 4;
-    public const int Height = 2;
+    public const int Width = 5;
 
     private const string ChildName = "BondedCompanion_Pouch";
+
+    /// <summary>On the pet: the most rows its pouch has had, so it never shrinks under the items in it.</summary>
+    private const string RowsKey = "bondedcompanion_pouch_rows";
+
+    private const string DefaultRows = "Boar:1, Wolf:1, Asksvin:2, Lox:3, Moose:3";
+    private const int MaxRows = 12;
     private const float CheckInterval = 1f;
 
     /// <summary>Further than this from the pet, an open pouch closes (vanilla closes containers at 4 metres).</summary>
     private const float OpenRange = 12f;
 
     private static float _nextCheck;
+    private static ConfigEntry<string> _baseRows;
+    private static ConfigEntry<int> _levelsPerRow;
+    private static string _parsedText;
+    private static Dictionary<string, int> _parsedRows = [];
+
+    public static void BindConfig(ConfigFile config)
+    {
+        ConfigurationManagerAttributes synced = new() { IsAdminOnly = true };
+        _baseRows = config.Bind("Pouch", "Rows By Species", DefaultRows,
+            new ConfigDescription(
+                "How many rows of " + Width.ToString(CultureInfo.InvariantCulture) + " slots each species' pouch has at bond level 1, "
+                + "as Species:Rows. Others get 1. (Synced with server)", null, synced));
+        _levelsPerRow = config.Bind("Pouch", "Levels Per Extra Row", 3,
+            new ConfigDescription(
+                "The pouch gains a row every this many bond levels: at levels 4, 7 and 10 by default. 0 turns it off. (Synced with server)",
+                new AcceptableValueRange<int>(0, 30), synced));
+    }
+
+    /// <summary>The rows a species' pouch has at bond level 1.</summary>
+    private static int BaseRows(string species)
+    {
+        string text = _baseRows.Value;
+        if (text != _parsedText)
+        {
+            _parsedText = text;
+            _parsedRows = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (string part in text.Split(','))
+            {
+                string[] pair = part.Split(':');
+                if (pair.Length == 2 && int.TryParse(pair[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int rows))
+                {
+                    _parsedRows[pair[0].Trim()] = rows;
+                }
+            }
+        }
+
+        return _parsedRows.TryGetValue(species, out int found) ? Mathf.Clamp(found, 1, MaxRows) : 1;
+    }
+
+    /// <summary>The rows a species' pouch has at a bond level.</summary>
+    public static int Rows(string species, int level)
+    {
+        int extra = _levelsPerRow.Value > 0 ? (level - 1) / _levelsPerRow.Value : 0;
+        return Mathf.Clamp(BaseRows(species) + extra, 1, MaxRows);
+    }
+
+    /// <summary>The rows this pet's pouch has now: from its species and bond, and never fewer than it had before.</summary>
+    public static int Rows(ZDO zdo)
+    {
+        GameObject prefab = zdo != null && ZNetScene.instance != null ? ZNetScene.instance.GetPrefab(zdo.GetPrefab()) : null;
+        int rows = prefab != null ? Rows(prefab.name, Bond.Level(zdo)) : 1;
+        return zdo != null ? Mathf.Max(rows, zdo.GetInt(RowsKey)) : rows;
+    }
+
+    public static int Slots(ZDO zdo)
+    {
+        return Width * Rows(zdo);
+    }
 
     /// <summary>Each frame for the local player: once a second, gives every loaded companion its pouch.</summary>
     public static void Update()
@@ -38,8 +107,29 @@ internal static class Pouch
             ZNetView nview = character.m_nview;
             if (!character.IsPlayer() && nview != null && nview.IsValid() && CompanionZdo.IsCompanion(nview.GetZDO()))
             {
-                _ = Of(character);
+                Grow(Of(character), nview.GetZDO());
             }
+        }
+    }
+
+    /// <summary>
+    /// Gives an existing pouch the rows its bond has earned. The owner remembers the size on the pet, so no client
+    /// ever loads its items into a smaller grid (vanilla drops items that don't fit the grid when loading).
+    /// </summary>
+    private static void Grow(Container container, ZDO zdo)
+    {
+        Inventory inventory = container.GetInventory();
+        int rows = Rows(zdo);
+        if (zdo.IsOwner() && zdo.GetInt(RowsKey) < rows)
+        {
+            zdo.Set(RowsKey, rows);
+        }
+
+        if (inventory != null && inventory.m_height < rows)
+        {
+            container.m_height = rows;
+            inventory.m_height = rows;
+            inventory.Changed();
         }
     }
 
@@ -59,7 +149,7 @@ internal static class Pouch
         Container container = go.AddComponent<Container>();
         container.m_name = "$bondedcompanion_pouch";
         container.m_width = Width;
-        container.m_height = Height;
+        container.m_height = Rows(character.m_nview.GetZDO());
         container.m_checkGuardStone = false;
         container.m_rootObjectOverride = character.m_nview;
         go.SetActive(true);
@@ -88,7 +178,7 @@ internal static class Pouch
     public static List<ItemDrop.ItemData> Items(ZDO zdo)
     {
         string data = zdo != null ? zdo.GetString(ZDOVars.s_items) : "";
-        Inventory inventory = new("", null, Width, Height);
+        Inventory inventory = new("", null, Width, Rows(zdo));
         if (data.Length > 0)
         {
             inventory.Load(new ZPackage(data));
@@ -102,12 +192,28 @@ internal static class Pouch
         return zdo.GetString(ZDOVars.s_items);
     }
 
+    /// <summary>Puts saved items back in the pouch, keeping at least as many rows as they fill.</summary>
     public static void Load(ZDO zdo, string data)
     {
-        if (!string.IsNullOrEmpty(data))
+        if (string.IsNullOrEmpty(data))
         {
-            zdo.Set(ZDOVars.s_items, data);
+            return;
         }
+
+        Inventory inventory = new("", null, Width, MaxRows);
+        inventory.Load(new ZPackage(data));
+        int used = 0;
+        foreach (ItemDrop.ItemData item in inventory.GetAllItems())
+        {
+            used = Mathf.Max(used, item.m_gridPos.y + 1);
+        }
+
+        if (used > zdo.GetInt(RowsKey))
+        {
+            zdo.Set(RowsKey, used);
+        }
+
+        zdo.Set(ZDOVars.s_items, data);
     }
 
     /// <summary>Opens the pouch for the local player.</summary>

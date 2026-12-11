@@ -109,9 +109,10 @@
   "item_bondedcompanion_barding_gold_description": "Armour fitted for a pet. Use it on your pet to give it 62 armour.",
   "bondedcompanion_guardian_warn": "$1 growls: something is coming for you",
   "bondedcompanion_forager_found": "$1 found one more",
-  "bondedcompanion_perks_hunter": "more damage to creatures, kills drop at your feet",
-  "bondedcompanion_perks_guardian": "takes some of your damage, warns of enemies",
-  "bondedcompanion_perks_forager": "gathers wild plants into its pouch, finds more of what you pick",
+  "bondedcompanion_perks_hunter": "+$1% damage to creatures, kills drop at your feet",
+  "bondedcompanion_perks_guardian": "takes $1% of your damage within $2 m, warns of enemies",
+  "bondedcompanion_perks_forager": "gathers wild plants within $1 m, $2% chance of one more of what you pick",
   "bondedcompanion_pouch": "Pouch",
-  "bondedcompanion_pouch_full": "$1's pouch is full"
+  "bondedcompanion_pouch_full": "$1's pouch is full",
+  "bondedcompanion_pouch_grew": "$1's pouch grew to $2 slots"
 }

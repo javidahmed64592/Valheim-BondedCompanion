@@ -55,13 +55,15 @@ A pet's gear and pouch stay with it at home and between worlds. Releasing a pet 
 
 ## Roles
 
-Combat modes decide when your companion fights; its collar's role decides how it helps while it's out with you (not at home, and not injured):
+Combat modes decide when your companion fights; its collar's role decides how it helps while it's out with you (not at home, and not injured). Every perk grows with your bond; the numbers below go from bond level 1 to level 10:
 
-- **Hunter:** does 25% more damage to creatures, and what it kills drops at your feet if you're within 50 metres.
-- **Guardian:** within 15 metres, takes a quarter of the damage aimed at you, until it's down to 30% health. It growls when something starts hunting you.
-- **Forager:** gathers the wild plants, mushrooms, flint and stones that grow back within 12 metres of you into its pouch (8 slots), and tells you when the pouch is full. Open the pouch from the pet screen. Within 20 metres, it also gives a 30% chance of one more of what you pick yourself.
+- **Hunter:** does 10% to 28% more damage to creatures, and what it kills drops at your feet if you're within 50 metres.
+- **Guardian:** takes 10% to 32% of the damage aimed at you while within 10 to 19 metres, until it's down to 30% health. It growls when something starts hunting you.
+- **Forager:** gathers the wild plants, mushrooms, flint and stones that grow back within 12 to 21 metres of you into its pouch, and tells you when the pouch is full. Open the pouch from the pet screen. In that range, it also gives a 15% to 42% chance of one more of what you pick yourself.
 
-The amounts are settings under `[Roles]`. Jobs for pets at home come in a later version.
+The pet screen shows each perk's numbers at your pet's level. The amounts are settings under `[Roles]`. Jobs for pets at home come in a later version.
+
+**Pouch:** each species' pouch starts with its own rows of 5 slots: 1 for a boar or wolf, 2 for an asksvin, 3 for a lox or moose. It gains a row at bond levels 4, 7 and 10, so a boar's pouch grows from 5 to 20 slots and a lox's from 15 to 30. Settings under `[Pouch]`.
 
 ## Combat Modes
 
@@ -97,7 +99,7 @@ Like you, your companion gets by without care but is much better with it. Its ca
 
 **Petting.** Pet your companion (E) to comfort you both: faster stamina regeneration for you, faster healing for it. You can comfort each other again once it wears off.
 
-**Bond.** Your bond grows as you spend time together away from your base, win fights together and look after it. Each level gives your companion more health and damage, and makes petting's comfort stronger. The bond belongs to the companion: releasing it starts over.
+**Bond.** Your bond grows as you spend time together away from your base, win fights together and look after it. Each level gives your companion more health and damage, makes petting's comfort stronger, strengthens its role's perks and, every few levels, grows its pouch. The bond belongs to the companion: releasing it starts over.
 
 If [HomeBubble](https://thunderstore.io/c/valheim/p/Aestelwen/HomeBubble/) is installed, your companion's care and your comfort don't wear off inside a bubble, just like your food and Rested.
 

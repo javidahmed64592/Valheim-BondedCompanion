@@ -13,11 +13,8 @@ namespace BondedCompanion.Roles;
 /// </summary>
 internal static class Scavenging
 {
-    /// <summary>How far from its owner a forager looks for things to gather.</summary>
-    private const float SearchRange = 12f;
-
-    /// <summary>Further than this from its owner, a forager drops what it was going for and follows.</summary>
-    private const float LeashRange = 20f;
+    /// <summary>Beyond its gathering range from its owner, a forager drops what it was going for and follows.</summary>
+    private const float LeashMargin = 8f;
 
     /// <summary>How long a forager tries to reach one thing before giving up on it.</summary>
     private const float GiveUpSeconds = 8f;
@@ -58,7 +55,7 @@ internal static class Scavenging
 
         Vector3 ownerPosition = owner.transform.position;
         if (fetch.Target == null || !IsGatherable(fetch.Target) || Time.time - fetch.Since > GiveUpSeconds
-            || Vector3.Distance(ownerPosition, pet.transform.position) > LeashRange)
+            || Vector3.Distance(ownerPosition, pet.transform.position) > RolePerks.ForagerRange(zdo) + LeashMargin)
         {
             if (fetch.Target != null && fetch.Target && Time.time - fetch.Since > GiveUpSeconds)
             {
@@ -72,7 +69,7 @@ internal static class Scavenging
             }
 
             fetch.NextSearch = Time.time + SearchInterval;
-            fetch.Target = Find(pet, ownerPosition);
+            fetch.Target = Find(pet, ownerPosition, RolePerks.ForagerRange(zdo));
             fetch.Since = Time.time;
             if (fetch.Target == null)
             {
@@ -95,7 +92,7 @@ internal static class Scavenging
     }
 
     /// <summary>The nearest thing near its owner the forager could gather and has room for.</summary>
-    private static Pickable Find(Character pet, Vector3 ownerPosition)
+    private static Pickable Find(Character pet, Vector3 ownerPosition, float range)
     {
         if (Ignored.Count > 100)
         {
@@ -117,7 +114,7 @@ internal static class Scavenging
             _mask = LayerMask.GetMask("item", "Default_small", "Default", "piece_nonsolid");
         }
 
-        int count = Physics.OverlapSphereNonAlloc(ownerPosition, SearchRange, Hits, _mask, QueryTriggerInteraction.Collide);
+        int count = Physics.OverlapSphereNonAlloc(ownerPosition, range, Hits, _mask, QueryTriggerInteraction.Collide);
         Pickable best = null;
         float bestDistance = float.MaxValue;
         bool full = false;
