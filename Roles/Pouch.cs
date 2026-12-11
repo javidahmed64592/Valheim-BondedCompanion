@@ -261,6 +261,20 @@ internal static class Pouch
         return true;
     }
 
+    /// <summary>Puts an item from the ground in the pouch, whole. Returns false when there's no room for all of it.</summary>
+    public static bool Add(Character character, ItemDrop.ItemData item)
+    {
+        Inventory inventory = Of(character).GetInventory();
+        return inventory != null && inventory.CanAddItem(item) && inventory.AddItem(item);
+    }
+
+    /// <summary>Whether the pouch has an empty slot.</summary>
+    public static bool HasEmptySlot(Character character)
+    {
+        Inventory inventory = Of(character).GetInventory();
+        return inventory != null && inventory.GetEmptySlots() > 0;
+    }
+
     /// <summary>Whether the pouch could take one more of this item.</summary>
     public static bool HasRoom(Character character, GameObject prefab)
     {
@@ -268,9 +282,10 @@ internal static class Pouch
         return inventory != null && inventory.CanAddItem(prefab, 1);
     }
 
-    /// <summary>The pouch can be opened when the pet is a forager, or when something is still in it.</summary>
+    /// <summary>The pouch can be opened when the pet is a forager or hunter, or when something is still in it.</summary>
     public static bool CanOpen(ZDO zdo)
     {
-        return PetGear.Role(zdo) == PetRole.Forager || HasItems(zdo);
+        PetRole role = PetGear.Role(zdo);
+        return role is PetRole.Forager or PetRole.Hunter || HasItems(zdo);
     }
 }

@@ -221,16 +221,18 @@ internal static class PetScreen
             return Mathf.RoundToInt(value).ToString(culture);
         }
 
-        return role switch
-        {
-            PetRole.Hunter => Localization.instance.Localize("$bondedcompanion_perks_hunter",
-                Whole(Roles.RolePerks.HunterDamage(zdo))),
-            PetRole.Guardian => Localization.instance.Localize("$bondedcompanion_perks_guardian",
-                Whole(Roles.RolePerks.GuardianShare(zdo)), Whole(Roles.RolePerks.GuardianRange(zdo))),
-            PetRole.Forager => Localization.instance.Localize("$bondedcompanion_perks_forager",
-                Whole(Roles.RolePerks.ForagerRange(zdo)), Whole(Roles.RolePerks.ForagerChance(zdo))),
-            _ => "",
-        };
+        return CompanionZdo.IsHome(zdo)
+            ? Localization.instance.Localize("$bondedcompanion_job_" + role.ToString().ToLowerInvariant(), Whole(Roles.HomeJobs.Range(zdo)))
+            : role switch
+            {
+                PetRole.Hunter => Localization.instance.Localize("$bondedcompanion_perks_hunter",
+                    Whole(Roles.RolePerks.HunterDamage(zdo))),
+                PetRole.Guardian => Localization.instance.Localize("$bondedcompanion_perks_guardian",
+                    Whole(Roles.RolePerks.GuardianShare(zdo)), Whole(Roles.RolePerks.GuardianRange(zdo))),
+                PetRole.Forager => Localization.instance.Localize("$bondedcompanion_perks_forager",
+                    Whole(Roles.RolePerks.ForagerRange(zdo)), Whole(Roles.RolePerks.ForagerChance(zdo))),
+                _ => "",
+            };
     }
 
     private static string Signed(int value)

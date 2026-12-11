@@ -129,7 +129,8 @@ internal static class CompanionBrain
         {
             if (!HomeLife.SleepSpot(zdo, out point))
             {
-                return true;
+                // By day: at work, or wandering around its bed.
+                return !Roles.HomeJobs.Steer(ai, zdo, dt);
             }
         }
         else if (CompanionZdo.IsInjured(zdo) || CompanionZdo.Order(zdo) == CompanionOrder.Follow)

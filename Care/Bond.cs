@@ -121,8 +121,9 @@ internal static class Bond
         float xp = Mathf.Max(1f, dead.GetMaxHealth() * KillXpPerHealth);
         foreach (Character character in Character.GetAllCharacters())
         {
+            // Kills by a pet at home working on its own aren't adventures together.
             ZDO zdo = character.m_nview != null && character.m_nview.IsOwner() ? character.m_nview.GetZDO() : null;
-            if (zdo == null || !CompanionZdo.IsCompanion(zdo) || CompanionZdo.IsInjured(zdo)
+            if (zdo == null || !CompanionZdo.IsCompanion(zdo) || CompanionZdo.IsInjured(zdo) || CompanionZdo.IsHome(zdo)
                 || Vector3.Distance(character.transform.position, dead.transform.position) > KillRange)
             {
                 continue;

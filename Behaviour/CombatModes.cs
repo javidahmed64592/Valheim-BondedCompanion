@@ -26,7 +26,7 @@ internal static class CombatModes
     private static float _nextPrune;
 
     /// <summary>After any creature's AI chose its target.</summary>
-    public static void AfterUpdateTarget(MonsterAI ai)
+    public static void AfterUpdateTarget(MonsterAI ai, ref bool canHearTarget, ref bool canSeeTarget)
     {
         ZDO zdo = CompanionBrain.CompanionZdoOf(ai);
         if (zdo == null)
@@ -38,6 +38,11 @@ internal static class CombatModes
         if (CompanionZdo.IsInjured(zdo))
         {
             StopFighting(ai);
+            return;
+        }
+
+        if (Roles.HomeJobs.ChooseTarget(ai, zdo, ref canHearTarget, ref canSeeTarget))
+        {
             return;
         }
 

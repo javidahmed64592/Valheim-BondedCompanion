@@ -62,7 +62,15 @@ Combat modes decide when your companion fights; its collar's role decides how it
 - **Guardian:** takes 10% to 32% of the damage aimed at you while within 10 to 19 metres, until it's down to 30% health. It growls when something starts hunting you.
 - **Forager:** gathers the wild plants, mushrooms, flint and stones that grow back within 12 to 21 metres of you into its pouch, and tells you when the pouch is full. Open the pouch from the pet screen. In that range, it also gives a 15% to 42% chance of one more of what you pick yourself.
 
-The pet screen shows each perk's numbers at your pet's level. The amounts are settings under `[Roles]`. Jobs for pets at home come in a later version.
+The pet screen shows each perk's numbers at your pet's level. The amounts are settings under `[Roles]`.
+
+**Jobs at home:** a pet you leave at home works around its bed, within 20 metres at bond level 1 and up to 40 at level 10:
+
+- **Hunter:** by day, hunts wild deer, hares, necks, boars and chickens (`Hunter Prey`; never tames) and carries what they drop into its pouch.
+- **Guardian:** day and night, fights enemies that come near its home.
+- **Forager:** by day, gathers wild plants, mushrooms, flint and stones that grow back into its pouch.
+
+Empty the pouch from the pet screen (Alt + E on the pet). When it's full, a hunter or forager stops working and lazes around its bed. Pets at home are only in the world while you are, so they only work while you're there. Kills they make on their own don't grow the bond.
 
 **Pouch:** each species' pouch starts with its own rows of 5 slots: 1 for a boar or wolf, 2 for an asksvin, 3 for a lox or moose. It gains a row at bond levels 4, 7 and 10, so a boar's pouch grows from 5 to 20 slots and a lox's from 15 to 30. Settings under `[Pouch]`.
 

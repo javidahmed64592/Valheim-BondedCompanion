@@ -47,8 +47,8 @@ internal static class BaseAI_Follow_Patch
 [Feature(Features.CombatModes)]
 internal static class MonsterAI_UpdateTarget_Patch
 {
-    private static void Postfix(MonsterAI __instance)
+    private static void Postfix(MonsterAI __instance, ref bool canHearTarget, ref bool canSeeTarget)
     {
-        CombatModes.AfterUpdateTarget(__instance);
+        CombatModes.AfterUpdateTarget(__instance, ref canHearTarget, ref canSeeTarget);
     }
 }
