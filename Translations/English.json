@@ -114,5 +114,11 @@
   "bondedcompanion_perks_forager": "gathers wild plants within $1 m, $2% chance of one more of what you pick",
   "bondedcompanion_pouch": "Pouch",
   "bondedcompanion_pouch_full": "$1's pouch is full",
-  "bondedcompanion_pouch_grew": "$1's pouch grew to $2 slots"
+  "bondedcompanion_pouch_grew": "$1's pouch grew to $2 slots",
+  "bondedcompanion_hold": "Hold",
+  "bondedcompanion_release": "Release",
+  "bondedcompanion_send_home": "Send home",
+  "bondedcompanion_screen_release_confirm": "Confirm",
+  "bondedcompanion_find_none": "None of your pets are nearby",
+  "bondedcompanion_find_showing": "Showing $1 of your pets"
 }

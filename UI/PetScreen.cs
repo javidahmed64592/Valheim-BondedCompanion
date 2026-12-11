@@ -33,6 +33,13 @@ internal static class PetScreen
     private static Text _stats;
     private static Button _rename;
     private static Button _pouch;
+    private static Button _release;
+    private static Text _releaseLabel;
+
+    /// <summary>When the release button was first clicked; a second click before ReleaseConfirmSeconds lets the pet go.</summary>
+    private static float _releaseAskedAt = float.MinValue;
+
+    private const float ReleaseConfirmSeconds = 5f;
 
     private static ZDOID _pet = ZDOID.None;
     private static bool _blocking;
@@ -56,6 +63,7 @@ internal static class PetScreen
         }
 
         _pet = zdo.m_uid;
+        _releaseAskedAt = float.MinValue;
         _openedFrame = Time.frameCount;
         _panel.SetActive(true);
         SetBlocking(true);
@@ -142,6 +150,16 @@ internal static class PetScreen
 
         _rename.interactable = view != null;
         _pouch.interactable = view != null && Roles.Pouch.CanOpen(zdo);
+        _release.interactable = view != null;
+        string label = Time.time - _releaseAskedAt <= ReleaseConfirmSeconds
+            ? "$bondedcompanion_screen_release_confirm"
+            : "$bondedcompanion_release";
+        if (Bonding.WouldSendHome(player, zdo))
+        {
+            label = "$bondedcompanion_send_home";
+        }
+
+        _releaseLabel.text = Localization.instance.Localize(label);
     }
 
     /// <summary>The lines of numbers and states under the name.</summary>
@@ -245,6 +263,32 @@ internal static class PetScreen
         }
     }
 
+    /// <summary>
+    /// Near one of the player's beds for its kind, sends their companion home; otherwise lets the pet go for good,
+    /// which takes a second click to confirm.
+    /// </summary>
+    private static void Release()
+    {
+        ZDO zdo = _pet.IsNone() ? null : ZDOMan.instance.GetZDO(_pet);
+        ZNetView view = zdo != null ? ZNetScene.instance.FindInstance(zdo) : null;
+        Player player = Player.m_localPlayer;
+        if (view == null || player == null)
+        {
+            return;
+        }
+
+        if (!Bonding.WouldSendHome(player, zdo) && Time.time - _releaseAskedAt > ReleaseConfirmSeconds)
+        {
+            _releaseAskedAt = Time.time;
+            Refresh();
+            return;
+        }
+
+        _releaseAskedAt = float.MinValue;
+        Close();
+        Bonding.ReleaseOrSendHome(player, view);
+    }
+
     private static void Unequip(GearSlot slot)
     {
         ZDO zdo = _pet.IsNone() ? null : ZDOMan.instance.GetZDO(_pet);
@@ -314,6 +358,8 @@ internal static class PetScreen
         AddLayout(buttons, height: 40f);
         _rename = CreateButton(buttons.transform, "$hud_rename", Rename);
         _pouch = CreateButton(buttons.transform, "$bondedcompanion_pouch", OpenPouch);
+        _release = CreateButton(buttons.transform, "$bondedcompanion_release", Release);
+        _releaseLabel = _release.GetComponentInChildren<Text>();
         _ = CreateButton(buttons.transform, "$bondedcompanion_screen_close", Close);
 
         _panel.SetActive(false);

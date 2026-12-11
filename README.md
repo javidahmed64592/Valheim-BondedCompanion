@@ -18,7 +18,7 @@ One pet at a time is your **companion**: it follows you, and it's saved with you
 
 Your other pets stay at home. Build them beds (see Rest below) and press **E** on a free bed to claim it for your character; press E again to give it up. Anyone can see whose bed it is, and nobody else can claim it. You can claim as many beds as you like.
 
-- **Leaving a pet at home:** near one of your beds for its kind, `/companion release` leaves your companion at home instead of letting it go.
+- **Leaving a pet at home:** near one of your beds for its kind, holding H on your companion (or `/companion release`, or Release on the pet screen) leaves it at home instead of letting it go.
 - **Taking one along:** look at one of your pets at home and press **H**. It becomes your companion, and your current companion stays at home at your nearest bed for its kind. You need to be near one; bonding with a new tame works the same way.
 - **At home**, a pet roams around its nearest bed by day. At night it goes to sleep in a bed until morning: one of yours, or else a free one, never a bed claimed by someone else or that another pet is using. Pets at home live in the world you left them in, and are only there while you are: they're saved with your character, appear at home when you arrive and leave with you, so nothing can happen to them while you're away. `/companion status` lists them.
 
@@ -33,7 +33,8 @@ Your other pets stay at home. Build them beds (see Rest below) and press **E** o
 | | `/companion status` | Where it is, what it's doing, its care and bond, and your pets at home |
 | H on a pet at home | `/companion bond` | Take it along; your companion stays at home |
 | Alt + U, or Alt + E on any of your pets | `/companion screen` | Open the pet screen |
-| | `/companion release` | Near one of your beds for it: leave it at home. Anywhere else: let it go for good (type it twice); it stays where it is as an ordinary tame |
+| Hold H on one of your pets (2 s) | `/companion release` | Near one of your beds for it: leave your companion at home. Anywhere else, or for a pet already at home: let it go for good; it stays where it is as an ordinary tame. Typed, it needs typing twice; on the pet screen, Release needs a second click |
+| Shift + H | `/companion find` | Light up your pets nearby for 10 seconds, with an arrow on screen showing each one's name and distance, through walls |
 
 `/pet` works the same as `/companion`. You can unbind any key and use the chat commands instead.
 
@@ -41,7 +42,7 @@ Using your companion (E) pets it, which comforts you both (see below).
 
 ## Pet Screen
 
-The pet screen shows one of your pets: its bond and progress to the next level, health, damage, armour, role, orders and care, and the gear it wears with a button to take each piece off. Rename it from here too. Open it with Alt + U for your companion, or Alt + E on any of your pets, including those at home. Escape or Alt + U closes it.
+The pet screen shows one of your pets: its bond and progress to the next level, health, damage, armour, role, orders and care, and the gear it wears with a button to take each piece off. Rename it, open its pouch, or release it from here too. Open it with Alt + U for your companion, or Alt + E on any of your pets, including those at home. Escape or Alt + U closes it.
 
 ## Gear
 

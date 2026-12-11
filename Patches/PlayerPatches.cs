@@ -25,6 +25,7 @@ internal static class Player_Update_Patch
         Gear.TrinketLight.Update();
         Roles.RolePerks.Update(__instance);
         Roles.Pouch.Update();
+        UI.PetFinder.Tick();
     }
 }
 
