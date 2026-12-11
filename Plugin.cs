@@ -2,12 +2,15 @@ using BepInEx;
 using BepInEx.Logging;
 
 using BondedCompanion.Behaviour;
+using BondedCompanion.Care;
 using BondedCompanion.Commands;
 using BondedCompanion.Companion;
 using BondedCompanion.Core;
+using BondedCompanion.Prefabs;
 
 using HarmonyLib;
 
+using Jotunn.Managers;
 using Jotunn.Utils;
 
 namespace BondedCompanion;
@@ -37,7 +40,14 @@ public class BondedCompanionPlugin : BaseUnityPlugin
         CompanionKeeper.BindConfig(Config);
         Injury.BindConfig(Config);
         CompanionCommands.BindConfig(Config);
+        Feeding.BindConfig(Config);
+        Diet.BindConfig(Config);
+        Resting.BindConfig(Config);
+        Petting.BindConfig(Config);
+        Bond.BindConfig(Config);
         Translations.Load();
+        Petting.Register();
+        PrefabManager.OnVanillaPrefabsAvailable += BedPrefabs.Register;
 
         _harmony = new Harmony(PluginGUID);
         _ = SafePatcher.PatchAll(_harmony, Config, Logger);

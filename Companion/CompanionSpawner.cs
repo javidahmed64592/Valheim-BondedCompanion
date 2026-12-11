@@ -1,5 +1,7 @@
 using System;
 
+using BondedCompanion.Care;
+
 using UnityEngine;
 
 namespace BondedCompanion.Companion;
@@ -37,6 +39,12 @@ internal static class CompanionSpawner
             ? 0f
             : Mathf.Max(1f, (float)(new DateTime(injuredUntil) - ZNet.instance.GetTime()).TotalSeconds);
 
+        record.BondXp = CareZdo.BondXp(zdo);
+        record.WellFedTier = CareZdo.WellFedTier(zdo);
+        record.WellFedSeconds = record.WellFedTier > 0 ? CareZdo.SecondsLeft(CareZdo.WellFedUntil(zdo)) : 0f;
+        record.RestedSeconds = CareZdo.SecondsLeft(CareZdo.RestedUntil(zdo));
+        record.ContentSeconds = CareZdo.SecondsLeft(CareZdo.ContentUntil(zdo));
+
         long fed = zdo.GetLong(ZDOVars.s_tameLastFeeding);
         record.SecondsSinceFed = fed == 0L
             ? float.MaxValue
@@ -72,6 +80,16 @@ internal static class CompanionSpawner
         CompanionOrder order = sameWorld ? (CompanionOrder)record.Order : CompanionOrder.Follow;
         CompanionZdo.SetOrder(zdo, order, sameWorld ? record.GuardPosition : position);
 
+        CareZdo.SetBondXp(zdo, record.BondXp);
+        if (record.WellFedTier > 0 && record.WellFedSeconds > 0f)
+        {
+            CareZdo.SetWellFed(zdo, record.WellFedTier, CareZdo.Until(record.WellFedSeconds));
+        }
+
+        CareZdo.SetRestedUntil(zdo, CareZdo.Until(record.RestedSeconds));
+        CareZdo.SetContentUntil(zdo, CareZdo.Until(record.ContentSeconds));
+
+        // The level sets maximum health, which now includes the bond and food set above.
         character.SetLevel(record.Level);
         ai.MakeTame();
         zdo.Set(ZDOVars.s_tamedName, record.Name ?? "");

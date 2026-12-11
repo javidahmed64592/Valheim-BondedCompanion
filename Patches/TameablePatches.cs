@@ -1,4 +1,4 @@
-using BondedCompanion.Behaviour;
+using BondedCompanion.Care;
 using BondedCompanion.Core;
 using BondedCompanion.UI;
 
@@ -35,25 +35,55 @@ internal static class Tameable_Interact_Patch
 
 /// <summary>Using food on your companion feeds it.</summary>
 [HarmonyPatch(typeof(Tameable), nameof(Tameable.UseItem))]
-[Feature(Features.Injury)]
+[Feature(Features.Care)]
 internal static class Tameable_UseItem_Patch
 {
     private static void Postfix(Tameable __instance, Humanoid user, ItemDrop.ItemData item, ref bool __result)
     {
-        if (!__result && Injury.Feed(__instance, user, item))
+        if (!__result && Feeding.Feed(__instance, user, item))
         {
             __result = true;
         }
     }
 }
 
-/// <summary>Food heals an injured companion.</summary>
+/// <summary>Eating makes a companion well fed, heals an injury and grows the bond.</summary>
 [HarmonyPatch(typeof(Tameable), nameof(Tameable.OnConsumedItem))]
-[Feature(Features.Injury)]
+[Feature(Features.Care)]
 internal static class Tameable_OnConsumedItem_Patch
 {
-    private static void Postfix(Tameable __instance)
+    private static void Postfix(Tameable __instance, ItemDrop item)
     {
-        Injury.OnAte(__instance);
+        Feeding.OnAte(__instance, item);
+    }
+}
+
+/// <summary>An injured companion looks for food on the ground even when it isn't hungry.</summary>
+[HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.UpdateConsumeItem))]
+[Feature(Features.Care)]
+internal static class MonsterAI_UpdateConsumeItem_Patch
+{
+    private static void Prefix(MonsterAI __instance)
+    {
+        Feeding.BeforeLookForFood(__instance);
+    }
+
+    private static void Finalizer()
+    {
+        Feeding.AfterLookForFood();
+    }
+}
+
+/// <summary>Counts an injured companion as hungry only while its AI looks for food.</summary>
+[HarmonyPatch(typeof(Tameable), nameof(Tameable.IsHungry))]
+[Feature(Features.Care)]
+internal static class Tameable_IsHungry_Patch
+{
+    private static void Postfix(Tameable __instance, ref bool __result)
+    {
+        if (!__result && Feeding.LooksForFood(__instance))
+        {
+            __result = true;
+        }
     }
 }

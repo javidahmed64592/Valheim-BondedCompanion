@@ -1,0 +1,158 @@
+using BepInEx.Configuration;
+
+using BondedCompanion.Behaviour;
+using BondedCompanion.Companion;
+
+using UnityEngine;
+
+namespace BondedCompanion.Care;
+
+/// <summary>
+/// The bond between a player and their companion, kept on the companion. It grows with time spent together outside
+/// the base, fights won together and care, and its level makes the companion stronger and its buffs bigger.
+/// </summary>
+internal static class Bond
+{
+    public const float TimeXpPerMinute = 1f;
+    public const float FeedXpPerTier = 2f;
+    public const float PetXp = 3f;
+    public const float RestXp = 5f;
+
+    /// <summary>A kill gives this share of the enemy's maximum health as experience, at least 1.</summary>
+    private const float KillXpPerHealth = 0.02f;
+
+    /// <summary>How close the companion must be to a kill to share in it.</summary>
+    private const float KillRange = 30f;
+
+    private static ConfigEntry<int> _maxLevel;
+    private static ConfigEntry<float> _xpRate;
+    private static ConfigEntry<float> _healthPerLevel;
+    private static ConfigEntry<float> _damagePerLevel;
+    private static ConfigEntry<float> _buffPerLevel;
+
+    public static void BindConfig(ConfigFile config)
+    {
+        ConfigurationManagerAttributes synced = new() { IsAdminOnly = true };
+        _maxLevel = config.Bind("Bond", "Max Level", 10,
+            new ConfigDescription("The highest bond level. (Synced with server)", new AcceptableValueRange<int>(1, 30), synced));
+        _xpRate = config.Bind("Bond", "Experience Rate", 1f,
+            new ConfigDescription("How fast the bond grows, compared with normal. (Synced with server)",
+                new AcceptableValueRange<float>(0.1f, 10f), synced));
+        _healthPerLevel = config.Bind("Bond", "Health Per Level", 0.05f,
+            new ConfigDescription("Extra maximum health for the companion for each bond level above 1. (Synced with server)",
+                new AcceptableValueRange<float>(0f, 0.5f), synced));
+        _damagePerLevel = config.Bind("Bond", "Damage Per Level", 0.03f,
+            new ConfigDescription("Extra damage for the companion for each bond level above 1. (Synced with server)",
+                new AcceptableValueRange<float>(0f, 0.5f), synced));
+        _buffPerLevel = config.Bind("Bond", "Buff Strength Per Level", 0.05f,
+            new ConfigDescription("How much stronger the buffs from petting get for each bond level above 1. (Synced with server)",
+                new AcceptableValueRange<float>(0f, 0.5f), synced));
+    }
+
+    /// <summary>Experience needed to reach a level from nothing: 100, 283, 520, 800... for levels 2, 3, 4, 5...</summary>
+    public static float XpForLevel(int level)
+    {
+        return level <= 1 ? 0f : 100f * Mathf.Pow(level - 1, 1.5f);
+    }
+
+    public static int Level(float xp)
+    {
+        int level = 1;
+        while (level < _maxLevel.Value && xp >= XpForLevel(level + 1))
+        {
+            level++;
+        }
+
+        return level;
+    }
+
+    public static int Level(ZDO zdo)
+    {
+        return Level(CareZdo.BondXp(zdo));
+    }
+
+    public static bool IsMaxLevel(int level)
+    {
+        return level >= _maxLevel.Value;
+    }
+
+    /// <summary>Adds experience to a companion this client owns.</summary>
+    public static void AddXp(ZDO zdo, float xp)
+    {
+        if (zdo != null && zdo.IsOwner() && xp > 0f)
+        {
+            CareZdo.SetBondXp(zdo, CareZdo.BondXp(zdo) + (xp * _xpRate.Value));
+        }
+    }
+
+    public static float HealthFactor(int level)
+    {
+        return 1f + (_healthPerLevel.Value * (level - 1));
+    }
+
+    public static float DamageFactor(int level)
+    {
+        return 1f + (_damagePerLevel.Value * (level - 1));
+    }
+
+    /// <summary>How much stronger buffs are at this level, compared with level 1.</summary>
+    public static float BuffScale(int level)
+    {
+        return 1f + (_buffPerLevel.Value * (level - 1));
+    }
+
+    /// <summary>
+    /// When a creature dies: companions simulated here that are close by share in the kill if they or their owner
+    /// landed the last hit. Stronger enemies give more.
+    /// </summary>
+    public static void OnDeath(Character dead)
+    {
+        if (dead.IsPlayer() || dead.IsTamed() || dead.m_lastHit == null)
+        {
+            return;
+        }
+
+        Character killer = dead.m_lastHit.GetAttacker();
+        if (killer == null)
+        {
+            return;
+        }
+
+        float xp = Mathf.Max(1f, dead.GetMaxHealth() * KillXpPerHealth);
+        foreach (Character character in Character.GetAllCharacters())
+        {
+            ZDO zdo = character.m_nview != null && character.m_nview.IsOwner() ? character.m_nview.GetZDO() : null;
+            if (zdo == null || !CompanionZdo.IsCompanion(zdo) || CompanionZdo.IsInjured(zdo)
+                || Vector3.Distance(character.transform.position, dead.transform.position) > KillRange)
+            {
+                continue;
+            }
+
+            bool together = killer == character
+                || (killer is Player player && player.GetPlayerID() == CompanionZdo.Owner(zdo));
+            if (together)
+            {
+                AddXp(zdo, xp);
+            }
+        }
+    }
+
+    /// <summary>Time together: while the companion follows its owner, close by, away from a base.</summary>
+    public static void AddTimeTogether(MonsterAI ai, ZDO zdo, float seconds)
+    {
+        if (CompanionZdo.Order(zdo) != CompanionOrder.Follow || CompanionZdo.IsInjured(zdo))
+        {
+            return;
+        }
+
+        Player owner = CompanionBrain.FindOwner(zdo);
+        if (owner == null || owner.IsDead()
+            || Vector3.Distance(owner.transform.position, ai.transform.position) > KillRange
+            || EffectArea.IsPointInsideArea(owner.transform.position, EffectArea.Type.PlayerBase, 1f) != null)
+        {
+            return;
+        }
+
+        AddXp(zdo, seconds / 60f * TimeXpPerMinute);
+    }
+}

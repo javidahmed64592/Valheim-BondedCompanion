@@ -1,4 +1,5 @@
 using BondedCompanion.Behaviour;
+using BondedCompanion.Care;
 using BondedCompanion.Companion;
 
 using HarmonyLib;
@@ -23,6 +24,7 @@ internal static class Game_Shutdown_Patch
     {
         if (!__instance.m_shuttingDown)
         {
+            Bedtime.GetUp();
             CompanionKeeper.OnLogout();
         }
     }

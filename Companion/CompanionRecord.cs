@@ -47,6 +47,18 @@ internal sealed class CompanionRecord
     /// <summary>Seconds since it last ate, so a world with a different clock doesn't feed or starve it.</summary>
     public float SecondsSinceFed = float.MaxValue;
 
+    /// <summary>The bond's experience; the level follows from it.</summary>
+    public float BondXp;
+
+    /// <summary>The tier of the food it's well fed on, and the seconds left; 0 when not well fed.</summary>
+    public int WellFedTier;
+
+    public float WellFedSeconds;
+    public float RestedSeconds;
+
+    /// <summary>Seconds left of the comfort from being petted.</summary>
+    public float ContentSeconds;
+
     [JsonIgnore]
     public Vector3 GuardPosition
     {

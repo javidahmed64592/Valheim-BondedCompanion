@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>BondedCompanion</AssemblyName>
-    <Description>Your own animal companion: bond with one tame that travels with your character between worlds, keeps up with you, takes commands, and is injured instead of killed.</Description>
+    <Description>Your own animal companion: bond with one tame that travels with your character between worlds and fights at your side. Feed it, rest it and pet it to grow your bond and make it stronger.</Description>
     <Version>0.1.0</Version>
     <LangVersion>latest</LangVersion>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -24,6 +24,7 @@
   <!-- Translations/<Language>.json, embedded and loaded by Translations.Load. -->
   <ItemGroup>
     <EmbeddedResource Include="Translations\*.json" LogicalName="BondedCompanion.Translations.%(Filename).json" />
+    <EmbeddedResource Include="Icons\*.png" LogicalName="BondedCompanion.Icons.%(Filename).png" />
   </ItemGroup>
 
   <!-- In CI (GitHub Actions) there is no local Valheim install, so game/BepInEx DLLs
@@ -46,6 +47,10 @@
     </Reference>
     <Reference Include="assembly_valheim">
       <HintPath>$(ManagedDir)/assembly_valheim.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>$(ManagedDir)/UnityEngine.AssetBundleModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="BepInEx">
@@ -74,6 +79,10 @@
     </Reference>
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(ManagedDir)/UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>$(ManagedDir)/UnityEngine.ImageConversionModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.InputLegacyModule">

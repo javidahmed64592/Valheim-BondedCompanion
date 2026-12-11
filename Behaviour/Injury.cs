@@ -132,71 +132,16 @@ internal static class Injury
         }
     }
 
-    /// <summary>When the companion eats, from the ground or the player's hand: food heals an injury at once.</summary>
-    public static void OnAte(Tameable tameable)
+    /// <summary>Food heals an injury at once (see Feeding).</summary>
+    public static void HealFromFood(Character character, ZDO zdo)
     {
-        ZNetView nview = tameable.m_nview;
-        if (nview == null || !nview.IsValid() || !nview.IsOwner())
-        {
-            return;
-        }
-
-        ZDO zdo = nview.GetZDO();
-        if (CompanionZdo.IsInjured(zdo) && tameable.TryGetComponent(out Character character))
-        {
-            Recover(character, zdo, _fedHealth.Value);
-        }
-    }
-
-    /// <summary>
-    /// Feeding by hand: using food on your companion (from the hotbar, or dragging it on) feeds it, as dropping it on
-    /// the ground does. Returns true when the item was eaten.
-    /// </summary>
-    public static bool Feed(Tameable tameable, Humanoid user, ItemDrop.ItemData item)
-    {
-        ZNetView nview = tameable.m_nview;
-        MonsterAI ai = tameable.m_monsterAI;
-        if (nview == null || !nview.IsValid() || ai == null || !CompanionZdo.IsCompanion(nview.GetZDO()) || !Eats(ai, item))
-        {
-            return false;
-        }
-
-        nview.ClaimOwnership();
-        _ = user.GetInventory().RemoveOneItem(item);
-        tameable.OnConsumedItem(null);
-        if (ai.m_character is Humanoid humanoid)
-        {
-            _ = humanoid.m_consumeItemEffects.Create(tameable.transform.position, Quaternion.identity);
-        }
-
-        ai.m_animator.SetTrigger("consume");
-        user.Message(MessageHud.MessageType.Center,
-            Localization.instance.Localize("$bondedcompanion_ate", tameable.GetHoverName(), Localization.instance.Localize(item.m_shared.m_name)));
-        return true;
+        Recover(character, zdo, _fedHealth.Value);
     }
 
     /// <summary>Speed of an injured companion, compared with normal.</summary>
     public static float SpeedFactor(Character character)
     {
         return IsInjured(character) ? _injuredSpeed.Value : 1f;
-    }
-
-    private static bool Eats(MonsterAI ai, ItemDrop.ItemData item)
-    {
-        if (ai.m_consumeItems == null)
-        {
-            return false;
-        }
-
-        foreach (ItemDrop food in ai.m_consumeItems)
-        {
-            if (food != null && food.m_itemData.m_shared.m_name == item.m_shared.m_name)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static void Recover(Character character, ZDO zdo, float healthShare)
