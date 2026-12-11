@@ -48,7 +48,7 @@ internal static class CompanionCommands
             "Sends your companion to guard the spot you're looking at.");
         _combatKey = KeyBinding.Bind(config, "Keybinds", "Combat Mode", KeyCode.U, KeyModifier.None,
             "Changes when your companion fights: passive, defensive or offensive.");
-        ScreenKey = KeyBinding.Bind(config, "Keybinds", "Pet Screen", KeyCode.J, KeyModifier.None,
+        ScreenKey = KeyBinding.Bind(config, "Keybinds", "Pet Screen", KeyCode.U, KeyModifier.Alt,
             "Opens the pet screen for your companion: its stats, gear and name. Alt+E on any of your pets opens it for that pet.");
     }
 

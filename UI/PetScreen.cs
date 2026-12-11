@@ -35,11 +35,13 @@ internal static class PetScreen
 
     private static ZDOID _pet = ZDOID.None;
     private static bool _blocking;
+    private static bool _renaming;
     private static int _openedFrame = -1;
     private static int _closedFrame = -1;
     private static float _nextRefresh;
 
-    public static bool Visible => _panel != null && _panel.activeSelf;
+    /// <summary>Open, including while it's hidden for the rename box, which the game draws underneath it.</summary>
+    public static bool Visible => _panel != null && (_panel.activeSelf || _renaming);
 
     /// <summary>While the screen is open, and in the frame it closed, Escape belongs to it, not the game menu.</summary>
     public static bool HoldsEscape => Visible || _closedFrame == Time.frameCount;
@@ -67,6 +69,7 @@ internal static class PetScreen
         }
 
         _panel.SetActive(false);
+        _renaming = false;
         SetBlocking(false);
         _pet = ZDOID.None;
         _closedFrame = Time.frameCount;
@@ -77,6 +80,22 @@ internal static class PetScreen
     {
         if (!Visible)
         {
+            return;
+        }
+
+        if (_renaming)
+        {
+            if (TextInput.IsVisible())
+            {
+                return;
+            }
+
+            // The rename box closed, perhaps with Escape this frame: come back without closing.
+            _renaming = false;
+            _panel.SetActive(true);
+            SetBlocking(true);
+            _openedFrame = Time.frameCount;
+            Refresh();
             return;
         }
 
@@ -177,6 +196,9 @@ internal static class PetScreen
         if (view != null && view.TryGetComponent(out Tameable tameable))
         {
             TextInput.instance.RequestText(tameable, "$hud_rename", 10);
+            _renaming = true;
+            _panel.SetActive(false);
+            SetBlocking(false);
         }
     }
 

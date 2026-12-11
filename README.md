@@ -32,7 +32,7 @@ Your other pets stay at home. Build them beds (see Rest below) and press **E** o
 | | `/companion rest` | Go and rest on a free bed |
 | | `/companion status` | Where it is, what it's doing, its care and bond, and your pets at home |
 | H on a pet at home | `/companion bond` | Take it along; your companion stays at home |
-| J, or Alt + E on any of your pets | `/companion screen` | Open the pet screen |
+| Alt + U, or Alt + E on any of your pets | `/companion screen` | Open the pet screen |
 | | `/companion release` | Near one of your beds for it: leave it at home. Anywhere else: let it go for good (type it twice); it stays where it is as an ordinary tame |
 
 `/pet` works the same as `/companion`. You can unbind any key and use the chat commands instead.
@@ -41,7 +41,7 @@ Using your companion (E) pets it, which comforts you both (see below).
 
 ## Pet Screen
 
-The pet screen shows one of your pets: its bond and progress to the next level, health, damage, armour, role, orders and care, and the gear it wears with a button to take each piece off. Rename it from here too. Open it with J for your companion, or Alt + E on any of your pets, including those at home. Escape or J closes it.
+The pet screen shows one of your pets: its bond and progress to the next level, health, damage, armour, role, orders and care, and the gear it wears with a button to take each piece off. Rename it from here too. Open it with Alt + U for your companion, or Alt + E on any of your pets, including those at home. Escape or Alt + U closes it.
 
 ## Gear
 
