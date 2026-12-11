@@ -17,14 +17,12 @@ namespace BondedCompanion.Roles;
 /// <item>Guardian: takes a share of the damage aimed at its owner, and growls when something starts hunting them.</item>
 /// <item>Forager: a chance of one more of whatever its owner picks nearby.</item>
 /// </list>
+/// Every perk grows with the bond: weak at level 1, strong at the top level.
 /// </summary>
 internal static class RolePerks
 {
     /// <summary>How close the owner must be for a hunter's kills to drop at their feet.</summary>
     private const float HunterBringRange = 50f;
-
-    /// <summary>How close a guardian must be to take damage for its owner.</summary>
-    private const float GuardRange = 15f;
 
     /// <summary>Below this share of its health, a guardian stops taking damage for its owner.</summary>
     private const float GuardMinHealth = 0.3f;
@@ -35,15 +33,14 @@ internal static class RolePerks
     /// <summary>The least time between two warnings.</summary>
     private const float WarnInterval = 20f;
 
-    /// <summary>How close a forager must be to its owner's picking to find more.</summary>
-    private const float ForageRange = 20f;
-
     /// <summary>On a ragdoll: the player its loot drops at, when a hunter of theirs made the kill.</summary>
     private const string BringToKey = "bondedcompanion_bring_to";
 
-    private static ConfigEntry<int> _hunterDamage;
-    private static ConfigEntry<int> _guardianShare;
-    private static ConfigEntry<int> _foragerChance;
+    private static BondScaled _hunterDamage;
+    private static BondScaled _guardianShare;
+    private static BondScaled _guardianRange;
+    private static BondScaled _foragerChance;
+    private static BondScaled _foragerRange;
 
     private static readonly HashSet<ZDOID> Warned = [];
     private static float _nextWarnCheck;
@@ -52,18 +49,44 @@ internal static class RolePerks
 
     public static void BindConfig(ConfigFile config)
     {
-        ConfigurationManagerAttributes synced = new() { IsAdminOnly = true };
-        _hunterDamage = config.Bind("Roles", "Hunter Damage Bonus", 25,
-            new ConfigDescription("How much more damage, in percent, a hunter does to creatures. (Synced with server)",
-                new AcceptableValueRange<int>(0, 200), synced));
-        _guardianShare = config.Bind("Roles", "Guardian Damage Share", 25,
-            new ConfigDescription(
-                "How much of the damage aimed at you, in percent, a guardian nearby takes instead. (Synced with server)",
-                new AcceptableValueRange<int>(0, 100), synced));
-        _foragerChance = config.Bind("Roles", "Forager Bonus Chance", 30,
-            new ConfigDescription(
-                "The chance, in percent, of one more of what you pick near a forager. (Synced with server)",
-                new AcceptableValueRange<int>(0, 100), synced));
+        _hunterDamage = new BondScaled(config, "Roles", "Hunter Damage Bonus",
+            "How much more damage, in percent, a hunter does to creatures", 10f, 2f, 200f);
+        _guardianShare = new BondScaled(config, "Roles", "Guardian Damage Share",
+            "How much of the damage aimed at you, in percent, a guardian nearby takes instead", 10f, 2.5f, 100f);
+        _guardianRange = new BondScaled(config, "Roles", "Guardian Range",
+            "How close, in metres, a guardian must be to take damage for you", 10f, 1f, 50f);
+        _foragerChance = new BondScaled(config, "Roles", "Forager Bonus Chance",
+            "The chance, in percent, of one more of what you pick near a forager", 15f, 3f, 100f);
+        _foragerRange = new BondScaled(config, "Roles", "Forager Range",
+            "How far from you, in metres, a forager gathers wild plants, and finds more of what you pick", 12f, 1f, 50f);
+    }
+
+    /// <summary>A hunter's extra damage to creatures, in percent.</summary>
+    public static float HunterDamage(ZDO zdo)
+    {
+        return _hunterDamage.At(zdo);
+    }
+
+    /// <summary>A guardian's share of the damage aimed at its owner, in percent.</summary>
+    public static float GuardianShare(ZDO zdo)
+    {
+        return _guardianShare.At(zdo);
+    }
+
+    public static float GuardianRange(ZDO zdo)
+    {
+        return _guardianRange.At(zdo);
+    }
+
+    /// <summary>A forager's chance of one more of what its owner picks, in percent.</summary>
+    public static float ForagerChance(ZDO zdo)
+    {
+        return _foragerChance.At(zdo);
+    }
+
+    public static float ForagerRange(ZDO zdo)
+    {
+        return _foragerRange.At(zdo);
     }
 
     /// <summary>The pet's role, if it's out with its owner and able to help: not at home and not injured.</summary>
@@ -94,9 +117,9 @@ internal static class RolePerks
 
         if (!victim.IsPlayer() && !victim.IsTamed() && ActiveRole(attacker) == PetRole.Hunter)
         {
-            hit.ApplyModifier(1f + (_hunterDamage.Value / 100f));
+            hit.ApplyModifier(1f + (HunterDamage(attacker.m_nview.GetZDO()) / 100f));
         }
-        else if (victim == Player.m_localPlayer && !attacker.IsTamed() && _guardianShare.Value > 0)
+        else if (victim == Player.m_localPlayer && !attacker.IsTamed())
         {
             Guard((Player)victim, hit);
         }
@@ -113,12 +136,12 @@ internal static class RolePerks
         ZNetView view = ZNetScene.instance.FindInstance(zdo);
         Character pet = view != null ? view.GetComponent<Character>() : null;
         if (pet == null || pet.IsDead() || pet.GetHealth() < pet.GetMaxHealth() * GuardMinHealth
-            || Vector3.Distance(pet.transform.position, player.transform.position) > GuardRange)
+            || Vector3.Distance(pet.transform.position, player.transform.position) > GuardianRange(zdo))
         {
             return;
         }
 
-        float share = _guardianShare.Value / 100f;
+        float share = GuardianShare(zdo) / 100f;
         float taken = hit.GetTotalDamage() * share;
         if (taken < 1f)
         {
@@ -218,13 +241,13 @@ internal static class RolePerks
     public static void AfterPick(Pickable pickable, Player player)
     {
         ZDO zdo = CompanionKeeper.Current();
-        if (ActiveRole(zdo) != PetRole.Forager || Random.value >= _foragerChance.Value / 100f)
+        if (ActiveRole(zdo) != PetRole.Forager || Random.value >= ForagerChance(zdo) / 100f)
         {
             return;
         }
 
         ZNetView view = ZNetScene.instance.FindInstance(zdo);
-        if (view == null || Vector3.Distance(view.transform.position, pickable.transform.position) > ForageRange)
+        if (view == null || Vector3.Distance(view.transform.position, pickable.transform.position) > ForagerRange(zdo))
         {
             return;
         }

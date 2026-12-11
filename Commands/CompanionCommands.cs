@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 
+using BepInEx;
 using BepInEx.Configuration;
 
 using BondedCompanion.Care;
@@ -25,18 +26,27 @@ internal static class CompanionCommands
     /// <summary>How long a first /companion release waits for the second one that confirms it.</summary>
     private const float ReleaseConfirmSeconds = 10f;
 
+    /// <summary>How long the bond key is held on one of your pets to release it.</summary>
+    public const float HoldSeconds = 2f;
+
     private static readonly List<string> Options =
-        ["follow", "stay", "guard", "rest", "passive", "defensive", "offensive", "mode", "status", "bond", "release", "screen"];
+        ["follow", "stay", "guard", "rest", "passive", "defensive", "offensive", "mode", "status", "bond", "release", "screen", "find"];
     private static KeyBinding _followKey;
     private static KeyBinding _guardKey;
     private static KeyBinding _combatKey;
 
     private static float _releaseAskedAt = float.MinValue;
+
+    /// <summary>The pet the bond key went down on, while it's held; a tap acts on release, a long hold releases it.</summary>
+    private static Tameable _held;
+    private static float _heldSince;
     private static int _aimMask;
 
     public static KeyBinding BondKey { get; private set; }
 
     public static KeyBinding ScreenKey { get; private set; }
+
+    public static KeyBinding FindKey { get; private set; }
 
     public static void BindConfig(ConfigFile config)
     {
@@ -50,13 +60,26 @@ internal static class CompanionCommands
             "Changes when your companion fights: passive, defensive or offensive.");
         ScreenKey = KeyBinding.Bind(config, "Keybinds", "Pet Screen", KeyCode.U, KeyModifier.Alt,
             "Opens the pet screen for your companion: its stats, gear and name. Alt+E on any of your pets opens it for that pet.");
+        FindKey = KeyBinding.Bind(config, "Keybinds", "Find Pets", KeyCode.H, KeyModifier.Shift,
+            "Highlights your pets nearby for a few seconds, through walls, with their name and distance.");
     }
 
     /// <summary>Each frame for the local player: reads the keys.</summary>
     public static void Update(Player player)
     {
+        if (_held != null && UpdateHold(player))
+        {
+            return;
+        }
+
         if (!player.TakeInput())
         {
+            return;
+        }
+
+        if (FindKey.IsDown())
+        {
+            UI.PetFinder.Show(player);
             return;
         }
 
@@ -69,10 +92,12 @@ internal static class CompanionCommands
                 return;
             }
 
-            Tameable pet = Bonding.OwnHomePet(player);
+            // On one of your own pets the key waits: a tap does what it always did, a long hold releases the pet.
+            Tameable pet = Bonding.OwnPet(player);
             if (pet != null)
             {
-                Bonding.TakeAlong(player, pet);
+                _held = pet;
+                _heldSince = Time.time;
                 return;
             }
         }
@@ -97,10 +122,57 @@ internal static class CompanionCommands
         }
     }
 
+    /// <summary>
+    /// While the bond key is held on one of the player's pets: let go early, it's a tap (take a pet at home along, or
+    /// tell the companion to follow or stay); held long enough, it releases the pet. Returns true while still held.
+    /// </summary>
+    private static bool UpdateHold(Player player)
+    {
+        Tameable pet = _held;
+        bool alive = pet != null && pet.m_nview != null && pet.m_nview.IsValid() && Bonding.IsOwnPet(player, pet.m_nview.GetZDO());
+        bool held = BondKey.Key != KeyCode.None && UnityInput.Current.GetKey(BondKey.Key);
+        if (!alive || !player.TakeInput())
+        {
+            // Gone, or a menu or chat opened while holding: nothing happens.
+            _held = null;
+            return held;
+        }
+
+        if (held && Time.time - _heldSince < HoldSeconds)
+        {
+            return true;
+        }
+
+        _held = null;
+        if (held)
+        {
+            _releaseAskedAt = float.MinValue;
+            Bonding.ReleaseOrSendHome(player, pet.m_nview);
+            return true;
+        }
+
+        if (CompanionZdo.IsHome(pet.m_nview.GetZDO()))
+        {
+            Bonding.TakeAlong(player, pet);
+        }
+        else if (_followKey.Key == BondKey.Key && _followKey.Modifier == BondKey.Modifier)
+        {
+            ToggleFollow(player);
+        }
+
+        return false;
+    }
+
+    /// <summary>How long the bond key has been held on this pet, from 0 to 1; 0 when it isn't.</summary>
+    public static float HoldProgress(Tameable pet)
+    {
+        return _held != null && _held == pet ? Mathf.Clamp01((Time.time - _heldSince) / HoldSeconds) : 0f;
+    }
+
     /// <summary>Adds the chat commands; called once the game has set up its own.</summary>
     public static void RegisterChatCommands()
     {
-        const string help = "[follow|stay|guard|rest|passive|defensive|offensive|status|bond|release|screen] commands your companion";
+        const string help = "[follow|stay|guard|rest|passive|defensive|offensive|status|bond|release|screen|find] commands your companion";
         _ = new Terminal.ConsoleCommand("companion", help, Run, optionsFetcher: () => Options);
         _ = new Terminal.ConsoleCommand("pet", help, Run, optionsFetcher: () => Options);
     }
@@ -153,6 +225,9 @@ internal static class CompanionCommands
                 break;
             case "screen":
                 OpenScreen(player);
+                break;
+            case "find":
+                UI.PetFinder.Show(player);
                 break;
             default:
                 Status(player);

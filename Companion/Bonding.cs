@@ -57,6 +57,19 @@ internal static class Bonding
         return CompanionZdo.IsHome(zdo) && CompanionZdo.Owner(zdo) == player.GetPlayerID() ? tameable : null;
     }
 
+    /// <summary>The player's own pet they're looking at, their companion or one at home; null if none.</summary>
+    public static Tameable OwnPet(Player player)
+    {
+        Tameable tameable = Hovered(player);
+        ZDO zdo = tameable != null && tameable.m_nview != null && tameable.m_nview.IsValid() ? tameable.m_nview.GetZDO() : null;
+        return IsOwnPet(player, zdo) ? tameable : null;
+    }
+
+    public static bool IsOwnPet(Player player, ZDO zdo)
+    {
+        return zdo != null && player != null && CompanionZdo.IsCompanion(zdo) && CompanionZdo.Owner(zdo) == player.GetPlayerID();
+    }
+
     private static Tameable Hovered(Player player)
     {
         GameObject hover = player != null ? player.GetHoverObject() : null;
@@ -210,6 +223,55 @@ internal static class Bonding
             return;
         }
 
+        CompanionKeeper.Forget(player);
+        Unbond(player, nview);
+    }
+
+    /// <summary>Lets one of the player's pets at home go for good, where it is.</summary>
+    public static void ReleaseHomePet(Player player, ZNetView nview)
+    {
+        string id = CompanionZdo.CompanionId(nview.GetZDO());
+        _ = PetRoster.Remove(player, id);
+        HomeKeeper.Untrack(id);
+        Unbond(player, nview);
+    }
+
+    /// <summary>
+    /// What releasing one of the player's loaded pets does: near one of their beds for its kind, their companion
+    /// stays at home; anywhere else, and for a pet already at home, it goes for good.
+    /// </summary>
+    public static void ReleaseOrSendHome(Player player, ZNetView nview)
+    {
+        ZDO zdo = nview != null && nview.IsValid() ? nview.GetZDO() : null;
+        if (!IsOwnPet(player, zdo))
+        {
+            return;
+        }
+
+        if (CompanionZdo.IsHome(zdo))
+        {
+            ReleaseHomePet(player, nview);
+        }
+        else if (HomeBedNearby(player) != null)
+        {
+            _ = SendFollowerHome(player);
+        }
+        else
+        {
+            Release(player);
+        }
+    }
+
+    /// <summary>Whether releasing this pet now would only leave it at home, rather than let it go for good.</summary>
+    public static bool WouldSendHome(Player player, ZDO zdo)
+    {
+        return IsOwnPet(player, zdo) && !CompanionZdo.IsHome(zdo) && HomeBedNearby(player) != null;
+    }
+
+    /// <summary>Takes the bond off a pet: its gear and pouch go to the player, and it's an ordinary tame again.</summary>
+    private static void Unbond(Player player, ZNetView nview)
+    {
+        GameObject instance = nview.gameObject;
         string name = CompanionText.Name(nview.GetZDO(), null);
         nview.ClaimOwnership();
         PetGear.UnequipAll(player, nview.GetZDO());
@@ -228,7 +290,6 @@ internal static class Bonding
             character.SetupMaxHealth();
         }
 
-        CompanionKeeper.Forget(player);
         player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$bondedcompanion_released", name));
     }
 

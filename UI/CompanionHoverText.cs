@@ -53,9 +53,22 @@ internal static class CompanionHoverText
             {
                 text += $"\n[<color=yellow><b>{CompanionCommands.BondKey}</b></color>] $bondedcompanion_take_along";
             }
+
+            text += "\n" + ReleaseHint(tameable, player, zdo);
         }
 
         return Localization.instance.Localize(text);
+    }
+
+    /// <summary>"[Hold H] Release" (or "Send home" near its bed), with how far along the hold is while it's held.</summary>
+    private static string ReleaseHint(Tameable tameable, Player player, ZDO zdo)
+    {
+        string action = Bonding.WouldSendHome(player, zdo) ? "$bondedcompanion_send_home" : "$bondedcompanion_release";
+        float progress = CompanionCommands.HoldProgress(tameable);
+        string hint = $"[<color=yellow><b>$bondedcompanion_hold {CompanionCommands.BondKey}</b></color>] {action}";
+        return progress > 0f
+            ? hint + " <color=#f29aa8>" + Mathf.RoundToInt(progress * 100f).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%</color>"
+            : hint;
     }
 
     /// <summary>Its bond level and care: "Bond 3 · Well fed · Rested".</summary>

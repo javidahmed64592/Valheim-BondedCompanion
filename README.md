@@ -18,7 +18,7 @@ One pet at a time is your **companion**: it follows you, and it's saved with you
 
 Your other pets stay at home. Build them beds (see Rest below) and press **E** on a free bed to claim it for your character; press E again to give it up. Anyone can see whose bed it is, and nobody else can claim it. You can claim as many beds as you like.
 
-- **Leaving a pet at home:** near one of your beds for its kind, `/companion release` leaves your companion at home instead of letting it go.
+- **Leaving a pet at home:** near one of your beds for its kind, holding H on your companion (or `/companion release`, or Release on the pet screen) leaves it at home instead of letting it go.
 - **Taking one along:** look at one of your pets at home and press **H**. It becomes your companion, and your current companion stays at home at your nearest bed for its kind. You need to be near one; bonding with a new tame works the same way.
 - **At home**, a pet roams around its nearest bed by day. At night it goes to sleep in a bed until morning: one of yours, or else a free one, never a bed claimed by someone else or that another pet is using. Pets at home live in the world you left them in, and are only there while you are: they're saved with your character, appear at home when you arrive and leave with you, so nothing can happen to them while you're away. `/companion status` lists them.
 
@@ -33,7 +33,8 @@ Your other pets stay at home. Build them beds (see Rest below) and press **E** o
 | | `/companion status` | Where it is, what it's doing, its care and bond, and your pets at home |
 | H on a pet at home | `/companion bond` | Take it along; your companion stays at home |
 | Alt + U, or Alt + E on any of your pets | `/companion screen` | Open the pet screen |
-| | `/companion release` | Near one of your beds for it: leave it at home. Anywhere else: let it go for good (type it twice); it stays where it is as an ordinary tame |
+| Hold H on one of your pets (2 s) | `/companion release` | Near one of your beds for it: leave your companion at home. Anywhere else, or for a pet already at home: let it go for good; it stays where it is as an ordinary tame. Typed, it needs typing twice; on the pet screen, Release needs a second click |
+| Shift + H | `/companion find` | Light up your pets nearby for 10 seconds, with an arrow on screen showing each one's name and distance, through walls |
 
 `/pet` works the same as `/companion`. You can unbind any key and use the chat commands instead.
 
@@ -41,7 +42,7 @@ Using your companion (E) pets it, which comforts you both (see below).
 
 ## Pet Screen
 
-The pet screen shows one of your pets: its bond and progress to the next level, health, damage, armour, role, orders and care, and the gear it wears with a button to take each piece off. Rename it from here too. Open it with Alt + U for your companion, or Alt + E on any of your pets, including those at home. Escape or Alt + U closes it.
+The pet screen shows one of your pets: its bond and progress to the next level, health, damage, armour, role, orders and care, and the gear it wears with a button to take each piece off. Rename it, open its pouch, or release it from here too. Open it with Alt + U for your companion, or Alt + E on any of your pets, including those at home. Escape or Alt + U closes it.
 
 ## Gear
 
@@ -55,13 +56,15 @@ A pet's gear and pouch stay with it at home and between worlds. Releasing a pet 
 
 ## Roles
 
-Combat modes decide when your companion fights; its collar's role decides how it helps while it's out with you (not at home, and not injured):
+Combat modes decide when your companion fights; its collar's role decides how it helps while it's out with you (not at home, and not injured). Every perk grows with your bond; the numbers below go from bond level 1 to level 10:
 
-- **Hunter:** does 25% more damage to creatures, and what it kills drops at your feet if you're within 50 metres.
-- **Guardian:** within 15 metres, takes a quarter of the damage aimed at you, until it's down to 30% health. It growls when something starts hunting you.
-- **Forager:** gathers the wild plants, mushrooms, flint and stones that grow back within 12 metres of you into its pouch (8 slots), and tells you when the pouch is full. Open the pouch from the pet screen. Within 20 metres, it also gives a 30% chance of one more of what you pick yourself.
+- **Hunter:** does 10% to 28% more damage to creatures, and what it kills drops at your feet if you're within 50 metres.
+- **Guardian:** takes 10% to 32% of the damage aimed at you while within 10 to 19 metres, until it's down to 30% health. It growls when something starts hunting you.
+- **Forager:** gathers the wild plants, mushrooms, flint and stones that grow back within 12 to 21 metres of you into its pouch, and tells you when the pouch is full. Open the pouch from the pet screen. In that range, it also gives a 15% to 42% chance of one more of what you pick yourself.
 
-The amounts are settings under `[Roles]`. Jobs for pets at home come in a later version.
+The pet screen shows each perk's numbers at your pet's level. The amounts are settings under `[Roles]`. Jobs for pets at home come in a later version.
+
+**Pouch:** each species' pouch starts with its own rows of 5 slots: 1 for a boar or wolf, 2 for an asksvin, 3 for a lox or moose. It gains a row at bond levels 4, 7 and 10, so a boar's pouch grows from 5 to 20 slots and a lox's from 15 to 30. Settings under `[Pouch]`.
 
 ## Combat Modes
 
@@ -97,7 +100,7 @@ Like you, your companion gets by without care but is much better with it. Its ca
 
 **Petting.** Pet your companion (E) to comfort you both: faster stamina regeneration for you, faster healing for it. You can comfort each other again once it wears off.
 
-**Bond.** Your bond grows as you spend time together away from your base, win fights together and look after it. Each level gives your companion more health and damage, and makes petting's comfort stronger. The bond belongs to the companion: releasing it starts over.
+**Bond.** Your bond grows as you spend time together away from your base, win fights together and look after it. Each level gives your companion more health and damage, makes petting's comfort stronger, strengthens its role's perks and, every few levels, grows its pouch. The bond belongs to the companion: releasing it starts over.
 
 If [HomeBubble](https://thunderstore.io/c/valheim/p/Aestelwen/HomeBubble/) is installed, your companion's care and your comfort don't wear off inside a bubble, just like your food and Rested.
 
