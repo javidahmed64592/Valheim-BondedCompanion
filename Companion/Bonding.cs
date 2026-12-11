@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using BepInEx.Configuration;
 
 using BondedCompanion.Care;
+using BondedCompanion.Gear;
 
 using UnityEngine;
 
@@ -211,6 +212,7 @@ internal static class Bonding
 
         string name = CompanionText.Name(nview.GetZDO(), null);
         nview.ClaimOwnership();
+        PetGear.UnequipAll(player, nview.GetZDO());
         CompanionZdo.Clear(nview.GetZDO());
         CareZdo.Clear(nview.GetZDO());
         if (instance.TryGetComponent(out MonsterAI ai))

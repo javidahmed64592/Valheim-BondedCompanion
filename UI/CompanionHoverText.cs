@@ -48,7 +48,7 @@ internal static class CompanionHoverText
             + "\n[<color=yellow><b>$KEY_Use</b></color>] $hud_pet";
         if (mine)
         {
-            text += "\n[<color=yellow><b>$KEY_AltPlace + $KEY_Use</b></color>] $hud_rename";
+            text += "\n[<color=yellow><b>$KEY_AltPlace + $KEY_Use</b></color>] $bondedcompanion_open_screen";
             if (home)
             {
                 text += $"\n[<color=yellow><b>{CompanionCommands.BondKey}</b></color>] $bondedcompanion_take_along";
@@ -61,7 +61,14 @@ internal static class CompanionHoverText
     /// <summary>Its bond level and care: "Bond 3 · Well fed · Rested".</summary>
     public static string CareLine(ZDO zdo)
     {
-        string line = "$bondedcompanion_bond_level " + Bond.Level(zdo).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return "$bondedcompanion_bond_level " + Bond.Level(zdo).ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + CareStates(zdo);
+    }
+
+    /// <summary>Its care states, each after " · ", or nothing when it has none.</summary>
+    public static string CareStates(ZDO zdo)
+    {
+        string line = "";
         int tier = CareZdo.WellFedTier(zdo);
         if (tier > 0)
         {
@@ -95,8 +102,13 @@ internal static class CompanionHoverText
 
         if (alt)
         {
-            // Only the owner renames their companion.
-            return user is Player player && CompanionZdo.Owner(nview.GetZDO()) == player.GetPlayerID();
+            // The owner opens the pet screen, which has the rename button; nobody else can rename it.
+            if (user is Player player && CompanionZdo.Owner(nview.GetZDO()) == player.GetPlayerID() && player == Player.m_localPlayer)
+            {
+                PetScreen.Open(nview.GetZDO());
+            }
+
+            return false;
         }
 
         if (Time.time - tameable.m_lastPetTime > 1f)

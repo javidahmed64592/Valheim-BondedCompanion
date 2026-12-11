@@ -21,6 +21,8 @@ internal static class Player_Update_Patch
 
         CompanionKeeper.Update(__instance);
         CompanionCommands.Update(__instance);
+        UI.PetScreen.Update(__instance);
+        Gear.TrinketLight.Update();
     }
 }
 

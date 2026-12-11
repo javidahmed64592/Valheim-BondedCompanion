@@ -33,7 +33,7 @@ internal static class Tameable_Interact_Patch
     }
 }
 
-/// <summary>Using food on your companion feeds it.</summary>
+/// <summary>Using food on your pet feeds it, and using pet gear on it puts the gear on.</summary>
 [HarmonyPatch(typeof(Tameable), nameof(Tameable.UseItem))]
 [Feature(Features.Care)]
 internal static class Tameable_UseItem_Patch
@@ -41,6 +41,11 @@ internal static class Tameable_UseItem_Patch
     private static void Postfix(Tameable __instance, Humanoid user, ItemDrop.ItemData item, ref bool __result)
     {
         if (!__result && Feeding.Feed(__instance, user, item))
+        {
+            __result = true;
+        }
+
+        if (!__result && Gear.PetGear.Equip(__instance, user, item))
         {
             __result = true;
         }

@@ -26,7 +26,7 @@ internal static class CompanionCommands
     private const float ReleaseConfirmSeconds = 10f;
 
     private static readonly List<string> Options =
-        ["follow", "stay", "guard", "rest", "passive", "defensive", "offensive", "mode", "status", "bond", "release"];
+        ["follow", "stay", "guard", "rest", "passive", "defensive", "offensive", "mode", "status", "bond", "release", "screen"];
     private static KeyBinding _followKey;
     private static KeyBinding _guardKey;
     private static KeyBinding _combatKey;
@@ -35,6 +35,8 @@ internal static class CompanionCommands
     private static int _aimMask;
 
     public static KeyBinding BondKey { get; private set; }
+
+    public static KeyBinding ScreenKey { get; private set; }
 
     public static void BindConfig(ConfigFile config)
     {
@@ -46,6 +48,8 @@ internal static class CompanionCommands
             "Sends your companion to guard the spot you're looking at.");
         _combatKey = KeyBinding.Bind(config, "Keybinds", "Combat Mode", KeyCode.U, KeyModifier.None,
             "Changes when your companion fights: passive, defensive or offensive.");
+        ScreenKey = KeyBinding.Bind(config, "Keybinds", "Pet Screen", KeyCode.J, KeyModifier.None,
+            "Opens the pet screen for your companion: its stats, gear and name. Alt+E on any of your pets opens it for that pet.");
     }
 
     /// <summary>Each frame for the local player: reads the keys.</summary>
@@ -86,12 +90,17 @@ internal static class CompanionCommands
         {
             SetCombat(player, null);
         }
+
+        if (ScreenKey.IsDown() && !UI.PetScreen.Visible)
+        {
+            OpenScreen(player);
+        }
     }
 
     /// <summary>Adds the chat commands; called once the game has set up its own.</summary>
     public static void RegisterChatCommands()
     {
-        const string help = "[follow|stay|guard|rest|passive|defensive|offensive|status|bond|release] commands your companion";
+        const string help = "[follow|stay|guard|rest|passive|defensive|offensive|status|bond|release|screen] commands your companion";
         _ = new Terminal.ConsoleCommand("companion", help, Run, optionsFetcher: () => Options);
         _ = new Terminal.ConsoleCommand("pet", help, Run, optionsFetcher: () => Options);
     }
@@ -142,9 +151,22 @@ internal static class CompanionCommands
             case "release":
                 Release(player);
                 break;
+            case "screen":
+                OpenScreen(player);
+                break;
             default:
                 Status(player);
                 break;
+        }
+    }
+
+    /// <summary>Opens the pet screen for the follower.</summary>
+    private static void OpenScreen(Player player)
+    {
+        ZDO zdo = Companion(player);
+        if (zdo != null)
+        {
+            UI.PetScreen.Open(zdo);
         }
     }
 

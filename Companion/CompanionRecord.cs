@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 using Newtonsoft.Json;
 
@@ -59,6 +60,9 @@ internal sealed class CompanionRecord
 
     /// <summary>Seconds left of the comfort from being petted.</summary>
     public float ContentSeconds;
+
+    /// <summary>Its gear by slot name (Collar, Armour, Trinket): item prefab names.</summary>
+    public Dictionary<string, string> Gear = [];
 
     /// <summary>For a pet at home: the world it lives in (0 for the follower), and that world's name.</summary>
     public long HomeWorld;
