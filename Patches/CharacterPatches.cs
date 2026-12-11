@@ -40,6 +40,17 @@ internal static class Character_OnDeath_BondPatch
     }
 }
 
+/// <summary>A hunter at home remembers where its kills fell, to fetch what they drop.</summary>
+[HarmonyPatch(typeof(Character), nameof(Character.OnDeath))]
+[Feature(Features.Roles)]
+internal static class Character_OnDeath_HomeJobsPatch
+{
+    private static void Prefix(Character __instance)
+    {
+        Roles.HomeJobs.OnDeath(__instance);
+    }
+}
+
 /// <summary>A companion's maximum health grows with its food and bond.</summary>
 [HarmonyPatch(typeof(Character), nameof(Character.SetupMaxHealth))]
 [Feature(Features.Care)]

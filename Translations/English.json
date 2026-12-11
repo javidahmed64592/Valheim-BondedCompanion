@@ -120,5 +120,8 @@
   "bondedcompanion_send_home": "Send home",
   "bondedcompanion_screen_release_confirm": "Confirm",
   "bondedcompanion_find_none": "None of your pets are nearby",
-  "bondedcompanion_find_showing": "Showing $1 of your pets"
+  "bondedcompanion_find_showing": "Showing $1 of your pets",
+  "bondedcompanion_job_hunter": "at home: hunts wild prey within $1 m of its bed, loot into its pouch",
+  "bondedcompanion_job_guardian": "at home: fights enemies within $1 m of its bed",
+  "bondedcompanion_job_forager": "at home: gathers wild plants within $1 m of its bed into its pouch"
 }

@@ -39,9 +39,31 @@ internal static class Scavenging
     /// </summary>
     public static bool Steer(BaseAI ai, ZDO zdo, GameObject owner, float dt)
     {
+        if (RolePerks.ActiveRole(zdo) != PetRole.Forager || CompanionZdo.Order(zdo) != CompanionOrder.Follow)
+        {
+            Forget(zdo);
+            return false;
+        }
+
+        float range = RolePerks.ForagerRange(zdo);
+        return Gather(ai, zdo, owner.transform.position, range, range + LeashMargin, dt);
+    }
+
+    /// <summary>A forager at home stops looking for what it was going for.</summary>
+    public static void Forget(ZDO zdo)
+    {
+        _ = Fetching.Remove(zdo.m_uid);
+    }
+
+    /// <summary>
+    /// Walks to something to gather within <paramref name="range"/> of <paramref name="centre"/> and picks it into the
+    /// pouch. Gives up on it when the pet gets further than <paramref name="leash"/> from the centre. Returns true while
+    /// it's busy.
+    /// </summary>
+    public static bool Gather(BaseAI ai, ZDO zdo, Vector3 centre, float range, float leash, float dt)
+    {
         ZDOID id = zdo.m_uid;
-        if (RolePerks.ActiveRole(zdo) != PetRole.Forager || CompanionZdo.Order(zdo) != CompanionOrder.Follow
-            || !ai.TryGetComponent(out Character pet))
+        if (!ai.TryGetComponent(out Character pet))
         {
             _ = Fetching.Remove(id);
             return false;
@@ -53,9 +75,8 @@ internal static class Scavenging
             Fetching[id] = fetch;
         }
 
-        Vector3 ownerPosition = owner.transform.position;
         if (fetch.Target == null || !IsGatherable(fetch.Target) || Time.time - fetch.Since > GiveUpSeconds
-            || Vector3.Distance(ownerPosition, pet.transform.position) > RolePerks.ForagerRange(zdo) + LeashMargin)
+            || Vector3.Distance(centre, pet.transform.position) > leash)
         {
             if (fetch.Target != null && fetch.Target && Time.time - fetch.Since > GiveUpSeconds)
             {
@@ -69,7 +90,7 @@ internal static class Scavenging
             }
 
             fetch.NextSearch = Time.time + SearchInterval;
-            fetch.Target = Find(pet, ownerPosition, RolePerks.ForagerRange(zdo));
+            fetch.Target = Find(pet, centre, range);
             fetch.Since = Time.time;
             if (fetch.Target == null)
             {
@@ -91,8 +112,8 @@ internal static class Scavenging
         return true;
     }
 
-    /// <summary>The nearest thing near its owner the forager could gather and has room for.</summary>
-    private static Pickable Find(Character pet, Vector3 ownerPosition, float range)
+    /// <summary>The nearest thing within range of the centre the forager could gather and has room for.</summary>
+    private static Pickable Find(Character pet, Vector3 centre, float range)
     {
         if (Ignored.Count > 100)
         {
@@ -114,7 +135,7 @@ internal static class Scavenging
             _mask = LayerMask.GetMask("item", "Default_small", "Default", "piece_nonsolid");
         }
 
-        int count = Physics.OverlapSphereNonAlloc(ownerPosition, range, Hits, _mask, QueryTriggerInteraction.Collide);
+        int count = Physics.OverlapSphereNonAlloc(centre, range, Hits, _mask, QueryTriggerInteraction.Collide);
         Pickable best = null;
         float bestDistance = float.MaxValue;
         bool full = false;
