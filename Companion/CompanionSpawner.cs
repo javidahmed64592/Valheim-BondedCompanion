@@ -41,6 +41,7 @@ internal static class CompanionSpawner
             : Mathf.Max(1f, (float)(new DateTime(injuredUntil) - ZNet.instance.GetTime()).TotalSeconds);
 
         record.Gear = PetGear.Save(zdo);
+        record.Pouch = Roles.Pouch.Save(zdo);
         record.BondXp = CareZdo.BondXp(zdo);
         record.WellFedTier = CareZdo.WellFedTier(zdo);
         record.WellFedSeconds = record.WellFedTier > 0 ? CareZdo.SecondsLeft(CareZdo.WellFedUntil(zdo)) : 0f;
@@ -83,6 +84,7 @@ internal static class CompanionSpawner
         CompanionZdo.SetOrder(zdo, order, sameWorld ? record.GuardPosition : position);
 
         PetGear.Load(zdo, record.Gear);
+        Roles.Pouch.Load(zdo, record.Pouch);
         CareZdo.SetBondXp(zdo, record.BondXp);
         if (record.WellFedTier > 0 && record.WellFedSeconds > 0f)
         {

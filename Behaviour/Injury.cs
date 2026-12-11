@@ -100,6 +100,7 @@ internal static class Injury
         {
             // Its gear falls where it died, as a player's does.
             Gear.PetGear.DropAll(zdo, character.transform.position);
+            Roles.Pouch.Empty(zdo, null, character.transform.position + Vector3.up);
             ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, DiedRpc,
                 CompanionZdo.Owner(zdo), CompanionZdo.CompanionId(zdo), CompanionText.Name(zdo, null));
         }

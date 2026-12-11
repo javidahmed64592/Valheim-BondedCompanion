@@ -21,7 +21,7 @@ namespace BondedCompanion.UI;
 internal static class PetScreen
 {
     private const float Width = 460f;
-    private const float Height = 560f;
+    private const float Height = 600f;
     private const int Padding = 18;
     private const float RowHeight = 44f;
     private const float RefreshInterval = 0.5f;
@@ -32,6 +32,7 @@ internal static class PetScreen
     private static Text _title;
     private static Text _stats;
     private static Button _rename;
+    private static Button _pouch;
 
     private static ZDOID _pet = ZDOID.None;
     private static bool _blocking;
@@ -140,6 +141,7 @@ internal static class PetScreen
         }
 
         _rename.interactable = view != null;
+        _pouch.interactable = view != null && Roles.Pouch.CanOpen(zdo);
     }
 
     /// <summary>The lines of numbers and states under the name.</summary>
@@ -172,9 +174,17 @@ internal static class PetScreen
             "$bondedcompanion_screen_health " + Mathf.CeilToInt(health).ToString(culture) + " / " + Mathf.CeilToInt(maxHealth).ToString(culture),
             "$bondedcompanion_screen_damage " + Signed(damage) + "%   $bondedcompanion_screen_armour " + Mathf.RoundToInt(PetGear.Armour(zdo)).ToString(culture)
                 + (taken != 0 ? "   $bondedcompanion_screen_protection " + Signed(-taken) + "%" : ""),
-            "$bondedcompanion_screen_role " + (role == PetRole.None ? "<color=#bbbbbb>$bondedcompanion_role_none</color>" : "$bondedcompanion_role_" + role.ToString().ToLowerInvariant()),
+            "$bondedcompanion_screen_role " + (role == PetRole.None
+                ? "<color=#bbbbbb>$bondedcompanion_role_none</color>"
+                : "$bondedcompanion_role_" + role.ToString().ToLowerInvariant() + "  <color=#bbbbbb><size=14>$bondedcompanion_perks_" + role.ToString().ToLowerInvariant() + "</size></color>"),
             state + " · " + CompanionText.Combat(CompanionZdo.Combat(zdo)),
         ];
+        if (Roles.Pouch.CanOpen(zdo))
+        {
+            lines.Add("$bondedcompanion_pouch " + Roles.Pouch.Items(zdo).Count.ToString(culture) + " / "
+                + (Roles.Pouch.Width * Roles.Pouch.Height).ToString(culture));
+        }
+
         string care = CompanionHoverText.CareStates(zdo);
         if (care.Length > 0)
         {
@@ -199,6 +209,18 @@ internal static class PetScreen
             _renaming = true;
             _panel.SetActive(false);
             SetBlocking(false);
+        }
+    }
+
+    private static void OpenPouch()
+    {
+        ZDO zdo = _pet.IsNone() ? null : ZDOMan.instance.GetZDO(_pet);
+        ZNetView view = zdo != null ? ZNetScene.instance.FindInstance(zdo) : null;
+        Player player = Player.m_localPlayer;
+        if (view != null && player != null && view.TryGetComponent(out Character character))
+        {
+            Close();
+            Roles.Pouch.Open(character, player);
         }
     }
 
@@ -245,7 +267,7 @@ internal static class PetScreen
 
         _stats = CreateText(_panel.transform, "", gui.AveriaSerifBold, 17, gui.ValheimBeige, TextAnchor.UpperLeft);
         _stats.supportRichText = true;
-        AddLayout(_stats.gameObject, height: 160f);
+        AddLayout(_stats.gameObject, height: 195f);
 
         Text gearTitle = CreateText(_panel.transform, "$bondedcompanion_screen_gear", gui.NorseBold, 22, gui.ValheimOrange, TextAnchor.MiddleLeft);
         AddLayout(gearTitle.gameObject, height: 28f);
@@ -270,6 +292,7 @@ internal static class PetScreen
         row.childForceExpandWidth = true;
         AddLayout(buttons, height: 40f);
         _rename = CreateButton(buttons.transform, "$hud_rename", Rename);
+        _pouch = CreateButton(buttons.transform, "$bondedcompanion_pouch", OpenPouch);
         _ = CreateButton(buttons.transform, "$bondedcompanion_screen_close", Close);
 
         _panel.SetActive(false);

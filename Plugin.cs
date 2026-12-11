@@ -45,6 +45,7 @@ public class BondedCompanionPlugin : BaseUnityPlugin
         Resting.BindConfig(Config);
         Petting.BindConfig(Config);
         Bond.BindConfig(Config);
+        Roles.RolePerks.BindConfig(Config);
         Translations.Load();
         Petting.Register();
         PrefabManager.OnVanillaPrefabsAvailable += BedPrefabs.Register;
