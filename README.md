@@ -61,7 +61,7 @@ A pet's gear stays on it at home and between worlds. Releasing a pet gives its g
 
 ## Keeping Up
 
-A following companion that falls far behind, or gets stuck while you travel, appears in a clear spot beside you, so it comes with you through portals and doesn't get lost on the way. It waits on land while you're sailing, swimming or sitting down.
+A following companion keeps a distance that suits its size, so a lox or moose doesn't crowd you. One that falls far behind, or gets stuck while you travel, appears in a clear spot beside you, so it comes with you through portals and doesn't get lost on the way. It waits on land while you're sailing, swimming or sitting down.
 
 ## Injuries
 
