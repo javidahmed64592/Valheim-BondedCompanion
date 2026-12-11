@@ -10,31 +10,50 @@ using UnityEngine;
 namespace BondedCompanion.Companion;
 
 /// <summary>
-/// Making one of your tames your companion, and letting it go again. Each character has at most one companion.
+/// Making tames your pets, choosing which one follows you, and letting them go again. A character has several pets:
+/// one follows them between worlds and the rest stay at home, each in the world it was left in, around the beds the
+/// character claimed for it.
 /// </summary>
 internal static class Bonding
 {
+    /// <summary>How close to one of their beds for its kind the player must be to leave their follower at home.</summary>
+    public const float LeaveRange = 20f;
+
     private static ConfigEntry<string> _creatures;
+    private static ConfigEntry<int> _maxPets;
 
     public static void BindConfig(ConfigFile config)
     {
+        ConfigurationManagerAttributes synced = new() { IsAdminOnly = true };
         _creatures = config.Bind("Bonding", "Creatures", "Boar,Wolf,Lox,Asksvin",
             new ConfigDescription(
                 "Prefab names of the tames you can bond with, separated by commas. (Synced with server)",
-                null, new ConfigurationManagerAttributes { IsAdminOnly = true }));
+                null, synced));
+        _maxPets = config.Bind("Bonding", "Max Pets", 5,
+            new ConfigDescription(
+                "How many pets each character can have: the one following them and those at home. (Synced with server)",
+                new AcceptableValueRange<int>(1, 20), synced));
     }
 
-    /// <summary>The tame under the crosshair that the local player could bond with now, if any.</summary>
+    /// <summary>The tame under the crosshair that the local player could bond with, if any.</summary>
     public static Tameable Bondable(Player player)
     {
-        if (player == null || CompanionKeeper.Record(player) != null)
-        {
-            return null;
-        }
-
-        GameObject hover = player.GetHoverObject();
-        Tameable tameable = hover != null ? hover.GetComponentInParent<Tameable>() : null;
+        Tameable tameable = Hovered(player);
         return CanBond(tameable) ? tameable : null;
+    }
+
+    /// <summary>The local player's pet at home under the crosshair, which they could take along, if any.</summary>
+    public static Tameable OwnHomePet(Player player)
+    {
+        Tameable tameable = Hovered(player);
+        ZDO zdo = tameable != null && tameable.m_nview != null && tameable.m_nview.IsValid() ? tameable.m_nview.GetZDO() : null;
+        return CompanionZdo.IsHome(zdo) && CompanionZdo.Owner(zdo) == player.GetPlayerID() ? tameable : null;
+    }
+
+    private static Tameable Hovered(Player player)
+    {
+        GameObject hover = player != null ? player.GetHoverObject() : null;
+        return hover != null ? hover.GetComponentInParent<Tameable>() : null;
     }
 
     public static bool CanBond(Tameable tameable)
@@ -58,10 +77,22 @@ internal static class Bonding
             && IsAllowed(Utils.GetPrefabName(tameable.gameObject));
     }
 
-    /// <summary>Makes the tame the local player's companion.</summary>
+    /// <summary>Makes the tame the local player's companion. Their current follower stays at home.</summary>
     public static void Bond(Player player, Tameable tameable)
     {
-        if (!CanBond(tameable) || CompanionKeeper.Record(player) != null)
+        if (!CanBond(tameable))
+        {
+            return;
+        }
+
+        if (PetRoster.Count(player) >= _maxPets.Value)
+        {
+            player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$bondedcompanion_too_many",
+                _maxPets.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            return;
+        }
+
+        if (!SendFollowerHome(player))
         {
             return;
         }
@@ -83,7 +114,77 @@ internal static class Bonding
             Localization.instance.Localize("$bondedcompanion_bonded", tameable.GetHoverName()));
     }
 
-    /// <summary>Lets the companion go: it stays where it is as an ordinary tame. It must be loaded nearby.</summary>
+    /// <summary>Takes one of the player's pets at home along: it follows them now, and their follower stays home.</summary>
+    public static void TakeAlong(Player player, Tameable tameable)
+    {
+        ZNetView nview = tameable.m_nview;
+        ZDO zdo = nview != null && nview.IsValid() ? nview.GetZDO() : null;
+        if (!CompanionZdo.IsHome(zdo) || CompanionZdo.Owner(zdo) != player.GetPlayerID() || !SendFollowerHome(player))
+        {
+            return;
+        }
+
+        nview.ClaimOwnership();
+        CompanionRecord record = new() { Id = CompanionZdo.CompanionId(zdo), Spawn = Guid.NewGuid().ToString("N") };
+        CompanionZdo.SetHome(zdo, false);
+        CompanionZdo.SetOwner(zdo, player, record.Id, record.Spawn);
+        CompanionZdo.SetOrder(zdo, CompanionOrder.Follow, tameable.transform.position);
+        zdo.Set(ZDOVars.s_follow, "");
+        CompanionSpawner.Snapshot(zdo, record);
+        _ = PetRoster.Remove(player, record.Id);
+        CompanionKeeper.Adopt(player, record, zdo);
+
+        _ = tameable.m_petEffect.Create(tameable.transform.position, Quaternion.identity);
+        player.Message(MessageHud.MessageType.Center,
+            Localization.instance.Localize("$bondedcompanion_took_along", tameable.GetHoverName()));
+    }
+
+    /// <summary>The player's nearest bed for their follower's kind, close enough to leave it there; null if none.</summary>
+    public static CompanionBed HomeBedNearby(Player player)
+    {
+        CompanionRecord record = CompanionKeeper.Record(player);
+        return record == null
+            ? null
+            : CompanionBed.NearestClaimed(player.transform.position, record.Prefab, player.GetPlayerID(), LeaveRange);
+    }
+
+    /// <summary>
+    /// Leaves the player's follower at home, around their nearest bed for its kind. Returns true when it was left, or
+    /// there's no follower; false, with a message saying why, when it can't be left here.
+    /// </summary>
+    public static bool SendFollowerHome(Player player)
+    {
+        CompanionRecord record = CompanionKeeper.Record(player);
+        if (record == null)
+        {
+            return true;
+        }
+
+        ZDO zdo = CompanionKeeper.Current();
+        string name = CompanionText.Name(zdo, record);
+        if (zdo == null || CompanionKeeper.CurrentInstance() == null)
+        {
+            player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$bondedcompanion_home_far", name));
+            return false;
+        }
+
+        CompanionBed bed = HomeBedNearby(player);
+        if (bed == null)
+        {
+            player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$bondedcompanion_home_no_bed", name));
+            return false;
+        }
+
+        CompanionKeeper.TakeOwnership(zdo);
+        CompanionZdo.SetHome(zdo, true);
+        CompanionZdo.SetOrder(zdo, CompanionOrder.Stay, bed.transform.position);
+        PetRoster.Set(player, record.Id, record.Prefab, name);
+        CompanionKeeper.Forget(player);
+        player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$bondedcompanion_home_stays", name));
+        return true;
+    }
+
+    /// <summary>Lets the companion go for good: it stays where it is as an ordinary tame. It must be loaded nearby.</summary>
     public static void Release(Player player)
     {
         GameObject instance = CompanionKeeper.CurrentInstance();

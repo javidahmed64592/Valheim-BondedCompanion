@@ -246,6 +246,7 @@ internal static class CompanionKeeper
         return zdo != null
             && zdo.IsValid()
             && CompanionZdo.IsCompanion(zdo)
+            && !CompanionZdo.IsHome(zdo)
             && CompanionZdo.Owner(zdo) == player.GetPlayerID()
             && CompanionZdo.CompanionId(zdo) == record.Id
             && CompanionZdo.Spawn(zdo) == record.Spawn;
@@ -271,8 +272,9 @@ internal static class CompanionKeeper
     }
 
     /// <summary>
-    /// Removes loaded copies of this player's companion that aren't the current spawn (left behind by a crash), and
-    /// rebuilds a lost record from a loaded companion of this player's. Returns the record to use.
+    /// Removes loaded copies of this player's follower that aren't the current spawn (left behind by a crash), rebuilds
+    /// a lost record from a loaded follower of this player's, and keeps the list of their pets at home up to date.
+    /// Returns the record to use.
     /// </summary>
     private static CompanionRecord CheckLoadedCompanions(Player player, CompanionRecord record)
     {
@@ -282,6 +284,14 @@ internal static class CompanionKeeper
             ZDO zdo = character.m_nview != null ? character.m_nview.GetZDO() : null;
             if (zdo == null || !CompanionZdo.IsCompanion(zdo) || CompanionZdo.Owner(zdo) != me || character.IsDead())
             {
+                continue;
+            }
+
+            if (CompanionZdo.IsHome(zdo))
+            {
+                // Keeps the list of pets at home up to date: its name and which world it's in.
+                GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
+                PetRoster.Set(player, CompanionZdo.CompanionId(zdo), prefab != null ? prefab.name : "", CompanionText.Name(zdo, null));
                 continue;
             }
 

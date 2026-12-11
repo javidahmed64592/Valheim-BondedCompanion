@@ -9,8 +9,8 @@ namespace BondedCompanion.Behaviour;
 
 /// <summary>
 /// Runs with the companion's AI, on whichever client simulates it (normally its owner's). Turns its orders into the
-/// vanilla follow target and patrol point, and removes copies of a companion whose owner isn't playing as that
-/// character any more.
+/// vanilla follow target and patrol point, lets pets at home live around their beds, and removes copies of a follower
+/// whose owner isn't playing as that character any more.
 /// </summary>
 internal static class CompanionBrain
 {
@@ -56,8 +56,15 @@ internal static class CompanionBrain
         Injury.UpdateRecovery(ai, zdo);
         CompanionCare.Update(ai, zdo);
 
+        bool home = CompanionZdo.IsHome(zdo);
+        if (home)
+        {
+            HomeLife.Update(ai, zdo);
+        }
+
+        // An injured follower limps after its owner; an injured pet at home stays home.
         bool injured = CompanionZdo.IsInjured(zdo);
-        CompanionOrder order = injured ? CompanionOrder.Follow : CompanionZdo.Order(zdo);
+        CompanionOrder order = injured && !home ? CompanionOrder.Follow : CompanionZdo.Order(zdo);
         if (!string.IsNullOrEmpty(zdo.GetString(ZDOVars.s_follow)))
         {
             // Vanilla would otherwise send the companion after whoever last commanded it.
@@ -85,7 +92,7 @@ internal static class CompanionBrain
                 ai.SetFollowTarget(null);
             }
 
-            Vector3 point = CompanionZdo.GuardPoint(zdo);
+            Vector3 point = home && HomeLife.SleepSpot(zdo, out Vector3 bed) ? bed : CompanionZdo.GuardPoint(zdo);
             if (!ai.GetPatrolPoint(out Vector3 current) || (current - point).sqrMagnitude > 0.25f)
             {
                 ai.SetPatrolPoint(point);
@@ -97,7 +104,9 @@ internal static class CompanionBrain
 
     /// <summary>
     /// In place of vanilla's idle wandering, which keeps a tame anywhere within 10-20 m of its patrol point: a
-    /// companion told to stay or guard goes straight back to its spot and holds it. Returns false to skip vanilla.
+    /// companion told to stay or guard goes straight back to its spot and holds it, and a pet at home goes to its bed
+    /// at night and stays there. By day a pet at home wanders around its home bed as vanilla tames do. Returns false
+    /// to skip vanilla.
     /// </summary>
     /// <remarks>
     /// The wandering can't simply be followed by a move to the spot in the same frame: the AI reuses its last path for
@@ -106,12 +115,28 @@ internal static class CompanionBrain
     public static bool BeforeIdleMovement(BaseAI ai, float dt)
     {
         ZDO zdo = CompanionZdoOf(ai);
-        if (zdo == null || CompanionZdo.IsInjured(zdo) || CompanionZdo.Order(zdo) == CompanionOrder.Follow)
+        if (zdo == null)
         {
             return true;
         }
 
-        Vector3 point = CompanionZdo.GuardPoint(zdo);
+        Vector3 point;
+        if (CompanionZdo.IsHome(zdo))
+        {
+            if (!HomeLife.SleepSpot(zdo, out point))
+            {
+                return true;
+            }
+        }
+        else if (CompanionZdo.IsInjured(zdo) || CompanionZdo.Order(zdo) == CompanionOrder.Follow)
+        {
+            return true;
+        }
+        else
+        {
+            point = CompanionZdo.GuardPoint(zdo);
+        }
+
         float distance = Utils.DistanceXZ(point, ai.transform.position);
         if (distance > HoldDistance)
         {
@@ -159,6 +184,11 @@ internal static class CompanionBrain
     /// </summary>
     private static bool IsLeftover(ZDO zdo)
     {
+        if (CompanionZdo.IsHome(zdo))
+        {
+            return false;
+        }
+
         ZDOID character = CompanionZdo.OwnerCharacter(zdo);
         bool online = false;
         foreach (ZNet.PlayerInfo info in ZNet.instance.GetPlayerList())

@@ -4,15 +4,23 @@
 
 # BondedCompanion
 
-Your own animal companion: bond with one tame that travels with your character between worlds and fights at your side. Feed it, rest it and pet it to grow your bond and make it stronger.
+Your own animal companions: bond with your tames, keep them at home and choose one to travel with your character between worlds and fight at your side. Feed, rest and pet them to grow your bond.
 
-Vanilla tames are livestock: they live in one world, get lost when you travel, and die for good. BondedCompanion lets each character pick **one** of their tames as a companion that belongs to them, goes wherever they go, and is worth looking after. Taming itself is unchanged: you still tame the animal the vanilla way first.
+Vanilla tames are livestock: they live in one world, get lost when you travel, and die for good. BondedCompanion lets each character keep a few tames as pets that belong to them and are worth looking after, and take one of them wherever they go. Taming itself is unchanged: you still tame the animal the vanilla way first.
 
 ## Bonding
 
-Look at one of your tames and press **H** to make it your companion. You can bond with a boar, wolf, lox or asksvin. Each character has one companion at a time.
+Look at one of your tames and press **H** to make it your pet. You can bond with a boar, wolf, lox or asksvin, and keep up to 5 pets (`Max Pets` under `[Bonding]`).
 
-Your companion is saved with your character, not the world. When you log out it leaves with you, and when you join any world or server with that character it appears beside you.
+One pet at a time is your **companion**: it follows you, and it's saved with your character, not the world. When you log out it leaves with you, and when you join any world or server with that character it appears beside you.
+
+## Pets at Home
+
+Your other pets stay at home. Build them beds (see Rest below) and press **E** on a free bed to claim it for your character; press E again to give it up. Anyone can see whose bed it is, and nobody else can claim it. You can claim as many beds as you like.
+
+- **Leaving a pet at home:** near one of your beds for its kind, `/companion release` leaves your companion at home instead of letting it go.
+- **Taking one along:** look at one of your pets at home and press **H**. It becomes your companion, and your current companion stays at home at your nearest bed for its kind. You need to be near one; bonding with a new tame works the same way.
+- **At home**, a pet roams around its nearest bed by day. At night it goes to sleep in a bed until morning: one of yours, or else a free one, never a bed claimed by someone else or that another pet is using. Pets at home live in the world you left them in, and `/companion status` lists them.
 
 ## Commands
 
@@ -21,9 +29,10 @@ Your companion is saved with your character, not the world. When you log out it 
 | H | `/companion follow`, `/companion stay` | Follow you, or stay where it is |
 | Alt + H | `/companion guard` | Go to the spot you're looking at and guard it |
 | U | `/companion mode`, or `passive`, `defensive`, `offensive` | Change when it fights |
-| | `/companion rest` | Go and rest on its bed |
-| | `/companion status` | Where it is, what it's doing, and its care and bond |
-| | `/companion release` | Let it go (type it twice); it stays where it is as an ordinary tame |
+| | `/companion rest` | Go and rest on a free bed |
+| | `/companion status` | Where it is, what it's doing, its care and bond, and your pets at home |
+| H on a pet at home | `/companion bond` | Take it along; your companion stays at home |
+| | `/companion release` | Near one of your beds for it: leave it at home. Anywhere else: let it go for good (type it twice); it stays where it is as an ordinary tame |
 
 `/pet` works the same as `/companion`. You can unbind any key and use the chat commands instead.
 
@@ -58,7 +67,7 @@ Like you, your companion gets by without care but is much better with it. Its ca
 | Lox | Barley, flax | Cloudberries | Bread, salad |
 | Asksvin | Fiddlehead, vineberries | Smoke puffs | Marinated greens, sizzling berry broth, sparkling shroomshake |
 
-**Rest.** Build your companion a bed with the hammer (Furniture), one for its kind from its biome's materials (a straw or jute rug in that kind's colour), and put it under a roof. Type `/companion rest`, or tell it to stay on the bed, and after half a minute lying there it's **rested**: it hits harder and takes less damage. Like your own Rested, it lasts longer the more comfortable the room is, and it heals quickly while it lies there. When you go to bed, your companion goes to its bed too if both are within 60 metres, and wakes up rested with you in the morning.
+**Rest.** Build your companion a bed with the hammer (Furniture), one for its kind from its biome's materials (a straw or jute rug in that kind's colour), and put it under a roof. Type `/companion rest` (it picks your nearest bed, or else a free one), or aim Guard at a bed, and after half a minute lying there it's **rested**: it hits harder and takes less damage. Like your own Rested, it lasts longer the more comfortable the room is, and it heals quickly while it lies there. When you go to bed, your companion goes to a bed too if one is within 60 metres, and wakes up rested with you in the morning.
 
 **Petting.** Pet your companion (E) to comfort you both: faster stamina regeneration for you, faster healing for it. You can comfort each other again once it wears off.
 
@@ -79,7 +88,7 @@ Settings are in `BepInEx/config/javidahmed64592.bondedcompanion.cfg`: the keys, 
 
 ## Uninstalling
 
-Your companion is stored in your character, so log out normally before removing the mod. Without the mod it won't appear; reinstalling brings it back. Companion beds you built disappear without the mod.
+Your companion is stored in your character, so log out normally before removing the mod. Without the mod it won't appear; reinstalling brings it back. Pets at home stay in their world as ordinary tames, and become your pets again when you reinstall. Companion beds you built disappear without the mod.
 
 ## License
 

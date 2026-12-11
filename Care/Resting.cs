@@ -88,11 +88,4 @@ internal static class Resting
 
         CareZdo.SetRestedUntil(zdo, CareZdo.Until(minutes * 60f));
     }
-
-    /// <summary>The nearest bed for the companion's kind, for sending it there.</summary>
-    public static CompanionBed FindBed(ZDO zdo, UnityEngine.Vector3 near, float range)
-    {
-        UnityEngine.GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
-        return prefab == null ? null : CompanionBed.Nearest(near, prefab.name, range);
-    }
 }
