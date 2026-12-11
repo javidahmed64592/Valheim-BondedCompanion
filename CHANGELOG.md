@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Main menu:** the character select screen shows your companion standing beside your character, and the world select screen lists your pets at home in each world. Turn it off with `Select screen` in `DisabledFeatures`.
+- **Main menu:** the character select screen shows your companion standing beside your character, and the world select screen shows how many pets you have at home in each world, listing them when you hover it. Turn it off with `Select screen` in `DisabledFeatures`.
 - **Jobs at home:** a pet at home works around its bed (20 m at bond level 1, up to 40 m at level 10; `Home Job Range` under `[Roles]`). A hunter hunts wild prey by day (`Hunter Prey`, never tames) and carries the loot into its pouch, a guardian fights enemies near home day and night, and a forager gathers wild plants into its pouch by day. A full pouch stops the work. Kills at home don't give bond experience. The pet screen shows the job for a pet at home.
 - **Releasing on the spot:** hold H for 2 seconds on any of your pets, or press Release on the pet screen (a second click confirms). Near one of your beds for its kind your companion stays at home, as with `/companion release`; elsewhere, or for a pet already at home, it goes for good. A quick tap on H does what it did before.
 - **Finding your pets:** Shift+H (`Find Pets` under `[Keybinds]`) or `/companion find` makes your pets nearby glow for 10 seconds, each with an arrow on screen showing its name and distance, through walls.

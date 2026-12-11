@@ -24,7 +24,7 @@ Your other pets stay at home. Build them beds (see Rest below) and press **E** o
 
 ## Main Menu
 
-On the character select screen, your companion stands beside your character. On the world select screen, each world lists your pets at home there.
+On the character select screen, your companion stands beside your character, away from the fire; bigger animals stand further back. On the world select screen, a world where you have pets at home shows how many after its name, and hovering it lists them.
 
 To show your companion, the mod asks the game at startup to make its full list of assets loadable, so creature models can be loaded at the menu. If you'd rather it didn't, add `Select screen` to `DisabledFeatures` under `[Debug]`.
 

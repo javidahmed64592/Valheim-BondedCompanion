@@ -66,13 +66,12 @@ internal static class MenuPreview
         }
 
         int id = ++_previewId;
-        Transform point = menu.m_characterPreviewPoint;
         LoadPrefab(record.Prefab, prefab =>
         {
             // Another character may have been chosen while it loaded.
-            if (id == _previewId && prefab != null && point != null)
+            if (id == _previewId && prefab != null && menu != null)
             {
-                _pet = Spawn(prefab, point);
+                _pet = Spawn(prefab, menu);
             }
         });
     }
@@ -94,12 +93,6 @@ internal static class MenuPreview
         List<CompanionRecord> pets = preview != null ? PetRoster.Read(preview) : [];
         for (int i = 0; i < menu.m_worlds.Count && i < menu.m_worldListElements.Count; i++)
         {
-            TMP_Text modifiers = menu.m_worldListElements[i].transform.Find("modifiers")?.GetComponent<TMP_Text>();
-            if (modifiers == null)
-            {
-                continue;
-            }
-
             List<string> names = [];
             foreach (CompanionRecord pet in pets)
             {
@@ -109,12 +102,75 @@ internal static class MenuPreview
                 }
             }
 
-            if (names.Count > 0)
+            ShowHomePets(menu, menu.m_worldListElements[i], names);
+        }
+    }
+
+    /// <summary>
+    /// After the world's name, a short "(3 pets)"; hovering the row lists them. Long text would shrink the row's
+    /// auto-sized columns.
+    /// </summary>
+    private static void ShowHomePets(FejdStartup menu, GameObject row, List<string> names)
+    {
+        TMP_Text name = row.transform.Find("name")?.GetComponent<TMP_Text>();
+        UITooltip tooltip = row.GetComponent<UITooltip>();
+        bool ours = tooltip != null && OurTooltips.Contains(tooltip);
+        if (names.Count == 0)
+        {
+            // Rows are reused when the list changes; a row's tooltip from another world goes.
+            if (ours)
             {
-                string home = Localization.instance.Localize("$bondedcompanion_menu_home", string.Join(", ", names));
-                modifiers.text = (modifiers.text.Length > 0 ? modifiers.text + "  " : "") + "<color=#f29aa8>" + home + "</color>";
+                _ = OurTooltips.Remove(tooltip);
+                UnityEngine.Object.Destroy(tooltip);
+            }
+
+            return;
+        }
+
+        string count = Localization.instance.Localize(names.Count == 1 ? "$bondedcompanion_menu_pet" : "$bondedcompanion_menu_pets",
+            names.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (name != null)
+        {
+            name.text += " <color=#f29aa8>(" + count + ")</color>";
+        }
+
+        GameObject prefab = TooltipPrefab(menu);
+        if (prefab == null)
+        {
+            return;
+        }
+
+        if (tooltip != null && !ours)
+        {
+            // The row already has a tooltip of its own: leave it.
+            return;
+        }
+
+        if (tooltip == null)
+        {
+            tooltip = row.AddComponent<UITooltip>();
+            _ = OurTooltips.Add(tooltip);
+        }
+
+        tooltip.m_tooltipPrefab = prefab;
+        tooltip.Set(Localization.instance.Localize("$bondedcompanion_menu_home_topic"), string.Join(", ", names));
+    }
+
+    /// <summary>Tooltips this mod added to world rows.</summary>
+    private static readonly HashSet<UITooltip> OurTooltips = [];
+
+    /// <summary>The tooltip look the menu's own tooltips use.</summary>
+    private static GameObject TooltipPrefab(FejdStartup menu)
+    {
+        foreach (UITooltip tooltip in menu.GetComponentsInChildren<UITooltip>(true))
+        {
+            if (tooltip.m_tooltipPrefab != null)
+            {
+                return tooltip.m_tooltipPrefab;
             }
         }
+
+        return null;
     }
 
     private static string Species(string prefab)
@@ -179,20 +235,15 @@ internal static class MenuPreview
     }
 
     /// <summary>
-    /// A copy of the creature with only its model and animator, standing beside the character and turned a little
-    /// towards them. It's made inside an inactive holder, so none of the creature's scripts ever start.
+    /// A copy of the creature with only its model and animator, made inside an inactive holder so none of the
+    /// creature's scripts ever start, then placed by <see cref="Place"/>.
     /// </summary>
-    private static GameObject Spawn(GameObject prefab, Transform point)
+    private static GameObject Spawn(GameObject prefab, FejdStartup menu)
     {
         GameObject holder = new("BondedCompanion_MenuPet");
         holder.SetActive(false);
         GameObject pet = UnityEngine.Object.Instantiate(prefab, holder.transform);
-        float reach = Reach(pet);
         Strip(pet);
-
-        Vector3 side = point.right * (1.3f + reach);
-        holder.transform.SetPositionAndRotation(point.position + side + (point.forward * -0.3f * reach),
-            point.rotation * Quaternion.Euler(0f, -35f, 0f));
         pet.transform.localPosition = Vector3.zero;
         pet.transform.localRotation = Quaternion.identity;
         foreach (Animator animator in pet.GetComponentsInChildren<Animator>(true))
@@ -201,21 +252,100 @@ internal static class MenuPreview
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         }
 
+        // Bounds are only known once it's active; nothing of the creature's is left to start.
         holder.SetActive(true);
+        Place(holder.transform, Height(pet), menu);
         return holder;
     }
 
-    /// <summary>How far the body reaches from its middle: its capsule's radius, or half its length when it lies along the body.</summary>
-    private static float Reach(GameObject pet)
+    /// <summary>
+    /// Stands the pet on the open side of the screen, right of the character (the fire is on the left), seen from where
+    /// the character select camera stops. A creature taller than the character stands further back, so it looks
+    /// about their size and stays clear of the camera. It turns to face the camera, a little towards the character.
+    /// </summary>
+    private static void Place(Transform pet, float height, FejdStartup menu)
     {
-        CapsuleCollider capsule = pet.GetComponent<CapsuleCollider>();
-        if (capsule == null)
+        Transform point = menu.m_characterPreviewPoint;
+        Transform eye = menu.m_cameraMarkerCharacter;
+        Camera camera = menu.m_mainCamera != null ? menu.m_mainCamera.GetComponent<Camera>() : null;
+        if (eye == null || camera == null)
         {
-            return 0.5f;
+            pet.SetPositionAndRotation(point.position - (point.right * 1.8f), point.rotation);
+            return;
         }
 
-        float scale = pet.transform.lossyScale.x;
-        return (capsule.direction == 1 ? capsule.radius : Mathf.Max(capsule.radius, capsule.height * 0.5f)) * scale;
+        // How deep the character stands in front of the camera, and the pet: deeper when it's taller.
+        float characterDepth = Vector3.Dot(point.position - eye.position, eye.forward);
+        float depth = characterDepth * Mathf.Max(1f, height / CharacterHeight);
+
+        // The spot at that depth on the line through the right part of the screen.
+        float tan = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+        float aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : 16f / 9f;
+        Vector3 local = new(((2f * ScreenX) - 1f) * tan * aspect, 0f, 1f);
+        Vector3 spot = eye.position + (eye.rotation * local * depth);
+        spot.y = GroundAt(spot, point.position.y);
+
+        Vector3 toCamera = eye.position - spot;
+        toCamera.y = 0f;
+        Quaternion facing = toCamera.sqrMagnitude > 0.01f ? Quaternion.LookRotation(toCamera) : point.rotation;
+        pet.SetPositionAndRotation(spot, facing * Quaternion.Euler(0f, TurnToCharacter, 0f));
+    }
+
+    /// <summary>The character is about this tall; taller pets stand back by the ratio.</summary>
+    private const float CharacterHeight = 1.9f;
+
+    /// <summary>Where across the screen the pet stands, from 0 (left) to 1 (right).</summary>
+    private const float ScreenX = 0.8f;
+
+    /// <summary>How far it turns from facing the camera towards the character, in degrees.</summary>
+    private const float TurnToCharacter = -35f;
+
+    /// <summary>
+    /// The ground under a spot: of everything straight below and above it, the surface nearest the character's own
+    /// height, so tree tops and rocks don't count. The character's height when there's nothing.
+    /// </summary>
+    private static float GroundAt(Vector3 spot, float characterY)
+    {
+        float best = characterY;
+        float bestGap = MaxGroundGap;
+        foreach (RaycastHit hit in Physics.RaycastAll(spot + (Vector3.up * 20f), Vector3.down, 40f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            float gap = Mathf.Abs(hit.point.y - characterY);
+            if (gap < bestGap)
+            {
+                best = hit.point.y;
+                bestGap = gap;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>The furthest the ground under the pet can be above or below the character's feet.</summary>
+    private const float MaxGroundGap = 3f;
+
+    /// <summary>How tall the model is, from its renderers.</summary>
+    private static float Height(GameObject pet)
+    {
+        bool any = false;
+        Bounds bounds = default;
+        foreach (Renderer renderer in pet.GetComponentsInChildren<Renderer>(true))
+        {
+            if (renderer is SkinnedMeshRenderer or MeshRenderer)
+            {
+                if (any)
+                {
+                    bounds.Encapsulate(renderer.bounds);
+                }
+                else
+                {
+                    bounds = renderer.bounds;
+                    any = true;
+                }
+            }
+        }
+
+        return any ? bounds.size.y : CharacterHeight;
     }
 
     /// <summary>Removes every script, collider and rigidbody, leaving the model and its animator.</summary>
