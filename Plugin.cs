@@ -6,6 +6,7 @@ using BondedCompanion.Care;
 using BondedCompanion.Commands;
 using BondedCompanion.Companion;
 using BondedCompanion.Core;
+using BondedCompanion.Patches;
 using BondedCompanion.Prefabs;
 
 using HarmonyLib;
@@ -55,6 +56,10 @@ public class BondedCompanionPlugin : BaseUnityPlugin
 
         _harmony = new Harmony(PluginGUID);
         _ = SafePatcher.PatchAll(_harmony, Config, Logger);
+        if (SafePatcher.IsOn(Features.SelectScreen))
+        {
+            MainMenu.MenuPreview.PrepareAssets();
+        }
     }
 
     private void OnDestroy()

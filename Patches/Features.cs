@@ -11,4 +11,5 @@ internal static class Features
     public const string Gear = "Gear";
     public const string PetScreen = "Pet screen";
     public const string Roles = "Roles";
+    public const string SelectScreen = "Select screen";
 }
