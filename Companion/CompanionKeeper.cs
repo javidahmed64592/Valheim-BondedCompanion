@@ -50,6 +50,7 @@ internal static class CompanionKeeper
     private static bool _wasInjured;
     private static bool _wasRested;
     private static int _lastLevel;
+    private static int _lastSlots;
 
     public static void BindConfig(ConfigFile config)
     {
@@ -336,13 +337,20 @@ internal static class CompanionKeeper
         _wasRested = rested;
 
         int level = Bond.Level(zdo);
+        int slots = Roles.Pouch.Slots(zdo);
         if (level > _lastLevel)
         {
             player.Message(MessageHud.MessageType.Center,
                 Localization.instance.Localize("$bondedcompanion_level_up", name, level.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            if (slots > _lastSlots)
+            {
+                player.Message(MessageHud.MessageType.TopLeft,
+                    Localization.instance.Localize("$bondedcompanion_pouch_grew", name, slots.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            }
         }
 
         _lastLevel = level;
+        _lastSlots = slots;
     }
 
     /// <summary>Starts the change messages from the companion's current state, so nothing is announced on arrival.</summary>
@@ -351,6 +359,7 @@ internal static class CompanionKeeper
         _wasInjured = CompanionZdo.IsInjured(zdo);
         _wasRested = CareZdo.IsRested(zdo);
         _lastLevel = Bond.Level(zdo);
+        _lastSlots = Roles.Pouch.Slots(zdo);
     }
 
     /// <summary>

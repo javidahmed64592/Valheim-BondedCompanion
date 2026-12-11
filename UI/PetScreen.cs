@@ -176,13 +176,13 @@ internal static class PetScreen
                 + (taken != 0 ? "   $bondedcompanion_screen_protection " + Signed(-taken) + "%" : ""),
             "$bondedcompanion_screen_role " + (role == PetRole.None
                 ? "<color=#bbbbbb>$bondedcompanion_role_none</color>"
-                : "$bondedcompanion_role_" + role.ToString().ToLowerInvariant() + "  <color=#bbbbbb><size=14>$bondedcompanion_perks_" + role.ToString().ToLowerInvariant() + "</size></color>"),
+                : "$bondedcompanion_role_" + role.ToString().ToLowerInvariant() + "  <color=#bbbbbb><size=14>" + Perks(zdo, role) + "</size></color>"),
             state + " · " + CompanionText.Combat(CompanionZdo.Combat(zdo)),
         ];
         if (Roles.Pouch.CanOpen(zdo))
         {
             lines.Add("$bondedcompanion_pouch " + Roles.Pouch.Items(zdo).Count.ToString(culture) + " / "
-                + (Roles.Pouch.Width * Roles.Pouch.Height).ToString(culture));
+                + Roles.Pouch.Slots(zdo).ToString(culture));
         }
 
         string care = CompanionHoverText.CareStates(zdo);
@@ -192,6 +192,27 @@ internal static class PetScreen
         }
 
         return string.Join("\n", lines);
+    }
+
+    /// <summary>What the role does, with its numbers at the pet's bond level.</summary>
+    private static string Perks(ZDO zdo, PetRole role)
+    {
+        CultureInfo culture = CultureInfo.InvariantCulture;
+        string Whole(float value)
+        {
+            return Mathf.RoundToInt(value).ToString(culture);
+        }
+
+        return role switch
+        {
+            PetRole.Hunter => Localization.instance.Localize("$bondedcompanion_perks_hunter",
+                Whole(Roles.RolePerks.HunterDamage(zdo))),
+            PetRole.Guardian => Localization.instance.Localize("$bondedcompanion_perks_guardian",
+                Whole(Roles.RolePerks.GuardianShare(zdo)), Whole(Roles.RolePerks.GuardianRange(zdo))),
+            PetRole.Forager => Localization.instance.Localize("$bondedcompanion_perks_forager",
+                Whole(Roles.RolePerks.ForagerRange(zdo)), Whole(Roles.RolePerks.ForagerChance(zdo))),
+            _ => "",
+        };
     }
 
     private static string Signed(int value)
