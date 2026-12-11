@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Globalization;
 
@@ -59,18 +58,18 @@ internal static class Pouch
         if (text != _parsedText)
         {
             _parsedText = text;
-            _parsedRows = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            _parsedRows = [];
             foreach (string part in text.Split(','))
             {
                 string[] pair = part.Split(':');
                 if (pair.Length == 2 && int.TryParse(pair[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int rows))
                 {
-                    _parsedRows[pair[0].Trim()] = rows;
+                    _parsedRows[pair[0].Trim().ToLowerInvariant()] = rows;
                 }
             }
         }
 
-        return _parsedRows.TryGetValue(species, out int found) ? Mathf.Clamp(found, 1, MaxRows) : 1;
+        return _parsedRows.TryGetValue(species.ToLowerInvariant(), out int found) ? Mathf.Clamp(found, 1, MaxRows) : 1;
     }
 
     /// <summary>The rows a species' pouch has at a bond level.</summary>
