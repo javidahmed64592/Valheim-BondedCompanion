@@ -117,7 +117,11 @@ internal static class Injury
         {
             CompanionKeeper.Forget(player);
         }
-        else if (!PetRoster.Remove(player, companionId))
+        else if (PetRoster.Remove(player, companionId))
+        {
+            HomeKeeper.Untrack(companionId);
+        }
+        else
         {
             return;
         }

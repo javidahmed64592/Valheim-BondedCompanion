@@ -179,16 +179,11 @@ internal static class CompanionBrain
     }
 
     /// <summary>
-    /// A companion whose owner isn't online as the character it belongs to (they logged out, crashed or came back in
-    /// a new session), or a copy that isn't their current spawn.
+    /// A pet whose owner isn't online as the character it belongs to (they logged out, crashed or came back in a new
+    /// session), or a copy of their follower that isn't its current spawn.
     /// </summary>
     private static bool IsLeftover(ZDO zdo)
     {
-        if (CompanionZdo.IsHome(zdo))
-        {
-            return false;
-        }
-
         ZDOID character = CompanionZdo.OwnerCharacter(zdo);
         bool online = false;
         foreach (ZNet.PlayerInfo info in ZNet.instance.GetPlayerList())
@@ -200,9 +195,10 @@ internal static class CompanionBrain
             }
         }
 
-        if (!online)
+        // A pet at home is only in the world while its owner is; its owner's client removes old copies of it.
+        if (!online || CompanionZdo.IsHome(zdo))
         {
-            return true;
+            return !online;
         }
 
         Player owner = FindOwner(zdo);

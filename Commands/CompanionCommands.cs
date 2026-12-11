@@ -253,7 +253,7 @@ internal static class CompanionCommands
     /// <summary>The follower's orders, distance and care, and the pets at home.</summary>
     private static void Status(Player player)
     {
-        List<PetRoster.HomePet> home = PetRoster.Load(player);
+        List<CompanionRecord> home = PetRoster.Pets(player);
         if (CompanionKeeper.Record(player) == null && home.Count > 0)
         {
             player.Message(MessageHud.MessageType.Center, HomeLine(home));
@@ -280,15 +280,16 @@ internal static class CompanionCommands
     }
 
     /// <summary>"At home: Rex, Fluffy (in Other World)".</summary>
-    private static string HomeLine(List<PetRoster.HomePet> pets)
+    private static string HomeLine(List<CompanionRecord> pets)
     {
         long world = ZNet.instance.GetWorldUID();
         List<string> names = [];
-        foreach (PetRoster.HomePet pet in pets)
+        foreach (CompanionRecord pet in pets)
         {
-            names.Add(pet.World == world
-                ? pet.Name
-                : Localization.instance.Localize("$bondedcompanion_status_in_world", pet.Name, pet.WorldName));
+            string name = CompanionText.Name(null, pet);
+            names.Add(pet.HomeWorld == world
+                ? name
+                : Localization.instance.Localize("$bondedcompanion_status_in_world", name, pet.HomeWorldName));
         }
 
         return Localization.instance.Localize("$bondedcompanion_status_home", string.Join(", ", names));

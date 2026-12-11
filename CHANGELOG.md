@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **Moose** from the Deep North can be bonded too, with its own diet (lingonberries to lingondricka) and a lingonberry-red bed of frostwood and norn thread. Wolves also eat moose meat. Configs that still have the old defaults for `Creatures` and the wolf's diet are moved to the new ones; changed values are kept.
-- **Several pets:** bond with up to 5 tames (`Max Pets` under `[Bonding]`). One is your companion and travels with you; the rest stay at home in the world you left them in.
+- **Several pets:** bond with up to 5 tames (`Max Pets` under `[Bonding]`). One is your companion and travels with you; the rest stay at home in the world you left them in. Pets at home are saved with your character and are only in their world while you are, so they can't die while you're away.
 - **Claiming beds:** press E on a free companion bed to claim it for your character, and again to give it up. The hover text shows whose it is.
 - **Pets at home** roam around their nearest claimed bed by day and sleep in a bed at night until morning. Near one of your beds for it, `/companion release` leaves your companion at home; elsewhere it still lets it go for good. Press H on a pet at home to take it along; your companion stays at home at your nearest bed.
 - **Sharing beds:** a pet only uses a bed that isn't claimed by another character and that no other pet is using, for bedtime, `/companion rest` and sleeping at home. Guard aimed at a bed sends your companion to that bed.

@@ -20,7 +20,7 @@ Your other pets stay at home. Build them beds (see Rest below) and press **E** o
 
 - **Leaving a pet at home:** near one of your beds for its kind, `/companion release` leaves your companion at home instead of letting it go.
 - **Taking one along:** look at one of your pets at home and press **H**. It becomes your companion, and your current companion stays at home at your nearest bed for its kind. You need to be near one; bonding with a new tame works the same way.
-- **At home**, a pet roams around its nearest bed by day. At night it goes to sleep in a bed until morning: one of yours, or else a free one, never a bed claimed by someone else or that another pet is using. Pets at home live in the world you left them in, and `/companion status` lists them.
+- **At home**, a pet roams around its nearest bed by day. At night it goes to sleep in a bed until morning: one of yours, or else a free one, never a bed claimed by someone else or that another pet is using. Pets at home live in the world you left them in, and are only there while you are: they're saved with your character, appear at home when you arrive and leave with you, so nothing can happen to them while you're away. `/companion status` lists them.
 
 ## Commands
 
@@ -89,7 +89,7 @@ Settings are in `BepInEx/config/javidahmed64592.bondedcompanion.cfg`: the keys, 
 
 ## Uninstalling
 
-Your companion is stored in your character, so log out normally before removing the mod. Without the mod it won't appear; reinstalling brings it back. Pets at home stay in their world as ordinary tames, and become your pets again when you reinstall. Companion beds you built disappear without the mod.
+Your companion is stored in your character, so log out normally before removing the mod. Without the mod it won't appear; reinstalling brings it back. Pets at home are saved with your character too and come back when you reinstall. Companion beds you built disappear without the mod.
 
 ## License
 
