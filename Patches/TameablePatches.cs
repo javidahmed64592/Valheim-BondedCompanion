@@ -79,16 +79,13 @@ internal static class MonsterAI_UpdateConsumeItem_Patch
     }
 }
 
-/// <summary>Counts an injured companion as hungry only while its AI looks for food.</summary>
+/// <summary>A companion is hungry when it isn't well fed, or injured while its AI looks for food.</summary>
 [HarmonyPatch(typeof(Tameable), nameof(Tameable.IsHungry))]
 [Feature(Features.Care)]
 internal static class Tameable_IsHungry_Patch
 {
     private static void Postfix(Tameable __instance, ref bool __result)
     {
-        if (!__result && Feeding.LooksForFood(__instance))
-        {
-            __result = true;
-        }
+        __result = Feeding.IsHungry(__instance) ?? __result;
     }
 }
