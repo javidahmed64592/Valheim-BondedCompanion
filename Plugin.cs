@@ -39,6 +39,7 @@ public class BondedCompanionPlugin : BaseUnityPlugin
         _log = Logger;
         SlowCalls.BindConfig(Config);
         Bonding.BindConfig(Config);
+        Taming.TameProgress.BindConfig(Config);
         CompanionKeeper.BindConfig(Config);
         Injury.BindConfig(Config);
         CompanionCommands.BindConfig(Config);

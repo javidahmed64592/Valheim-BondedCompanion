@@ -14,6 +14,16 @@ Look at one of your tames and press **H** to make it your pet. You can bond with
 
 One pet at a time is your **companion**: it follows you, and it's saved with your character, not the world. When you log out it leaves with you, and when you join any world or server with that character it appears beside you.
 
+## Taming
+
+Tame animals the vanilla way, by feeding them. A bar above each animal being tamed nearby (up to 40 m away, so you can keep your distance) shows how far along it is and why it's slow or stopped:
+
+- **Hungry:** taming carries on at half speed instead of stopping, once it has eaten at least once (`Hungry Speed` under `[Taming]`). Put out more food to get back to full speed: a hungry animal goes straight for food on the ground within 10 m, even with you watching from a distance.
+- **Frightened:** taming stops while it's scared, for example when you stand too close (a wolf hears you within 20 m). Step back.
+- **Your pet helps:** with your follower of the same kind nearby, taming goes twice as fast (`Pet Helps Speed`). Your pets leave an animal being tamed alone.
+
+Turn it off with `Taming` in `DisabledFeatures`.
+
 ## Pets at Home
 
 Your other pets stay at home. Build them beds (see Rest below) and press **E** on a free bed to claim it for your character; press E again to give it up. Anyone can see whose bed it is, and nobody else can claim it. You can claim as many beds as you like.

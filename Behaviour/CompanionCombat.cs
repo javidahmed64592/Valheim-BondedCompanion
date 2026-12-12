@@ -331,6 +331,13 @@ internal static class CompanionCombat
             return false;
         }
 
+        // A calm animal someone is taming is left alone; one that's frightened may be fighting back.
+        if (other.TryGetComponent(out Tameable tameable)
+            && Taming.TameProgress.StateOf(tameable) is Taming.TameProgress.State.Calm or Taming.TameProgress.State.Hungry)
+        {
+            return false;
+        }
+
         if (state.Ignored.TryGetValue(other, out float until))
         {
             if (Time.time < until)
