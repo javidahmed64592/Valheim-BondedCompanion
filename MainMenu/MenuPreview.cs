@@ -259,7 +259,9 @@ internal static class MenuPreview
         // Bounds are only known once it's active; nothing of the creature's is left to start.
         holder.SetActive(true);
         Bounds body = Measure(pet);
-        Place(holder.transform, body.size.y, Mathf.Max(body.size.x, body.size.z), Mathf.Min(body.size.x, body.size.z), menu);
+        _ = Looks.TryGetValue(prefab.name, out (float Size, float Lift) look);
+        Place(holder.transform, body.size.y, Mathf.Max(body.size.x, body.size.z), Mathf.Min(body.size.x, body.size.z),
+            look.Size > 0f ? look.Size : 1f, look.Lift, menu);
         return holder;
     }
 
@@ -271,9 +273,10 @@ internal static class MenuPreview
     /// and the camera. Its feet (the model's origin, for every pet) go on the highest ground under its body, so a slope
     /// doesn't swallow part of it. It faces the camera, and turns a little towards the character.
     /// </summary>
-    private static void Place(Transform pet, float height, float length, float width, FejdStartup menu)
+    private static void Place(Transform pet, float height, float length, float width, float size, float lift, FejdStartup menu)
     {
-        float scale = Mathf.Min(1f, CharacterHeight * MaxHeight / Mathf.Max(height, 0.01f), MaxLength / Mathf.Max(length, 0.01f));
+        float fit = Mathf.Min(1f, CharacterHeight * MaxHeight / Mathf.Max(height, 0.01f), MaxLength / Mathf.Max(length, 0.01f));
+        float scale = Mathf.Min(1f, fit * size);
         pet.localScale = Vector3.one * scale;
 
         Transform point = menu.m_characterPreviewPoint;
@@ -307,9 +310,20 @@ internal static class MenuPreview
             ground = Mathf.Max(ground, GroundAt(spot + offset, point.position.y));
         }
 
-        spot.y = ground;
+        spot.y = ground + lift;
         pet.SetPositionAndRotation(spot, rotation);
     }
+
+    /// <summary>
+    /// Per species, from looking at the menu in game: how much bigger than the fitted size it's shown, and how far it's
+    /// raised, in metres. The lox and asksvin have broad, low bodies that the clearing's grass and ferns hid once they
+    /// were shrunk to fit; they may go a little off screen instead.
+    /// </summary>
+    private static readonly Dictionary<string, (float Size, float Lift)> Looks = new()
+    {
+        ["Lox"] = (1.4f, 0.4f),
+        ["Asksvin"] = (1.4f, 0.4f),
+    };
 
     /// <summary>The character is about this tall.</summary>
     private const float CharacterHeight = 1.9f;
