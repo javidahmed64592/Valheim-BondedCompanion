@@ -14,6 +14,8 @@ internal static class Sadle_Awake_Patch
 {
     private static void Postfix(Sadle __instance)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Sadle_Awake");
+
         RideControls.AfterAwake(__instance);
     }
 }
@@ -25,6 +27,8 @@ internal static class Sadle_RPC_RequestRespons_Patch
 {
     private static void Postfix(Sadle __instance, bool granted)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Sadle_RPC_RequestRespons");
+
         RideControls.AfterMounted(__instance, granted);
     }
 }
@@ -36,6 +40,8 @@ internal static class Sadle_ApplyControlls_Patch
 {
     private static bool Prefix(Sadle __instance, Vector3 moveDir, Vector3 lookDir, bool run, bool block)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Sadle_ApplyControlls");
+
         return RideControls.ApplyControls(__instance, moveDir, lookDir, run, block);
     }
 }
@@ -47,6 +53,8 @@ internal static class Player_SetControls_RidingPatch
 {
     private static void Prefix(Player __instance, ref bool jump)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Player_SetControls_Riding");
+
         RideControls.BeforeSetControls(__instance, ref jump);
     }
 }
@@ -58,6 +66,8 @@ internal static class Sadle_Interact_Patch
 {
     private static bool Prefix(Sadle __instance, Humanoid character, bool repeat, bool alt, ref bool __result)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Sadle_Interact");
+
         __result = false;
         return RideControls.BeforeMount(__instance, character, repeat, alt);
     }
@@ -70,6 +80,8 @@ internal static class Sadle_OnUseStop_Patch
 {
     private static void Postfix(Sadle __instance, Player player)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Sadle_OnUseStop");
+
         RideControls.AfterDismount(__instance, player);
     }
 }
@@ -81,6 +93,8 @@ internal static class BaseAI_IdleMovement_RidingPatch
 {
     private static bool Prefix(BaseAI __instance)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("BaseAI_IdleMovement_Riding");
+
         return RideControls.BeforeIdle(__instance);
     }
 }
@@ -92,6 +106,8 @@ internal static class BaseAI_Follow_RidingPatch
 {
     private static bool Prefix(BaseAI __instance)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("BaseAI_Follow_Riding");
+
         return RideControls.BeforeIdle(__instance);
     }
 }

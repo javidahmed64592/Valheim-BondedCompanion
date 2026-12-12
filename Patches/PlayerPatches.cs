@@ -19,13 +19,41 @@ internal static class Player_Update_Patch
             return;
         }
 
-        CompanionKeeper.Update(__instance);
-        CompanionCommands.Update(__instance);
-        UI.PetScreen.Update(__instance);
-        Gear.TrinketLight.Update();
-        Roles.RolePerks.Update(__instance);
-        Roles.Pouch.Update();
-        UI.PetFinder.Tick();
+        SlowCalls.EndFrame();
+        using (SlowCalls.Time("CompanionKeeper"))
+        {
+            CompanionKeeper.Update(__instance);
+        }
+
+        using (SlowCalls.Time("Commands"))
+        {
+            CompanionCommands.Update(__instance);
+        }
+
+        using (SlowCalls.Time("PetScreen"))
+        {
+            UI.PetScreen.Update(__instance);
+        }
+
+        using (SlowCalls.Time("TrinketLight"))
+        {
+            Gear.TrinketLight.Update();
+        }
+
+        using (SlowCalls.Time("RolePerks"))
+        {
+            Roles.RolePerks.Update(__instance);
+        }
+
+        using (SlowCalls.Time("Pouch"))
+        {
+            Roles.Pouch.Update();
+        }
+
+        using (SlowCalls.Time("PetFinder"))
+        {
+            UI.PetFinder.Tick();
+        }
     }
 }
 

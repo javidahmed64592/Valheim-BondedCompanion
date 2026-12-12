@@ -15,6 +15,8 @@ internal static class Character_CheckDeath_Patch
 {
     private static bool Prefix(Character __instance)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_CheckDeath");
+
         return Injury.BeforeCheckDeath(__instance);
     }
 }
@@ -25,6 +27,8 @@ internal static class Character_OnDeath_Patch
 {
     private static void Prefix(Character __instance)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_OnDeath");
+
         Injury.OnDeath(__instance);
     }
 }
@@ -36,6 +40,8 @@ internal static class Character_OnDeath_BondPatch
 {
     private static void Prefix(Character __instance)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_OnDeath_Bond");
+
         Bond.OnDeath(__instance);
     }
 }
@@ -47,6 +53,8 @@ internal static class Character_OnDeath_HomeJobsPatch
 {
     private static void Prefix(Character __instance)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_OnDeath_HomeJobs");
+
         Roles.HomeJobs.OnDeath(__instance);
     }
 }
@@ -58,6 +66,8 @@ internal static class Character_SetupMaxHealth_Patch
 {
     private static void Postfix(Character __instance)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_SetupMaxHealth");
+
         CompanionCare.AfterSetupMaxHealth(__instance);
     }
 }
@@ -71,6 +81,8 @@ internal static class Character_ApplyDamage_CarePatch
     [HarmonyPriority(Priority.High)]
     private static void Prefix(Character __instance, HitData hit)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_ApplyDamage_Care");
+
         Toughness.BeforeApplyDamage(__instance, hit);
         ZDO zdo = __instance.m_nview != null ? __instance.m_nview.GetZDO() : null;
         if (zdo != null && CompanionZdo.IsCompanion(zdo))
@@ -87,11 +99,15 @@ internal static class Character_RPC_Damage_ToughnessPatch
 {
     private static void Prefix(Character __instance)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_RPC_Damage_Toughness");
+
         Toughness.BeforeDamage(__instance);
     }
 
     private static void Postfix()
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_RPC_Damage_Toughness");
+
         Toughness.AfterDamage();
     }
 }
@@ -103,6 +119,8 @@ internal static class SEMan_ModifyAttack_Patch
 {
     private static void Postfix(SEMan __instance, ref HitData hitData)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("SEMan_ModifyAttack");
+
         Character character = __instance.m_character;
         ZDO zdo = character != null && character.m_nview != null ? character.m_nview.GetZDO() : null;
         if (zdo != null && CompanionZdo.IsCompanion(zdo))
@@ -119,6 +137,8 @@ internal static class Character_ApplyDamage_InjuryPatch
 {
     private static bool Prefix(Character __instance)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_ApplyDamage_Injury");
+
         return !Injury.IsInjured(__instance);
     }
 }
@@ -130,6 +150,8 @@ internal static class Character_ApplyDamage_ThreatPatch
 {
     private static void Prefix(Character __instance, HitData hit)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_ApplyDamage_Threat");
+
         CombatModes.OnDamaged(__instance, hit);
     }
 }
@@ -141,6 +163,8 @@ internal static class Character_GetJogSpeedFactor_Patch
 {
     private static void Postfix(Character __instance, ref float __result)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_GetJogSpeedFactor");
+
         __result *= Injury.SpeedFactor(__instance);
     }
 }
@@ -151,6 +175,8 @@ internal static class Character_GetRunSpeedFactor_Patch
 {
     private static void Postfix(Character __instance, ref float __result)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_GetRunSpeedFactor");
+
         __result *= Injury.SpeedFactor(__instance);
     }
 }
@@ -162,6 +188,8 @@ internal static class BaseAI_IsEnemy_Patch
 {
     private static void Postfix(Character a, Character b, ref bool __result)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("BaseAI_IsEnemy");
+
         if (__result && (Injury.IsInjured(a) || Injury.IsInjured(b)))
         {
             __result = false;

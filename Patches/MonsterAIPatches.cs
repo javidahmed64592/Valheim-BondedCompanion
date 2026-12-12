@@ -12,6 +12,8 @@ internal static class MonsterAI_UpdateAI_Patch
 {
     private static bool Prefix(MonsterAI __instance, float dt, ref bool __result)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("MonsterAI_UpdateAI");
+
         if (!CompanionBrain.BeforeUpdate(__instance))
         {
             __result = false;
@@ -29,6 +31,8 @@ internal static class BaseAI_IdleMovement_Patch
 {
     private static bool Prefix(BaseAI __instance, float dt)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("BaseAI_IdleMovement");
+
         return CompanionBrain.BeforeIdleMovement(__instance, dt);
     }
 }
@@ -39,6 +43,8 @@ internal static class BaseAI_Follow_Patch
 {
     private static bool Prefix(BaseAI __instance, UnityEngine.GameObject go, float dt)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("BaseAI_Follow");
+
         return CompanionBrain.BeforeFollow(__instance, go, dt);
     }
 }
@@ -50,6 +56,8 @@ internal static class MonsterAI_UpdateTarget_Patch
 {
     private static void Postfix(MonsterAI __instance)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("MonsterAI_UpdateTarget");
+
         CombatModes.AfterUpdateTarget(__instance);
     }
 }
@@ -61,6 +69,8 @@ internal static class BaseAI_MoveTowards_Patch
 {
     private static void Postfix(BaseAI __instance)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("BaseAI_MoveTowards");
+
         WaterAvoidance.AfterMoveTowards(__instance);
     }
 }

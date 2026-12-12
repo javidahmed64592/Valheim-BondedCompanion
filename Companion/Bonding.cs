@@ -168,13 +168,18 @@ internal static class Bonding
     /// Whether the player's follower can be left at home now: there's one of their beds for its kind within reach of the
     /// follower itself (it's already there, however far away the player is), or of the player while it's with them.
     /// </summary>
-    public static bool HasHomeBed(Player player)
+    /// <remarks>
+    /// With <paramref name="thorough"/> off, for text shown every frame: only beds loaded here count. A follower you're
+    /// looking at is near you, so its beds are loaded too; looking through every object the game knows of, for a bed
+    /// far away, took over 10 ms and caused stutters. The action itself always looks thoroughly.
+    /// </remarks>
+    public static bool HasHomeBed(Player player, bool thorough = true)
     {
-        return HomeBed(player, out _);
+        return HomeBed(player, out _, thorough);
     }
 
     /// <summary>The bed <see cref="HasHomeBed"/> found: the follower's nearest, else the player's nearest.</summary>
-    private static bool HomeBed(Player player, out Vector3 bed)
+    private static bool HomeBed(Player player, out Vector3 bed, bool thorough = true)
     {
         bed = Vector3.zero;
         CompanionRecord record = CompanionKeeper.Record(player);
@@ -185,9 +190,21 @@ internal static class Bonding
         }
 
         long owner = player.GetPlayerID();
-        return CompanionBed.NearestClaimedAnywhere(zdo.GetPosition(), record.Prefab, owner, LeaveRange, out bed)
+        bool byFollower = thorough
+            ? CompanionBed.NearestClaimedAnywhere(zdo.GetPosition(), record.Prefab, owner, LeaveRange, out bed)
+            : NearestLoaded(zdo.GetPosition(), record.Prefab, owner, out bed);
+
+        // Beds near the player are always loaded.
+        return byFollower
             || (CompanionKeeper.CurrentInstance() != null
-                && CompanionBed.NearestClaimedAnywhere(player.transform.position, record.Prefab, owner, LeaveRange, out bed));
+                && NearestLoaded(player.transform.position, record.Prefab, owner, out bed));
+    }
+
+    private static bool NearestLoaded(Vector3 near, string species, long owner, out Vector3 bed)
+    {
+        CompanionBed found = CompanionBed.NearestClaimed(near, species, owner, LeaveRange);
+        bed = found != null ? found.transform.position : Vector3.zero;
+        return found != null;
     }
 
     /// <summary>
@@ -276,9 +293,9 @@ internal static class Bonding
     }
 
     /// <summary>Whether releasing this pet now would only leave it at home, rather than let it go for good.</summary>
-    public static bool WouldSendHome(Player player, ZDO zdo)
+    public static bool WouldSendHome(Player player, ZDO zdo, bool thorough = true)
     {
-        return IsOwnPet(player, zdo) && !CompanionZdo.IsHome(zdo) && HasHomeBed(player);
+        return IsOwnPet(player, zdo) && !CompanionZdo.IsHome(zdo) && HasHomeBed(player, thorough);
     }
 
     /// <summary>Takes the bond off a pet: its gear and pouch go to the player, and it's an ordinary tame again.</summary>

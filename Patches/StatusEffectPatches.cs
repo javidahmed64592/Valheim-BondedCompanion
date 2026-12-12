@@ -12,6 +12,8 @@ internal static class SE_Stats_UpdateStatusEffect_Patch
 {
     private static void Postfix(SE_Stats __instance, float dt)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("SE_Stats_UpdateStatusEffect");
+
         Petting.AfterUpdateEffect(__instance, dt);
     }
 }

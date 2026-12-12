@@ -157,7 +157,10 @@ internal static class CompanionKeeper
             record = CheckLoadedCompanions(player, record);
         }
 
-        HomeKeeper.Update(player);
+        using (Core.SlowCalls.Time("HomeKeeper"))
+        {
+            HomeKeeper.Update(player);
+        }
 
         if (record == null)
         {

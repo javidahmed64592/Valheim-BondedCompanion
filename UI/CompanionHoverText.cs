@@ -63,7 +63,7 @@ internal static class CompanionHoverText
     /// <summary>"[Hold H] Release" (or "Send home" near its bed), with how far along the hold is while it's held.</summary>
     private static string ReleaseHint(Tameable tameable, Player player, ZDO zdo)
     {
-        string action = Bonding.WouldSendHome(player, zdo) ? "$bondedcompanion_send_home" : "$bondedcompanion_release";
+        string action = Bonding.WouldSendHome(player, zdo, thorough: false) ? "$bondedcompanion_send_home" : "$bondedcompanion_release";
         float progress = CompanionCommands.HoldProgress(tameable);
         string hint = $"[<color=yellow><b>$bondedcompanion_hold {CompanionCommands.BondKey}</b></color>] {action}";
         return progress > 0f

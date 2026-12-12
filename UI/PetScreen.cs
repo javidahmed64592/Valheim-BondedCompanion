@@ -154,7 +154,7 @@ internal static class PetScreen
         string label = Time.time - _releaseAskedAt <= ReleaseConfirmSeconds
             ? "$bondedcompanion_screen_release_confirm"
             : "$bondedcompanion_release";
-        if (Bonding.WouldSendHome(player, zdo))
+        if (Bonding.WouldSendHome(player, zdo, thorough: false))
         {
             label = "$bondedcompanion_send_home";
         }
