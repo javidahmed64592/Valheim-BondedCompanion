@@ -16,6 +16,8 @@ internal static class Character_ApplyDamage_GearPatch
 {
     private static void Prefix(Character __instance, HitData hit)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_ApplyDamage_Gear");
+
         ZNetView nview = __instance.m_nview;
         if (!__instance.IsPlayer() && nview != null && nview.IsValid())
         {
@@ -35,6 +37,8 @@ internal static class Menu_Update_Patch
 {
     private static bool Prefix()
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Menu_Update");
+
         return !PetScreen.HoldsEscape;
     }
 }

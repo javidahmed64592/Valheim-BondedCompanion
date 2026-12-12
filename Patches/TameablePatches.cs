@@ -13,6 +13,8 @@ internal static class Tameable_GetHoverText_Patch
 {
     private static void Postfix(Tameable __instance, ref string __result)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Tameable_GetHoverText");
+
         __result = CompanionHoverText.For(__instance, __result);
     }
 }
@@ -23,6 +25,8 @@ internal static class Tameable_Interact_Patch
 {
     private static bool Prefix(Tameable __instance, Humanoid user, bool hold, bool alt, ref bool __result)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Tameable_Interact");
+
         if (CompanionHoverText.BeforeInteract(__instance, user, hold, alt))
         {
             return true;
@@ -40,6 +44,8 @@ internal static class Tameable_UseItem_Patch
 {
     private static void Postfix(Tameable __instance, Humanoid user, ItemDrop.ItemData item, ref bool __result)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Tameable_UseItem");
+
         if (!__result && Feeding.Feed(__instance, user, item))
         {
             __result = true;
@@ -59,6 +65,8 @@ internal static class Tameable_OnConsumedItem_Patch
 {
     private static void Postfix(Tameable __instance, ItemDrop item)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Tameable_OnConsumedItem");
+
         Feeding.OnAte(__instance, item);
     }
 }
@@ -70,11 +78,15 @@ internal static class MonsterAI_UpdateConsumeItem_Patch
 {
     private static void Prefix(MonsterAI __instance)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("MonsterAI_UpdateConsumeItem");
+
         Feeding.BeforeLookForFood(__instance);
     }
 
     private static void Finalizer()
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("MonsterAI_UpdateConsumeItem");
+
         Feeding.AfterLookForFood();
     }
 }
@@ -86,6 +98,8 @@ internal static class Tameable_IsHungry_Patch
 {
     private static void Postfix(Tameable __instance, ref bool __result)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Tameable_IsHungry");
+
         __result = Feeding.IsHungry(__instance) ?? __result;
     }
 }

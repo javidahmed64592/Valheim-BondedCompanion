@@ -170,8 +170,22 @@ internal static class Bonding
     /// </summary>
     public static bool HasHomeBed(Player player)
     {
-        return HomeBed(player, out _);
+        // Asked every frame by the hover text and the pet screen, and the answer can mean looking through every object
+        // the game knows of, so it's kept for a moment.
+        if (Time.time - _homeBedCheckedAt > HomeBedCacheSeconds || player != _homeBedPlayer)
+        {
+            _homeBedCheckedAt = Time.time;
+            _homeBedPlayer = player;
+            _hasHomeBed = HomeBed(player, out _);
+        }
+
+        return _hasHomeBed;
     }
+
+    private const float HomeBedCacheSeconds = 0.5f;
+    private static float _homeBedCheckedAt = float.MinValue;
+    private static Player _homeBedPlayer;
+    private static bool _hasHomeBed;
 
     /// <summary>The bed <see cref="HasHomeBed"/> found: the follower's nearest, else the player's nearest.</summary>
     private static bool HomeBed(Player player, out Vector3 bed)

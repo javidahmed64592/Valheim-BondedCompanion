@@ -37,6 +37,7 @@ public class BondedCompanionPlugin : BaseUnityPlugin
     private void Awake()
     {
         _log = Logger;
+        SlowCalls.BindConfig(Config);
         Bonding.BindConfig(Config);
         CompanionKeeper.BindConfig(Config);
         Injury.BindConfig(Config);

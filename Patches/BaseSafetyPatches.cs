@@ -14,6 +14,8 @@ internal static class WearNTear_RPC_Damage_Patch
 {
     private static bool Prefix(WearNTear __instance, HitData hit)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("WearNTear_RPC_Damage");
+
         return !BaseSafety.IsTameHitOnBuilt(__instance.m_piece, hit);
     }
 }
@@ -25,6 +27,8 @@ internal static class Destructible_RPC_Damage_Patch
 {
     private static bool Prefix(Destructible __instance, HitData hit)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Destructible_RPC_Damage");
+
         return !BaseSafety.IsTameHitOnBuilt(__instance.GetComponent<Piece>(), hit);
     }
 }
@@ -36,6 +40,8 @@ internal static class Aoe_ShouldHit_Patch
 {
     private static void Postfix(Aoe __instance, Collider collider, ref bool __result)
     {
+        using SlowCalls.Timer timer = SlowCalls.Time("Aoe_ShouldHit");
+
         if (__result && BaseSafety.IsBuiltFireOnTame(__instance, collider))
         {
             __result = false;

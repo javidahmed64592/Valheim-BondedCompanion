@@ -203,6 +203,14 @@ internal sealed class CompanionBed : MonoBehaviour, Hoverable, Interactable
     /// </summary>
     public static bool NearestClaimedAnywhere(Vector3 near, string species, long owner, float range, out Vector3 position)
     {
+        // A loaded bed is found without looking through every object.
+        CompanionBed loaded = NearestClaimed(near, species, owner, range);
+        if (loaded != null)
+        {
+            position = loaded.transform.position;
+            return true;
+        }
+
         int prefab = Prefabs.BedPrefabs.PrefabName(species).GetStableHashCode();
         position = Vector3.zero;
         float best = range;
