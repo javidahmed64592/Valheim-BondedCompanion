@@ -90,7 +90,7 @@ Whatever its mode, a companion picks one target and stays on it until it's dead,
 
 ## Health
 
-A companion can't block or dodge, so it lasts about twice as long as you in a fight in its biome. At bond level 1 a boar has 200 health, a wolf 400, a lox 500, an asksvin 600 and a moose 650 (`Health By Species` under `[Health]`), and each bond level adds 10%. It heals 5% of its health a minute at bond level 1, up to 14% at level 10, before food, petting and rest speed that up. Like you, it can't be sneak attacked and doesn't take double damage while staggered.
+A companion can't block or dodge, so it lasts longer than you in a fight in its biome. At bond level 1 a boar has 150 health, a wolf 350, an asksvin 850, and a lox or moose 1000 (`Health By Species` under `[Health]`), and each bond level adds 10%. It heals 5% of its health a minute at bond level 1, up to 14% at level 10, before food, petting and rest speed that up. Like you, it can't be sneak attacked and doesn't take double damage while staggered.
 
 ## Keeping Up
 

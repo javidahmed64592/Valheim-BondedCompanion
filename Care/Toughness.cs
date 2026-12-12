@@ -11,15 +11,15 @@ using UnityEngine;
 namespace BondedCompanion.Care;
 
 /// <summary>
-/// Makes companions hold up in a fight about twice as well as a player in that biome's armour, since they can't dodge
-/// or block: their own base health by species, about twice a player's in their biome (vanilla gives a boar 10 and a
+/// Makes companions hold up in a fight better than a player in that biome's armour, since they can't dodge or block:
+/// their own base health by species, keeping vanilla's order but lifting the small ones (vanilla gives a boar 10 and a
 /// lox 1000), healing as a share of their health that grows with the bond, and none of the hits
 /// that only monsters suffer: a monster that isn't alert takes four times the damage from a sneak attack, and one that
 /// is staggered twice. Players never do, and a following pet is rarely alert.
 /// </summary>
 internal static class Toughness
 {
-    private const string DefaultHealth = "Boar:200, Wolf:400, Lox:500, Asksvin:600, Moose:650";
+    private const string DefaultHealth = "Boar:150, Wolf:350, Lox:1000, Asksvin:850, Moose:1000";
 
     private static ConfigEntry<string> _health;
     private static string _parsedHealth;
