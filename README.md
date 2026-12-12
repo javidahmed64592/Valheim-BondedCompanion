@@ -19,8 +19,9 @@ One pet at a time is your **companion**: it follows you, and it's saved with you
 Your other pets stay at home. Build them beds (see Rest below) and press **E** on a free bed to claim it for your character; press E again to give it up. Anyone can see whose bed it is, and nobody else can claim it. You can claim as many beds as you like.
 
 - **Leaving a pet at home:** near one of your beds for its kind, holding H on your companion (or `/companion release`, or Release on the pet screen) leaves it at home instead of letting it go.
-- **Taking one along:** look at one of your pets at home and press **H**. It becomes your companion, and your current companion stays at home at your nearest bed for its kind. You need to be near one; bonding with a new tame works the same way.
+- **Taking one along:** look at one of your pets at home and press **H**. It becomes your companion, and your current companion stays at home at the nearest of your beds for its kind: near the companion if it's already by one (so you can leave it at its bed and walk off to fetch another pet), or else near you. Bonding with a new tame works the same way.
 - **At home**, a pet roams around its nearest bed by day. At night it goes to sleep in a bed until morning: one of yours, or else a free one, never a bed claimed by someone else or that another pet is using. Pets at home live in the world you left them in, and are only there while you are: they're saved with your character, appear at home when you arrive and leave with you, so nothing can happen to them while you're away. `/companion status` lists them.
+- **Safe around your base:** tame animals, bonded or not, do no damage to anything a player built or planted, even with stray swings and stomps, and the open flames of a player's hearth, campfire or brazier don't burn them. Turn it off with `Base safety` in `DisabledFeatures`.
 
 ## Main Menu
 
