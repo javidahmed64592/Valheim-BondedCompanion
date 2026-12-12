@@ -92,6 +92,12 @@ Whatever its mode, a companion picks one target and stays on it until it's dead,
 
 A companion can't block or dodge, so it lasts longer than you in a fight in its biome. At bond level 1 a boar has 150 health, a wolf 350, an asksvin 850, and a lox or moose 1000 (`Health By Species` under `[Health]`), and each bond level adds 10%. It heals 5% of its health a minute at bond level 1, up to 14% at level 10, before food, petting and rest speed that up. Like you, it can't be sneak attacked and doesn't take double damage while staggered.
 
+## Riding
+
+Saddled lox, asksvin and moose, bonded or not, ride the way you walk. Hold W, A, S or D and your mount goes that way from the camera, turning to face it; let go and it stops. Hold Shift to run, using the mount's stamina. Space makes it jump (it costs a little stamina), and crouch gets you off. Block while standing still to turn it on the spot. When you get on, the keys show at the top left.
+
+When you stop, your companion fights from where it stands as if you weren't on it, but never further than 12 metres from that spot. Start steering again and it goes where you say, so you can always ride away.
+
 ## Keeping Up
 
 A following companion keeps a distance that suits its size, so a lox or moose doesn't crowd you. One that falls far behind, or gets stuck while you travel, appears in a clear spot beside you, so it comes with you through portals and doesn't get lost on the way. It waits on land while you're sailing, swimming or sitting down.

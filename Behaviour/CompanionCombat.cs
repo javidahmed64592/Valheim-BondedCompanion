@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 using BondedCompanion.Companion;
 using BondedCompanion.Gear;
+using BondedCompanion.Riding;
 using BondedCompanion.Roles;
 
 using UnityEngine;
@@ -23,7 +24,8 @@ namespace BondedCompanion.Behaviour;
 /// else.</item>
 /// <item>At home, a hunter's or guardian's job picks its target first.</item>
 /// </list>
-/// Ridden, it does what its rider says, as in vanilla.
+/// Ridden, it goes where its rider steers it. When the rider stops steering it fights from where it stands, as if
+/// unridden but never further than <see cref="MountedRange"/> from that spot, so moving again always gets you away.
 /// </summary>
 internal static class CompanionCombat
 {
@@ -44,6 +46,9 @@ internal static class CompanionCombat
     /// <summary>After losing a target, how long it leaves it alone.</summary>
     private const float IgnoreSeconds = 10f;
 
+    /// <summary>How far from where its rider stopped a ridden companion picks fights and chases.</summary>
+    private const float MountedRange = 12f;
+
     private const float ChooseInterval = 0.5f;
     private const float PathInterval = 1f;
 
@@ -52,6 +57,7 @@ internal static class CompanionCombat
         public Character Target;
         public float LostFor;
         public float NextChoose;
+        public Vector3? StandPoint;
         public float NextPathCheck;
         public bool HasPath = true;
         public readonly Dictionary<Character, float> Ignored = [];
@@ -61,15 +67,32 @@ internal static class CompanionCombat
 
     /// <summary>
     /// In place of vanilla's MonsterAI.UpdateAI for a companion. Returns false to let vanilla run instead: for anything
-    /// that isn't a companion simulated here, and while it's ridden.
+    /// that isn't a companion simulated here, and while its rider steers it.
     /// </summary>
     public static bool Drive(MonsterAI ai, float dt, out bool result)
     {
         result = true;
         ZDO zdo = CompanionBrain.CompanionZdoOf(ai);
-        if (zdo == null || (ai.m_tamable != null && ai.m_tamable.m_saddle != null && ai.m_tamable.m_saddle.HaveValidUser()))
+        if (zdo == null)
         {
             return false;
+        }
+
+        State state = StateOf(zdo);
+        bool ridden = RideControls.IsRidden(ai);
+        if (ridden && RideControls.IsSteering(ai.m_tamable.m_saddle))
+        {
+            state.StandPoint = null;
+            return false;
+        }
+
+        if (!ridden)
+        {
+            state.StandPoint = null;
+        }
+        else
+        {
+            state.StandPoint ??= ai.transform.position;
         }
 
         if (!BaseUpdate(ai, dt))
@@ -93,6 +116,12 @@ internal static class CompanionCombat
             }
 
             ai.ChargeStop();
+            if (ridden)
+            {
+                ai.StopMoving();
+                return true;
+            }
+
             if (humanoid != null && ai.UpdateConsumeItem(humanoid, dt))
             {
                 return true;
@@ -170,7 +199,7 @@ internal static class CompanionCombat
     }
 
     /// <summary>The companion's target: the one it's on while it's still worth fighting, otherwise a new one.</summary>
-    private static Character Target(MonsterAI ai, ZDO zdo, float dt)
+    private static State StateOf(ZDO zdo)
     {
         if (!States.TryGetValue(zdo.m_uid, out State state))
         {
@@ -178,16 +207,23 @@ internal static class CompanionCombat
             States[zdo.m_uid] = state;
         }
 
+        return state;
+    }
+
+    private static Character Target(MonsterAI ai, ZDO zdo, float dt)
+    {
+        State state = StateOf(zdo);
         if (CompanionZdo.IsInjured(zdo))
         {
             state.Target = null;
             return null;
         }
 
-        Vector3 anchor = Anchor(ai);
+        Vector3 anchor = state.StandPoint ?? Anchor(ai);
         PetRole role = CompanionZdo.IsHome(zdo) ? PetRole.None : PetGear.Role(zdo);
         CombatMode mode = CompanionZdo.Combat(zdo);
-        float leash = Leash(zdo, role, mode);
+        float cap = state.StandPoint.HasValue ? MountedRange : float.MaxValue;
+        float leash = Mathf.Min(cap, Leash(zdo, role, mode));
 
         Character current = state.Target;
         if (current != null && !StillWorthFighting(ai, state, current, anchor, leash, dt))
@@ -199,7 +235,7 @@ internal static class CompanionCombat
         if (Time.time >= state.NextChoose || current == null)
         {
             state.NextChoose = Time.time + ChooseInterval;
-            Character chosen = Choose(ai, zdo, state, current, anchor, role, mode, leash);
+            Character chosen = Choose(ai, zdo, state, current, anchor, role, mode, leash, cap);
             if (chosen != current)
             {
                 state.LostFor = 0f;
@@ -219,7 +255,7 @@ internal static class CompanionCombat
     /// something else to a threat to its owner.
     /// </summary>
     private static Character Choose(MonsterAI ai, ZDO zdo, State state, Character current, Vector3 anchor, PetRole role,
-        CombatMode mode, float leash)
+        CombatMode mode, float leash, float cap)
     {
         Character job = HomeJobs.JobTarget(ai, zdo, current);
         if (job != null)
@@ -255,7 +291,7 @@ internal static class CompanionCombat
             PetRole.Guardian => RolePerks.GuardianRange(zdo),
             _ => EngageRange,
         };
-        return Nearest(ai, state, Character.GetAllCharacters(), anchor, range,
+        return Nearest(ai, state, Character.GetAllCharacters(), anchor, Mathf.Min(cap, range),
             other => ai.CanSenseTarget(other) && (role == PetRole.Hunter || Seeks(other)));
     }
 
