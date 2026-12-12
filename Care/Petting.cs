@@ -30,14 +30,18 @@ internal static class Petting
     private static readonly int EffectHash = EffectName.GetStableHashCode();
 
     private static ConfigEntry<float> _minutes;
+    private static ConfigEntry<float> _minutesPerLevel;
     private static ConfigEntry<float> _staminaRegen;
 
     public static void BindConfig(ConfigFile config)
     {
         ConfigurationManagerAttributes synced = new() { IsAdminOnly = true };
         _minutes = config.Bind("Care", "Petting Minutes", 5f,
-            new ConfigDescription("How long petting your companion comforts you both; you can comfort each other again once it's over. (Synced with server)",
+            new ConfigDescription("How long petting your companion comforts you both at bond level 1; you can comfort each other again once it's over. (Synced with server)",
                 new AcceptableValueRange<float>(1f, 60f), synced));
+        _minutesPerLevel = config.Bind("Care", "Petting Minutes Per Level", 2f,
+            new ConfigDescription("How many minutes longer petting comforts you both for each bond level above 1. (Synced with server)",
+                new AcceptableValueRange<float>(0f, 10f), synced));
         _staminaRegen = config.Bind("Care", "Petting Stamina Regen", 0.1f,
             new ConfigDescription("Extra stamina regeneration while comforted at bond level 1; it grows with the bond. (Synced with server)",
                 new AcceptableValueRange<float>(0f, 1f), synced));
@@ -74,8 +78,8 @@ internal static class Petting
             return;
         }
 
-        float seconds = _minutes.Value * 60f;
         int level = Bond.Level(zdo);
+        float seconds = (_minutes.Value + (_minutesPerLevel.Value * Mathf.Max(0, level - 1))) * 60f;
         StatusEffect effect = player.GetSEMan().AddStatusEffect(EffectHash, resetTime: true);
         if (effect is SE_Stats stats)
         {
