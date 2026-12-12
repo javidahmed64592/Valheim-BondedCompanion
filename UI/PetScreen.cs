@@ -89,6 +89,7 @@ internal static class PetScreen
             return;
         }
 
+        ScreenParts.HoverTip.Hide();
         _panel.SetActive(false);
         _renaming = false;
         SetBlocking(false);
@@ -131,6 +132,8 @@ internal static class PetScreen
         {
             Refresh();
         }
+
+        ScreenParts.HoverTip.Update();
     }
 
     private static void Refresh()
@@ -382,6 +385,7 @@ internal static class PetScreen
         layout.childControlHeight = true;
         layout.childForceExpandWidth = true;
         layout.childForceExpandHeight = false;
+        ScreenParts.HoverTip.Create(_panel.transform);
 
         _title = ScreenParts.Label(_panel.transform, "", 30, gui.ValheimOrange, TextAnchor.MiddleCenter, bold: true);
         ScreenParts.Size(_title.gameObject, height: 38f);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
@@ -219,7 +220,6 @@ internal static class ScreenParts
         private readonly Image _back;
         private readonly Image _icon;
         private readonly Text _unknown;
-        private readonly UITooltip _tooltip;
 
         public ItemIcon(Transform parent, float size)
         {
@@ -227,6 +227,7 @@ internal static class ScreenParts
             back.transform.SetParent(parent, false);
             _back = back.GetComponent<Image>();
             _back.color = new Color(0f, 0f, 0f, 0.5f);
+            _back.raycastTarget = false;
             Size(back, size, size);
 
             GameObject icon = new("Icon", typeof(RectTransform), typeof(Image));
@@ -247,15 +248,16 @@ internal static class ScreenParts
             unknown.offsetMin = Vector2.zero;
             unknown.offsetMax = Vector2.zero;
 
-            GameObject tooltipPrefab = TooltipPrefab();
-            if (tooltipPrefab != null)
-            {
-                _tooltip = back.AddComponent<UITooltip>();
-                _tooltip.m_tooltipPrefab = tooltipPrefab;
-            }
+            HoverTip.Add(this);
         }
 
         public GameObject GameObject => _back.gameObject;
+
+        public RectTransform Rect => _back.rectTransform;
+
+        public string Topic { get; private set; } = "";
+
+        public string Text { get; private set; } = "";
 
         /// <summary>
         /// Shows an item, or "?" when it's unknown; <paramref name="highlight"/> marks the one the pet wears. The
@@ -268,29 +270,133 @@ internal static class ScreenParts
             _icon.sprite = shown ? drop.m_itemData.GetIcon() : null;
             _unknown.enabled = drop != null && !known;
             _back.color = highlight ? new Color(1f, 0.62f, 0.2f, 0.55f) : new Color(0f, 0f, 0f, 0.5f);
-            if (_tooltip != null)
+            if (drop == null)
             {
-                _tooltip.Set(shown ? Localization.instance.Localize(drop.m_itemData.m_shared.m_name) : "?",
-                    shown ? text : Localization.instance.Localize("$bondedcompanion_screen_unknown"));
+                Topic = "";
+                Text = "";
+            }
+            else
+            {
+                Topic = shown ? Localization.instance.Localize(drop.m_itemData.m_shared.m_name) : "?";
+                Text = shown ? text : Localization.instance.Localize("$bondedcompanion_screen_unknown");
             }
         }
 
-        /// <summary>Shows a plain icon, or nothing, with no tooltip text.</summary>
+        /// <summary>Shows a plain icon, or nothing, with no tooltip.</summary>
         public void ShowSprite(Sprite sprite)
         {
             _icon.enabled = sprite != null;
             _icon.sprite = sprite;
             _unknown.enabled = false;
             _back.color = new Color(0f, 0f, 0f, 0.5f);
-            _tooltip?.Set("", "");
+            Topic = "";
+            Text = "";
+        }
+    }
+
+    /// <summary>
+    /// The screen's own tooltip: a box that follows the mouse while it's over an item icon. It finds the icon by
+    /// checking where the mouse is each frame, rather than through the game's tooltip, which doesn't show on this screen.
+    /// </summary>
+    public static class HoverTip
+    {
+        private const float Width = 300f;
+        private static readonly List<ItemIcon> Icons = [];
+        private static RectTransform _box;
+        private static Text _topic;
+        private static Text _text;
+
+        /// <summary>Makes the box inside <paramref name="panel"/>; icons made after this show tooltips in it.</summary>
+        public static void Create(Transform panel)
+        {
+            Icons.Clear();
+            GUIManager gui = GUIManager.Instance;
+            GameObject box = new("Tooltip", typeof(RectTransform), typeof(Image), typeof(Outline), typeof(VerticalLayoutGroup),
+                typeof(ContentSizeFitter), typeof(LayoutElement));
+            box.transform.SetParent(panel, false);
+            box.GetComponent<LayoutElement>().ignoreLayout = true;
+            Image image = box.GetComponent<Image>();
+            image.color = new Color(0.1f, 0.08f, 0.06f, 0.96f);
+            image.raycastTarget = false;
+            Outline outline = box.GetComponent<Outline>();
+            outline.effectColor = new Color(0.6f, 0.45f, 0.25f, 0.9f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            VerticalLayoutGroup layout = box.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(12, 12, 10, 10);
+            layout.spacing = 4f;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            box.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            _box = (RectTransform)box.transform;
+            _box.pivot = new Vector2(0f, 1f);
+            _box.sizeDelta = new Vector2(Width, 0f);
+            _topic = Label(box.transform, "", 18, gui.ValheimOrange, TextAnchor.UpperLeft, bold: true);
+            _text = Label(box.transform, "", 14, gui.ValheimBeige, TextAnchor.UpperLeft);
+            _text.verticalOverflow = VerticalWrapMode.Overflow;
+            box.SetActive(false);
         }
 
-        private static GameObject TooltipPrefab()
+        public static void Add(ItemIcon icon)
         {
-            InventoryGui inventory = InventoryGui.instance;
-            InventoryGrid grid = inventory != null ? inventory.m_playerGrid : null;
-            UITooltip tooltip = grid != null && grid.m_elementPrefab != null ? grid.m_elementPrefab.GetComponent<UITooltip>() : null;
-            return tooltip != null ? tooltip.m_tooltipPrefab : null;
+            Icons.Add(icon);
+        }
+
+        public static void Hide()
+        {
+            if (_box != null)
+            {
+                _box.gameObject.SetActive(false);
+            }
+        }
+
+        /// <summary>Each frame the screen is open: shows the tooltip of the icon under the mouse, beside the mouse.</summary>
+        public static void Update()
+        {
+            if (_box == null)
+            {
+                return;
+            }
+
+            RectTransform panel = (RectTransform)_box.parent;
+            Canvas canvas = panel.GetComponentInParent<Canvas>();
+            Camera camera = canvas == null || canvas.rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.rootCanvas.worldCamera;
+            Vector2 pointer = ZInput.pointerPosition;
+            ItemIcon hovered = null;
+            foreach (ItemIcon icon in Icons)
+            {
+                if (icon.Topic.Length > 0 && icon.GameObject.activeInHierarchy
+                    && RectTransformUtility.RectangleContainsScreenPoint(icon.Rect, pointer, camera))
+                {
+                    hovered = icon;
+                    break;
+                }
+            }
+
+            if (hovered == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(panel, pointer, camera, out Vector2 local))
+            {
+                Hide();
+                return;
+            }
+
+            _topic.text = hovered.Topic;
+            _text.text = hovered.Text;
+            _text.gameObject.SetActive(hovered.Text.Length > 0);
+            _box.gameObject.SetActive(true);
+            _box.SetAsLastSibling();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_box);
+
+            // Beside the mouse, kept inside the screen.
+            Rect bounds = panel.rect;
+            Vector2 size = _box.rect.size;
+            float x = Mathf.Min(local.x + 18f, bounds.xMax - size.x - 6f);
+            float y = Mathf.Max(local.y - 18f, bounds.yMin + size.y + 6f);
+            _box.anchorMin = panel.pivot;
+            _box.anchorMax = panel.pivot;
+            _box.anchoredPosition = new Vector2(x, y);
         }
     }
 }
