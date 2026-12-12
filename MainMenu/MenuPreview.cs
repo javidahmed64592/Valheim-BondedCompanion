@@ -254,24 +254,23 @@ internal static class MenuPreview
 
         // Bounds are only known once it's active; nothing of the creature's is left to start.
         holder.SetActive(true);
-        Place(holder.transform, Height(pet), menu);
+        Bounds body = Measure(pet);
+        Place(holder.transform, body.size.y, Mathf.Max(body.size.x, body.size.z), Mathf.Min(body.size.x, body.size.z), menu);
         return holder;
     }
 
     /// <summary>
     /// Stands the pet on the open side of the screen, right of the character (the fire is on the left), seen from where
     /// the character select camera stops, at the character's depth: further back there are stumps and a slope. A
-    /// creature much taller than the character (lox, moose) is shrunk to <see cref="MaxHeight"/> times their height, so
-    /// it's still the biggest but fits the clearing and the camera. It turns to face the camera, a little towards the
-    /// character.
+    /// creature much taller than the character (lox, moose) is shrunk to <see cref="MaxHeight"/> times their height, and
+    /// a long one (asksvin) to <see cref="MaxLength"/>, so it's still big but fits the clearing, clear of the character
+    /// and the camera. Its feet (the model's origin, for every pet) go on the highest ground under its body, so a slope
+    /// doesn't swallow part of it. It faces the camera, and turns a little towards the character.
     /// </summary>
-    private static void Place(Transform pet, float height, FejdStartup menu)
+    private static void Place(Transform pet, float height, float length, float width, FejdStartup menu)
     {
-        const float limit = CharacterHeight * MaxHeight;
-        if (height > limit)
-        {
-            pet.localScale = Vector3.one * (limit / height);
-        }
+        float scale = Mathf.Min(1f, CharacterHeight * MaxHeight / Mathf.Max(height, 0.01f), MaxLength / Mathf.Max(length, 0.01f));
+        pet.localScale = Vector3.one * scale;
 
         Transform point = menu.m_characterPreviewPoint;
         Transform eye = menu.m_cameraMarkerCharacter;
@@ -290,12 +289,22 @@ internal static class MenuPreview
         float aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : 16f / 9f;
         Vector3 local = new(((2f * ScreenX) - 1f) * tan * aspect, 0f, 1f);
         Vector3 spot = eye.position + (eye.rotation * local * depth);
-        spot.y = GroundAt(spot, point.position.y);
-
         Vector3 toCamera = eye.position - spot;
         toCamera.y = 0f;
         Quaternion facing = toCamera.sqrMagnitude > 0.01f ? Quaternion.LookRotation(toCamera) : point.rotation;
-        pet.SetPositionAndRotation(spot, facing * Quaternion.Euler(0f, TurnToCharacter, 0f));
+        Quaternion rotation = facing * Quaternion.Euler(0f, TurnToCharacter, 0f);
+
+        // The middle and the four ends of its body.
+        Vector3 along = rotation * Vector3.forward * (length * scale * 0.5f);
+        Vector3 across = rotation * Vector3.right * (width * scale * 0.5f);
+        float ground = float.MinValue;
+        foreach (Vector3 offset in new[] { Vector3.zero, along, -along, across, -across })
+        {
+            ground = Mathf.Max(ground, GroundAt(spot + offset, point.position.y));
+        }
+
+        spot.y = ground;
+        pet.SetPositionAndRotation(spot, rotation);
     }
 
     /// <summary>The character is about this tall.</summary>
@@ -303,6 +312,9 @@ internal static class MenuPreview
 
     /// <summary>The tallest a pet is shown, as a multiple of the character's height.</summary>
     private const float MaxHeight = 1.3f;
+
+    /// <summary>The longest a pet is shown, nose to tail, in metres: a little longer than a wolf.</summary>
+    private const float MaxLength = 2.2f;
 
     /// <summary>Where across the screen the pet stands, from 0 (left) to 1 (right).</summary>
     private const float ScreenX = 0.8f;
@@ -332,10 +344,10 @@ internal static class MenuPreview
     }
 
     /// <summary>The furthest the ground under the pet can be above or below the character's feet.</summary>
-    private const float MaxGroundGap = 3f;
+    private const float MaxGroundGap = 1.5f;
 
-    /// <summary>How tall the model is, from its renderers.</summary>
-    private static float Height(GameObject pet)
+    /// <summary>The model's size from its renderers, standing as it was made (facing +z, before turning or scaling).</summary>
+    private static Bounds Measure(GameObject pet)
     {
         bool any = false;
         Bounds bounds = default;
@@ -355,7 +367,7 @@ internal static class MenuPreview
             }
         }
 
-        return any ? bounds.size.y : CharacterHeight;
+        return any ? bounds : new Bounds(Vector3.zero, new Vector3(1f, CharacterHeight, 1f));
     }
 
     /// <summary>Removes every script, collider and rigidbody, leaving the model and its animator.</summary>
