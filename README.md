@@ -129,7 +129,7 @@ Like you, your companion gets by without care but is much better with it. Its ca
 
 **Rest.** Build your companion a bed with the hammer (Furniture), one for its kind from its biome's materials (a straw or jute rug in that kind's colour), and put it under a roof. Type `/companion rest` (it picks your nearest bed, or else a free one), or aim Guard at a bed, and after half a minute lying there it's **rested**: it hits harder and takes less damage. Like your own Rested, it lasts longer the more comfortable the room is, and it heals quickly while it lies there. When you go to bed, your companion goes to a bed too if one is within 60 metres, and wakes up rested with you in the morning.
 
-**Petting.** Pet your companion (E) to comfort you both: faster stamina regeneration for you, faster healing for it. You can comfort each other again once it wears off.
+**Petting.** Pet your companion (E) to comfort you both: faster stamina regeneration for you, faster healing for it. It lasts 5 minutes at bond level 1 and 2 minutes longer for each level after (`Petting Minutes` and `Petting Minutes Per Level` under `[Care]`). You can comfort each other again once it wears off.
 
 **Bond.** Your bond grows as you spend time together away from your base, win fights together and look after it. Each level gives your companion more health and damage, makes petting's comfort stronger, strengthens its role's perks and, every few levels, grows its pouch. The bond belongs to the companion: releasing it starts over.
 
