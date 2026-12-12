@@ -7,7 +7,7 @@ namespace BondedCompanion.Behaviour;
 /// <summary>
 /// Pets stay out of water. Vanilla's "avoid water" only keeps a creature's random wandering on land; following,
 /// chasing and walking to a spot lead it straight in, so a pet swims after a boat or across a lake behind you. A
-/// companion now stops at the water's edge, wading no deeper than it can stand, and a follower left on the shore
+/// companion now stops at the water's edge, wading in no deeper than its belly, and a follower left on the shore
 /// joins you once you're back on land (see CompanionKeeper). One already in deep water may still head for shallower.
 /// A ridden mount goes where its rider steers it.
 /// </summary>
@@ -16,8 +16,11 @@ internal static class WaterAvoidance
     /// <summary>How far ahead of its body a pet looks for deep water.</summary>
     private const float LookAhead = 1f;
 
-    /// <summary>Depth below which it may wade, short of where vanilla makes it swim.</summary>
-    private const float WadeMargin = 0.6f;
+    /// <summary>
+    /// How deep it may wade, as a share of its body's height: about belly deep. Vanilla only makes a lox, asksvin or
+    /// moose swim at 2.7 m, by which time an asksvin is under water.
+    /// </summary>
+    private const float WadeShare = 0.35f;
 
     /// <summary>Between two points, deep water is looked for every this many metres.</summary>
     private const float CrossingStep = 2f;
@@ -66,7 +69,8 @@ internal static class WaterAvoidance
 
     private static float WadeDepth(Character character)
     {
-        return Mathf.Max(0.3f, character.m_swimDepth - WadeMargin);
+        float height = character.m_collider != null ? character.m_collider.height : 1.5f;
+        return Mathf.Clamp(height * WadeShare, 0.3f, Mathf.Max(0.3f, character.m_swimDepth - 0.6f));
     }
 
     /// <summary>How deep the water is at <paramref name="point"/>'s spot, from the ground (or a dock) up; 0 if dry.</summary>
