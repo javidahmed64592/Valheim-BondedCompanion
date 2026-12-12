@@ -64,8 +64,8 @@ A pet's gear and pouch stay with it at home and between worlds. Releasing a pet 
 
 Combat modes decide when your companion fights; its collar's role decides how it helps while it's out with you (not at home, and not injured). Every perk grows with your bond; the numbers below go from bond level 1 to level 10:
 
-- **Hunter:** does 10% to 28% more damage to creatures, and what it kills drops at your feet if you're within 50 metres.
-- **Guardian:** takes 10% to 32% of the damage aimed at you while within 10 to 19 metres, until it's down to 30% health. It growls when something starts hunting you.
+- **Hunter:** does 10% to 28% more damage to creatures, and what it kills drops at your feet if you're within 50 metres. In Offensive mode it seeks out prey and enemies up to 30 metres from you.
+- **Guardian:** takes 10% to 32% of the damage aimed at you while within 10 to 19 metres, until it's down to 30% health. It growls when something starts hunting you, and stays within that range of you, charging what's after you first.
 - **Forager:** gathers the wild plants, mushrooms, flint and stones that grow back within 12 to 21 metres of you into its pouch, and tells you when the pouch is full. Open the pouch from the pet screen. In that range, it also gives a 15% to 42% chance of one more of what you pick yourself.
 
 The pet screen shows each perk's numbers at your pet's level. The amounts are settings under `[Roles]`.
@@ -82,9 +82,11 @@ Empty the pouch from the pet screen (Alt + E on the pet). When it's full, a hunt
 
 ## Combat Modes
 
-- **Passive:** never fights.
-- **Defensive** (the default): only fights what attacks you or your companion, or is coming for you.
-- **Offensive:** goes after any enemy it notices, like a vanilla tame.
+- **Passive:** only fights back against what attacks it.
+- **Defensive** (the default): also fights what attacks you or another of your pets, or is coming for you.
+- **Offensive:** also goes after any enemy it notices within 20 metres of you, leaving harmless animals like deer and hares alone.
+
+Whatever its mode, a companion picks one target and stays on it until it's dead, it loses it for a few seconds, or it would have to go too far from you (or the spot it's guarding). A hunter looks up to 30 metres out, prey included, and chases further; a guardian stays within its guarding range of you and drops anything else for what's coming for you.
 
 ## Keeping Up
 

@@ -83,48 +83,26 @@ internal static class HomeJobs
     }
 
     /// <summary>
-    /// After the AI picked its target: a working hunter picks prey near home, and a guardian an enemy near home.
-    /// Returns true when it chose the target here; otherwise its combat mode decides, so it still defends itself.
+    /// A working pet's target: a hunter's prey near home, or an enemy near home for a guardian. It keeps the one it has
+    /// while that's still wanted and not too far from home. Null when it isn't working or finds nothing, so its
+    /// combat mode decides instead and it still defends itself.
     /// </summary>
-    public static bool ChooseTarget(MonsterAI ai, ZDO zdo, ref bool canHear, ref bool canSee)
+    public static Character JobTarget(MonsterAI ai, ZDO zdo, Character current)
     {
         PetRole job = Job(zdo);
         bool working = job == PetRole.Guardian
             || (job == PetRole.Hunter && !HomeLife.IsNight && ai.TryGetComponent(out Character pet) && Pouch.HasEmptySlot(pet));
         if (!working)
         {
-            return false;
+            return null;
         }
 
         Vector3 home = Home(zdo);
         float range = Range(zdo);
-        Character before = ai.m_targetCreature;
-        Character target = before;
-        if (target == null || !Wanted(job, ai, target)
-            || Vector3.Distance(target.transform.position, home) > range + LeashMargin)
-        {
-            target = Nearest(job, ai, home, range);
-        }
-
-        if (target == null)
-        {
-            return false;
-        }
-
-        ai.m_targetCreature = target;
-        ai.m_targetStatic = null;
-        if (target != before || !(canHear || canSee))
-        {
-            // Vanilla sensed its own choice before this ran; this target is sensed here instead.
-            canHear = ai.CanHearTarget(target);
-            canSee = ai.CanSeeTarget(target);
-            if (canHear || canSee)
-            {
-                ai.m_timeSinceSensedTargetCreature = 0f;
-            }
-        }
-
-        return true;
+        return current != null && Wanted(job, ai, current)
+            && Vector3.Distance(current.transform.position, home) <= range + LeashMargin
+            ? current
+            : Nearest(job, ai, home, range);
     }
 
     /// <summary>Whether a hunter would hunt this, or a guardian fight it.</summary>

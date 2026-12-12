@@ -6,19 +6,20 @@ using HarmonyLib;
 
 namespace BondedCompanion.Patches;
 
-/// <summary>Turns a companion's orders into its follow target and patrol point.</summary>
+/// <summary>Turns a companion's orders into its follow target and patrol point, and runs its fighting brain.</summary>
 [HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.UpdateAI))]
 internal static class MonsterAI_UpdateAI_Patch
 {
-    private static bool Prefix(MonsterAI __instance, ref bool __result)
+    private static bool Prefix(MonsterAI __instance, float dt, ref bool __result)
     {
-        if (CompanionBrain.BeforeUpdate(__instance))
+        if (!CompanionBrain.BeforeUpdate(__instance))
         {
-            return true;
+            __result = false;
+            return false;
         }
 
-        __result = false;
-        return false;
+        // A companion's own fighting brain runs in place of vanilla's.
+        return !(SafePatcher.IsOn(Features.CombatModes) && CompanionCombat.Drive(__instance, dt, out __result));
     }
 }
 
@@ -42,13 +43,13 @@ internal static class BaseAI_Follow_Patch
     }
 }
 
-/// <summary>Applies the companion's combat mode to the target its AI picked.</summary>
+/// <summary>Notes wild creatures going for the local player or a companion; a ridden companion picks no target.</summary>
 [HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.UpdateTarget))]
 [Feature(Features.CombatModes)]
 internal static class MonsterAI_UpdateTarget_Patch
 {
-    private static void Postfix(MonsterAI __instance, ref bool canHearTarget, ref bool canSeeTarget)
+    private static void Postfix(MonsterAI __instance)
     {
-        CombatModes.AfterUpdateTarget(__instance, ref canHearTarget, ref canSeeTarget);
+        CombatModes.AfterUpdateTarget(__instance);
     }
 }

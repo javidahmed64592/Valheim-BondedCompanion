@@ -7,60 +7,38 @@ using UnityEngine;
 namespace BondedCompanion.Behaviour;
 
 /// <summary>
-/// Applies the companion's combat mode to the target its AI picked. Passive never fights, Defensive fights only what
-/// attacked its owner or itself, or is going for them, and Offensive keeps vanilla's choice of the nearest enemy.
+/// Remembers the creatures that threaten the local player and the companions simulated here: what hit them, and what
+/// is going for them. <see cref="CompanionCombat"/> picks its targets from these.
 /// </summary>
 internal static class CombatModes
 {
-    /// <summary>How long something that hit the owner or the companion stays a target in Defensive mode.</summary>
+    /// <summary>How long something that hit the owner or the companion stays a threat.</summary>
     private const float ThreatMemory = 20f;
-
-    /// <summary>How far from the companion a remembered attacker can be for it to go after them.</summary>
-    private const float ThreatRange = 30f;
 
     /// <summary>
     /// Creatures that hit the local player or a companion simulated here, or went for them, and when they last did.
     /// </summary>
     private static readonly Dictionary<Character, float> Threats = [];
 
+    /// <summary>What last hit each companion simulated here, and when.</summary>
+    private static readonly Dictionary<ZDOID, (Character Attacker, float Time)> Attackers = [];
+
     private static float _nextPrune;
 
-    /// <summary>After any creature's AI chose its target.</summary>
-    public static void AfterUpdateTarget(MonsterAI ai, ref bool canHearTarget, ref bool canSeeTarget)
+    /// <summary>
+    /// After a wild creature's AI chose its target: one going for the local player or a companion counts as a threat
+    /// before it lands a hit. A companion only gets here while it's ridden; the rider steers, so it fights nothing.
+    /// </summary>
+    public static void AfterUpdateTarget(MonsterAI ai)
     {
-        ZDO zdo = CompanionBrain.CompanionZdoOf(ai);
-        if (zdo == null)
+        if (CompanionBrain.CompanionZdoOf(ai) != null)
         {
-            RememberIfThreatening(ai);
+            ai.m_targetCreature = null;
+            ai.m_targetStatic = null;
             return;
         }
 
-        if (CompanionZdo.IsInjured(zdo))
-        {
-            StopFighting(ai);
-            return;
-        }
-
-        if (Roles.HomeJobs.ChooseTarget(ai, zdo, ref canHearTarget, ref canSeeTarget))
-        {
-            return;
-        }
-
-        switch (CompanionZdo.Combat(zdo))
-        {
-            case CombatMode.Passive:
-                StopFighting(ai);
-                break;
-            case CombatMode.Defensive:
-                if (ai.m_targetCreature != null && !IsThreat(ai.m_targetCreature, ai))
-                {
-                    ai.m_targetCreature = null;
-                }
-
-                ai.m_targetCreature ??= NearestThreat(ai);
-                ai.m_targetStatic = null;
-                break;
-        }
+        RememberIfThreatening(ai);
     }
 
     /// <summary>Before damage lands on a character simulated here: remembers who attacked the owner or a companion.</summary>
@@ -72,9 +50,14 @@ internal static class CombatModes
             return;
         }
 
-        bool ours = victim == Player.m_localPlayer
-            || (victim.m_nview != null && CompanionZdo.IsCompanion(victim.m_nview.GetZDO()));
-        if (ours)
+        ZDO zdo = victim.m_nview != null && victim.m_nview.IsValid() ? victim.m_nview.GetZDO() : null;
+        bool companion = CompanionZdo.IsCompanion(zdo);
+        if (companion)
+        {
+            Attackers[zdo.m_uid] = (attacker, Time.time);
+        }
+
+        if (companion || victim == Player.m_localPlayer)
         {
             Remember(attacker);
         }
@@ -105,41 +88,32 @@ internal static class CombatModes
         }
     }
 
-    private static void StopFighting(MonsterAI ai)
+    /// <summary>Whether this hit or went for the local player or a companion within the last 20 seconds.</summary>
+    public static bool IsThreat(Character character)
     {
-        ai.m_targetCreature = null;
-        ai.m_targetStatic = null;
-        if (ai.IsAlerted())
-        {
-            ai.SetAlerted(false);
-        }
+        return character != null && !character.IsDead() && Threats.TryGetValue(character, out float time)
+            && Time.time - time < ThreatMemory;
     }
 
-    private static bool IsThreat(Character target, MonsterAI ai)
+    /// <summary>The creatures that are threats now.</summary>
+    public static IEnumerable<Character> CurrentThreats()
     {
-        return target != null && !target.IsDead() && BaseAI.IsEnemy(ai.m_character, target) && Threats.TryGetValue(target, out float time) && Time.time - time < ThreatMemory;
-    }
-
-    private static Character NearestThreat(MonsterAI ai)
-    {
-        Character nearest = null;
-        float best = ThreatRange;
         foreach (Character character in Threats.Keys)
         {
-            if (character == null)
+            if (IsThreat(character))
             {
-                continue;
-            }
-
-            float distance = Vector3.Distance(character.transform.position, ai.transform.position);
-            if (distance < best && IsThreat(character, ai))
-            {
-                best = distance;
-                nearest = character;
+                yield return character;
             }
         }
+    }
 
-        return nearest;
+    /// <summary>What hit this companion within the last 20 seconds and is still alive, if anything did.</summary>
+    public static Character AttackerOf(ZDO zdo)
+    {
+        return Attackers.TryGetValue(zdo.m_uid, out (Character Attacker, float Time) hit) && hit.Attacker != null
+            && !hit.Attacker.IsDead() && Time.time - hit.Time < ThreatMemory
+            ? hit.Attacker
+            : null;
     }
 
     private static void Prune()
@@ -156,6 +130,20 @@ internal static class CombatModes
         foreach (Character character in stale)
         {
             _ = Threats.Remove(character);
+        }
+
+        List<ZDOID> forgotten = [];
+        foreach (KeyValuePair<ZDOID, (Character Attacker, float Time)> entry in Attackers)
+        {
+            if (entry.Value.Attacker == null || Time.time - entry.Value.Time > ThreatMemory)
+            {
+                forgotten.Add(entry.Key);
+            }
+        }
+
+        foreach (ZDOID id in forgotten)
+        {
+            _ = Attackers.Remove(id);
         }
     }
 }
