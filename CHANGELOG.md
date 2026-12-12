@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Staying out of water:** pets stop at the water's edge instead of swimming after you, a boat or their prey, and wade only about belly deep. When you swim or sail away, your companion waits on the shore and joins you as soon as you land with water between you (more than 10 m away), never appearing in the water. Ridden mounts still go where you steer. Turn it off with `Water` in `DisabledFeatures`.
 - **Hungry only when it's not well fed:** a well-fed companion no longer shows as Hungry when vanilla's own, shorter feeding timer runs out, or inside HomeBubble's bubbles. It looks for food on the ground once Well fed wears off (or while injured).
 - **Moving a bed:** a pet told to stay on a bed (with `/companion rest`, guard aimed at it, or left at home) or sleeping in one follows it to its new spot within a second when you move it, for example with BetterHammer's move, instead of staying where the bed used to be.
 - **Safe around your base:** tame animals, bonded or not, no longer damage anything a player built or planted (walls knocked by a lox's stomp, crops trampled in a fight), and the fire of a player's hearth, campfire or brazier no longer burns them. Turn it off with `Base safety` in `DisabledFeatures`.
