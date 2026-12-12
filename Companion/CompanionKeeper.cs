@@ -349,6 +349,11 @@ internal static class CompanionKeeper
         {
             player.Message(MessageHud.MessageType.Center,
                 Localization.instance.Localize("$bondedcompanion_level_up", name, level.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            if (level >= Bond.PerksLevel && _lastLevel < Bond.PerksLevel)
+            {
+                player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize("$bondedcompanion_perks_unlocked", name));
+            }
+
             if (slots > _lastSlots)
             {
                 player.Message(MessageHud.MessageType.TopLeft,

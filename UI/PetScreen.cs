@@ -212,8 +212,15 @@ internal static class PetScreen
         return string.Join("\n", lines);
     }
 
-    /// <summary>What the role does, with its numbers at the pet's bond level.</summary>
+    /// <summary>What the role does, with its numbers at the pet's bond level, or the level that unlocks it.</summary>
     private static string Perks(ZDO zdo, PetRole role)
+    {
+        return Bond.PerksUnlocked(zdo)
+            ? UnlockedPerks(zdo, role)
+            : Localization.instance.Localize("$bondedcompanion_perks_locked", Bond.PerksLevel.ToString(CultureInfo.InvariantCulture));
+    }
+
+    private static string UnlockedPerks(ZDO zdo, PetRole role)
     {
         CultureInfo culture = CultureInfo.InvariantCulture;
         string Whole(float value)

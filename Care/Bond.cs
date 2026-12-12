@@ -49,15 +49,37 @@ internal static class Bond
                 new AcceptableValueRange<float>(0f, 0.5f), synced));
     }
 
-    /// <summary>Experience needed to reach a level from nothing: 100, 283, 520, 800... for levels 2, 3, 4, 5...</summary>
+    /// <summary>
+    /// Experience for bond level 1. A new bond starts at level 0, where the collar's role does nothing yet; a first
+    /// adventure together (about 10-15 minutes of travelling, fighting and care) reaches level 1 and switches it on.
+    /// </summary>
+    public const float Level1Xp = 25f;
+
+    /// <summary>
+    /// The lowest level whose role perks and jobs work. Below it the pet is still getting to know you.
+    /// </summary>
+    public const int PerksLevel = 1;
+
+    /// <summary>Experience needed to reach a level from nothing: 25 for level 1, then 100, 283, 520, 800... for levels 2, 3, 4, 5...</summary>
     public static float XpForLevel(int level)
     {
-        return level <= 1 ? 0f : 100f * Mathf.Pow(level - 1, 1.5f);
+        return level switch
+        {
+            <= 0 => 0f,
+            1 => Level1Xp,
+            _ => 100f * Mathf.Pow(level - 1, 1.5f),
+        };
+    }
+
+    /// <summary>Whether the pet's collar role works yet: its perks out with you and its job at home.</summary>
+    public static bool PerksUnlocked(ZDO zdo)
+    {
+        return Level(zdo) >= PerksLevel;
     }
 
     public static int Level(float xp)
     {
-        int level = 1;
+        int level = 0;
         while (level < _maxLevel.Value && xp >= XpForLevel(level + 1))
         {
             level++;
@@ -87,18 +109,18 @@ internal static class Bond
 
     public static float HealthFactor(int level)
     {
-        return 1f + (_healthPerLevel.Value * (level - 1));
+        return 1f + (_healthPerLevel.Value * Mathf.Max(0, level - 1));
     }
 
     public static float DamageFactor(int level)
     {
-        return 1f + (_damagePerLevel.Value * (level - 1));
+        return 1f + (_damagePerLevel.Value * Mathf.Max(0, level - 1));
     }
 
-    /// <summary>How much stronger buffs are at this level, compared with level 1.</summary>
+    /// <summary>How much stronger buffs are at this level, compared with levels 0 and 1.</summary>
     public static float BuffScale(int level)
     {
-        return 1f + (_buffPerLevel.Value * (level - 1));
+        return 1f + (_buffPerLevel.Value * Mathf.Max(0, level - 1));
     }
 
     /// <summary>

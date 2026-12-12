@@ -75,7 +75,7 @@ internal static class Pouch
     /// <summary>The rows a species' pouch has at a bond level.</summary>
     public static int Rows(string species, int level)
     {
-        int extra = _levelsPerRow.Value > 0 ? (level - 1) / _levelsPerRow.Value : 0;
+        int extra = _levelsPerRow.Value > 0 ? Mathf.Max(0, level - 1) / _levelsPerRow.Value : 0;
         return Mathf.Clamp(BaseRows(species) + extra, 1, MaxRows);
     }
 

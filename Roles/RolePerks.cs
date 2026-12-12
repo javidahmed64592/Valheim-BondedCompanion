@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 using BepInEx.Configuration;
 
+using BondedCompanion.Care;
 using BondedCompanion.Companion;
 using BondedCompanion.Gear;
 
@@ -89,10 +90,13 @@ internal static class RolePerks
         return _foragerRange.At(zdo);
     }
 
-    /// <summary>The pet's role, if it's out with its owner and able to help: not at home and not injured.</summary>
+    /// <summary>
+    /// The pet's role, if it's out with its owner and able to help: not at home, not injured, and bonded to level 1.
+    /// </summary>
     public static PetRole ActiveRole(ZDO zdo)
     {
         return zdo == null || !CompanionZdo.IsCompanion(zdo) || CompanionZdo.IsHome(zdo) || CompanionZdo.IsInjured(zdo)
+            || !Bond.PerksUnlocked(zdo)
             ? PetRole.None
             : PetGear.Role(zdo);
     }

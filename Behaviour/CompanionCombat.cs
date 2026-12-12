@@ -220,7 +220,7 @@ internal static class CompanionCombat
         }
 
         Vector3 anchor = state.StandPoint ?? Anchor(ai);
-        PetRole role = CompanionZdo.IsHome(zdo) ? PetRole.None : PetGear.Role(zdo);
+        PetRole role = RolePerks.ActiveRole(zdo);
         CombatMode mode = CompanionZdo.Combat(zdo);
         float cap = state.StandPoint.HasValue ? MountedRange : float.MaxValue;
         float leash = Mathf.Min(cap, Leash(zdo, role, mode));
