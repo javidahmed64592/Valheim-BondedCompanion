@@ -317,12 +317,14 @@ internal static class MenuPreview
     /// <summary>
     /// Per species, from looking at the menu in game: how much bigger than the fitted size it's shown, and how far it's
     /// raised, in metres. The lox and asksvin have broad, low bodies that the clearing's grass and ferns hid once they
-    /// were shrunk to fit; they may go a little off screen instead.
+    /// were shrunk to fit; they may go a little off screen instead. The wolf's legs sank into the same ferns.
     /// </summary>
     private static readonly Dictionary<string, (float Size, float Lift)> Looks = new()
     {
         ["Lox"] = (1.4f, 0.4f),
         ["Asksvin"] = (1.4f, 0.4f),
+        ["Moose"] = (1.2f, 0f),
+        ["Wolf"] = (1f, 0.2f),
     };
 
     /// <summary>The character is about this tall.</summary>
