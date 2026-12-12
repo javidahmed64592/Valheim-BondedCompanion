@@ -18,7 +18,7 @@ One pet at a time is your **companion**: it follows you, and it's saved with you
 
 Tame animals the vanilla way, by feeding them. A bar above each animal being tamed nearby (up to 40 m away, so you can keep your distance) shows how far along it is and why it's slow or stopped:
 
-- **Hungry:** taming carries on at half speed instead of stopping, once it has eaten at least once (`Hungry Speed` under `[Taming]`). Put out more food to get back to full speed.
+- **Hungry:** taming carries on at half speed instead of stopping, once it has eaten at least once (`Hungry Speed` under `[Taming]`). Put out more food to get back to full speed: a hungry animal goes straight for food on the ground within 10 m, even with you watching from a distance.
 - **Frightened:** taming stops while it's scared, for example when you stand too close (a wolf hears you within 20 m). Step back.
 - **Your pet helps:** with your follower of the same kind nearby, taming goes twice as fast (`Pet Helps Speed`). Your pets leave an animal being tamed alone.
 

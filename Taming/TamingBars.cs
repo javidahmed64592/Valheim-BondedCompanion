@@ -120,6 +120,13 @@ internal static class TamingBars
             Fill = fill != null ? fill.GetComponent<GuiBar>() : null,
             Label = gui.transform.Find("Name")?.GetComponent<TextMeshProUGUI>(),
         };
+        if (bar.Label != null)
+        {
+            // One line above the bar: wrapped, the reasons would run down over it.
+            bar.Label.textWrappingMode = TextWrappingModes.NoWrap;
+            bar.Label.overflowMode = TextOverflowModes.Overflow;
+        }
+
         if (bar.Fill != null)
         {
             bar.Fill.gameObject.SetActive(true);

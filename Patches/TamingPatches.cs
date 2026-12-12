@@ -30,3 +30,21 @@ internal static class EnemyHud_LateUpdate_Patch
         TamingBars.AfterEnemyHud(__instance);
     }
 }
+
+/// <summary>A hungry wild animal goes for food near it straight away, instead of backing away from a player it can see.</summary>
+[HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.UpdateAI))]
+[Feature(Features.Taming)]
+internal static class MonsterAI_UpdateAI_GoForFood_Patch
+{
+    private static void Prefix(MonsterAI __instance, out bool __state)
+    {
+        using SlowCalls.Timer timer = SlowCalls.Time("GoForFood");
+
+        __state = GoForFood.Before(__instance);
+    }
+
+    private static void Postfix(MonsterAI __instance, bool __state)
+    {
+        GoForFood.After(__instance, __state);
+    }
+}
