@@ -55,7 +55,7 @@ The pet screen shows one of your pets: its bond and progress to the next level, 
 Make gear for your pets and use it on a pet, from your hotbar while looking at it, to put it on. Each pet wears one of each; putting on another gives you back the old one.
 
 - **Collars** (workbench): a hunter's, guardian's or forager's collar gives your pet that role (see Roles below).
-- **Barding** (workbench, forge and black forge): armour for your pet, from leather (6 armour) to gilded (132), one for each biome's metal or hide: as much armour as a full set of that tier gives you.
+- **Barding** (workbench, forge and black forge): armour for your pet, from leather (6 armour) to gilded (62), one for each biome's metal or hide.
 - **Light:** any helmet with a light, such as the dvergr circlet, makes your pet carry that light.
 
 A pet's gear and pouch stay with it at home and between worlds. Releasing a pet gives its gear and what's in its pouch back to you; a pet that dies for good drops them.
@@ -90,7 +90,7 @@ Whatever its mode, a companion picks one target and stays on it until it's dead,
 
 ## Health
 
-A companion is built to last a fight as you do in that biome's armour, with more health since it can't block or dodge. At bond level 1 a boar has 150 health, a wolf 400, a lox 1200, an asksvin 1500 and a moose 1800 (`Health By Species` under `[Health]`), and each bond level adds 10%. It heals 5% of its health a minute at bond level 1, up to 14% at level 10, before food, petting and rest speed that up. Like you, it can't be sneak attacked and doesn't take double damage while staggered.
+A companion can't block or dodge, so it lasts about twice as long as you in a fight in its biome. At bond level 1 a boar has 200 health, a wolf 400, a lox 500, an asksvin 600 and a moose 650 (`Health By Species` under `[Health]`), and each bond level adds 10%. It heals 5% of its health a minute at bond level 1, up to 14% at level 10, before food, petting and rest speed that up. Like you, it can't be sneak attacked and doesn't take double damage while staggered.
 
 ## Keeping Up
 

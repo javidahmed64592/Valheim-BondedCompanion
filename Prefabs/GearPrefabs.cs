@@ -45,13 +45,13 @@ internal static class GearPrefabs
         Collar(PetRole.Guardian, new Color(0.3f, 0.5f, 0.95f), new RequirementConfig("Flint", 4)),
         Collar(PetRole.Forager, new Color(0.45f, 0.8f, 0.3f), new RequirementConfig("Dandelion", 4)),
         Barding("leather", "ArmorLeatherChest", 6f, Workbench, 2, new("LeatherScraps", 10), new("DeerHide", 4)),
-        Barding("bronze", "ArmorBronzeChest", 24f, Forge, 1, new("Bronze", 6), new("DeerHide", 4)),
-        Barding("iron", "ArmorIronChest", 42f, Forge, 2, new("Iron", 8), new("LeatherScraps", 6)),
-        Barding("silver", "ArmorWolfChest", 60f, Forge, 2, new("Silver", 8), new("LeatherScraps", 6)),
-        Barding("padded", "ArmorPaddedCuirass", 78f, Forge, 2, new("BlackMetal", 8), new("LinenThread", 8)),
-        Barding("carapace", "ArmorCarapaceChest", 96f, BlackForge, 1, new("Carapace", 12), new("ScaleHide", 4)),
-        Barding("flametal", "ArmorFlametalChest", 114f, BlackForge, 3, new("FlametalNew", 8), new("AskHide", 4)),
-        Barding("gold", "ArmorDeepNorthHeavyChest", 132f, BlackForge, 4, new("Gold", 10), new("SealHide", 4)),
+        Barding("bronze", "ArmorBronzeChest", 14f, Forge, 1, new("Bronze", 6), new("DeerHide", 4)),
+        Barding("iron", "ArmorIronChest", 22f, Forge, 2, new("Iron", 8), new("LeatherScraps", 6)),
+        Barding("silver", "ArmorWolfChest", 30f, Forge, 2, new("Silver", 8), new("LeatherScraps", 6)),
+        Barding("padded", "ArmorPaddedCuirass", 38f, Forge, 2, new("BlackMetal", 8), new("LinenThread", 8)),
+        Barding("carapace", "ArmorCarapaceChest", 46f, BlackForge, 1, new("Carapace", 12), new("ScaleHide", 4)),
+        Barding("flametal", "ArmorFlametalChest", 54f, BlackForge, 3, new("FlametalNew", 8), new("AskHide", 4)),
+        Barding("gold", "ArmorDeepNorthHeavyChest", 62f, BlackForge, 4, new("Gold", 10), new("SealHide", 4)),
     ];
 
     private static readonly Dictionary<string, Item> ByPrefab = [];
