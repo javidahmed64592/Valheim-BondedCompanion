@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **No more stutter looking at your pet:** its hover text no longer looks through every object in the world twice a second to decide between "Release" and "Send home" (over 10 ms each time).
+- **Debug setting:** `Log Slow Updates` under `[Debug]` logs the mod's slow calls and every frame slower than 50 ms, with the mod's share of it, for tracking down frame drops.
 - **Comfort grows with the bond:** petting comforts you both for 5 minutes at bond level 1 and 2 minutes longer for each level after, up to 23 minutes at level 10 (`Petting Minutes Per Level` under `[Care]`).
 - **Staying out of water:** pets stop at the water's edge instead of swimming after you, a boat or their prey, and wade only about belly deep. When you swim or sail away, your companion waits on the shore and joins you as soon as you land with water between you (more than 10 m away), never appearing in the water. Ridden mounts still go where you steer. Turn it off with `Water` in `DisabledFeatures`.
 - **Hungry only when it's not well fed:** a well-fed companion no longer shows as Hungry when vanilla's own, shorter feeding timer runs out, or inside HomeBubble's bubbles. It looks for food on the ground once Well fed wears off (or while injured).
