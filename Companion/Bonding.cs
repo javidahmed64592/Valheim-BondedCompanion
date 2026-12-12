@@ -134,6 +134,47 @@ internal static class Bonding
             Localization.instance.Localize("$bondedcompanion_bonded", tameable.GetHoverName()));
     }
 
+    /// <summary>Whether the player can bond with another pet without going over <c>Max Pets</c>.</summary>
+    public static bool HasRoom(Player player)
+    {
+        return PetRoster.Count(player) < _maxPets.Value;
+    }
+
+    /// <summary>
+    /// Bonds a tame born to one of the player's pets, once it's grown, as a pet at home where it stands, starting with
+    /// <paramref name="bondXp"/>. Their follower stays with them. Returns false if it can't be bonded or there's no room.
+    /// </summary>
+    public static bool BondAtHome(Player player, Tameable tameable, float bondXp)
+    {
+        if (!CanBond(tameable) || !HasRoom(player))
+        {
+            return false;
+        }
+
+        ZNetView nview = tameable.m_nview;
+        nview.ClaimOwnership();
+        ZDO zdo = nview.GetZDO();
+        Vector3 position = tameable.transform.position;
+
+        CompanionRecord record = new() { Id = Guid.NewGuid().ToString("N"), Spawn = Guid.NewGuid().ToString("N") };
+        CompanionZdo.SetOwner(zdo, player, record.Id, record.Spawn);
+        CompanionZdo.SetHome(zdo, true);
+        CompanionZdo.SetOrder(zdo, CompanionOrder.Stay, position);
+        CompanionZdo.SetCombat(zdo, CombatMode.Defensive);
+        zdo.Set(ZDOVars.s_follow, "");
+        CareZdo.SetBondXp(zdo, bondXp);
+
+        CompanionSpawner.Snapshot(zdo, record);
+        record.HomeWorld = ZNet.instance.GetWorldUID();
+        record.HomeWorldName = ZNet.instance.GetWorldName();
+        record.HomePosition = position;
+        HomeKeeper.Track(player, record, zdo);
+        PetRoster.Save(player);
+
+        _ = tameable.m_petEffect.Create(position, Quaternion.identity);
+        return true;
+    }
+
     /// <summary>Takes one of the player's pets at home along: it follows them now, and their follower stays home.</summary>
     public static void TakeAlong(Player player, Tameable tameable)
     {
