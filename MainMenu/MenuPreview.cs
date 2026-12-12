@@ -250,6 +250,10 @@ internal static class MenuPreview
         {
             animator.updateMode = AnimatorUpdateMode.Normal;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+            // In the world the creature's own script takes the animation's movement; without it Unity would move the
+            // model itself, and some (lox, asksvin) sink into the ground.
+            animator.applyRootMotion = false;
         }
 
         // Bounds are only known once it's active; nothing of the creature's is left to start.
