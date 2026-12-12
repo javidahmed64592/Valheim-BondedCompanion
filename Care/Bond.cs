@@ -71,6 +71,20 @@ internal static class Bond
         };
     }
 
+    /// <summary>How far the pet is from its level to the next, 0 to 1; 1 at the highest level.</summary>
+    public static float LevelProgress(ZDO zdo)
+    {
+        int level = Level(zdo);
+        if (IsMaxLevel(level))
+        {
+            return 1f;
+        }
+
+        float from = XpForLevel(level);
+        float to = XpForLevel(level + 1);
+        return to > from ? Mathf.Clamp01((CareZdo.BondXp(zdo) - from) / (to - from)) : 1f;
+    }
+
     /// <summary>Whether the pet's collar role works yet: its perks out with you and its job at home.</summary>
     public static bool PerksUnlocked(ZDO zdo)
     {

@@ -47,6 +47,12 @@ internal static class Petting
                 new AcceptableValueRange<float>(0f, 1f), synced));
     }
 
+    /// <summary>How long petting comforts you both at a bond level, in seconds.</summary>
+    public static float ComfortSeconds(int level)
+    {
+        return (_minutes.Value + (_minutesPerLevel.Value * Mathf.Max(0, level - 1))) * 60f;
+    }
+
     /// <summary>Registers the player's status effect. Called from the plugin's Awake.</summary>
     public static void Register()
     {
@@ -79,7 +85,7 @@ internal static class Petting
         }
 
         int level = Bond.Level(zdo);
-        float seconds = (_minutes.Value + (_minutesPerLevel.Value * Mathf.Max(0, level - 1))) * 60f;
+        float seconds = ComfortSeconds(level);
         StatusEffect effect = player.GetSEMan().AddStatusEffect(EffectHash, resetTime: true);
         if (effect is SE_Stats stats)
         {

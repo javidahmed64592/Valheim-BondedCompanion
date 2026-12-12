@@ -48,3 +48,16 @@ internal static class MonsterAI_UpdateAI_GoForFood_Patch
         GoForFood.After(__instance, __state);
     }
 }
+
+/// <summary>A thin bond bar under the health bar above each of your pets.</summary>
+[HarmonyPatch(typeof(EnemyHud), nameof(EnemyHud.LateUpdate))]
+[Feature(Features.PetScreen)]
+internal static class EnemyHud_LateUpdate_BondBar_Patch
+{
+    private static void Postfix(EnemyHud __instance)
+    {
+        using SlowCalls.Timer timer = SlowCalls.Time("BondBars");
+
+        UI.BondBars.AfterEnemyHud(__instance);
+    }
+}

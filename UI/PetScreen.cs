@@ -14,25 +14,37 @@ using UnityEngine.UI;
 namespace BondedCompanion.UI;
 
 /// <summary>
-/// The pet screen, where a player looks after one of their pets: its bond, health, damage, armour, role, care and
-/// orders, the gear it wears (with a button to take each piece off) and its name. Opened with the pet screen key for
+/// The pet screen, where a player looks after one of their pets. Everything keeps its place: its bond and health
+/// bars and the numbers they make, a card per gear slot (what it wears and does, or what to do while it's empty, and
+/// everything that could go there), its care with what to do when it runs out, and the foods it eats. Opened with the pet screen key for
 /// the follower, /companion screen, or Alt+E on any of their pets. It's the place for each new feature of a pet.
 /// </summary>
 internal static class PetScreen
 {
-    private const float Width = 460f;
-    private const float Height = 600f;
-    private const int Padding = 18;
-    private const float RowHeight = 44f;
+    private const float Width = 920f;
+    private const float Height = 700f;
+    private const int Padding = 20;
+    private const float StatsHeight = 112f;
+    private const float CareHeight = 150f;
+    private const float FoodSize = 30f;
+    private const int FoodsPerTier = 8;
     private const float RefreshInterval = 0.5f;
 
-    private static readonly Dictionary<GearSlot, GearRow> Rows = [];
+    private static readonly Dictionary<GearSlot, GearCard> Cards = [];
+    private static readonly FoodGroup[] Foods = new FoodGroup[3];
 
     private static GameObject _panel;
     private static Text _title;
-    private static Text _stats;
+    private static ScreenParts.Bar _bond;
+    private static ScreenParts.Bar _health;
+    private static Text _bondHint;
+    private static Text _numbers;
+    private static ScreenParts.Bar _fed;
+    private static ScreenParts.Bar _rested;
+    private static ScreenParts.Bar _comforted;
     private static Button _rename;
     private static Button _pouch;
+    private static Text _pouchLabel;
     private static Button _release;
     private static Text _releaseLabel;
 
@@ -141,15 +153,21 @@ internal static class PetScreen
         string name = CompanionText.Name(zdo, null);
         string species = kind != null ? Localization.instance.Localize(kind.m_name) : "";
         _title.text = species.Length > 0 && species != name ? $"{name} <size=20>({species})</size>" : name;
-        _stats.text = Localization.instance.Localize(Stats(zdo, character));
 
+        ShowStats(zdo, character);
         foreach (GearSlot slot in PetGear.Slots)
         {
-            Rows[slot].Show(PetGear.Get(zdo, slot));
+            Cards[slot].Show(zdo);
         }
 
+        ShowCare(zdo);
+        ShowDiet(zdo, prefab != null ? prefab.name : "");
+
+        CultureInfo culture = CultureInfo.InvariantCulture;
         _rename.interactable = view != null;
         _pouch.interactable = view != null && Roles.Pouch.CanOpen(zdo);
+        _pouchLabel.text = Localization.instance.Localize("$bondedcompanion_pouch") + "  " + Roles.Pouch.Items(zdo).Count.ToString(culture)
+            + " / " + Roles.Pouch.Slots(zdo).ToString(culture);
         _release.interactable = view != null;
         string label = Time.time - _releaseAskedAt <= ReleaseConfirmSeconds
             ? "$bondedcompanion_screen_release_confirm"
@@ -162,89 +180,115 @@ internal static class PetScreen
         _releaseLabel.text = Localization.instance.Localize(label);
     }
 
-    /// <summary>The lines of numbers and states under the name.</summary>
-    private static string Stats(ZDO zdo, Character character)
+    /// <summary>The bond and health bars, and the numbers that come from the bond, food, rest and gear together.</summary>
+    private static void ShowStats(ZDO zdo, Character character)
     {
         CultureInfo culture = CultureInfo.InvariantCulture;
         int level = Bond.Level(zdo);
-        string bond = "$bondedcompanion_bond_level " + level.ToString(culture);
-        if (!Bond.IsMaxLevel(level))
-        {
-            bond += "  <color=#bbbbbb>" + Mathf.FloorToInt(CareZdo.BondXp(zdo)).ToString(culture) + " / "
-                + Mathf.CeilToInt(Bond.XpForLevel(level + 1)).ToString(culture) + "</color>";
-        }
+        string bond = Localization.instance.Localize("$bondedcompanion_bond_level") + " " + level.ToString(culture);
+        bond += Bond.IsMaxLevel(level)
+            ? "  ·  " + Localization.instance.Localize("$bondedcompanion_screen_max_level")
+            : "  ·  " + Mathf.FloorToInt(CareZdo.BondXp(zdo)).ToString(culture) + " / " + Mathf.CeilToInt(Bond.XpForLevel(level + 1)).ToString(culture);
+        _bond.Set(Bond.LevelProgress(zdo), bond);
 
         float health = character != null ? character.GetHealth() : zdo.GetFloat(ZDOVars.s_health, 0f);
-        float maxHealth = character != null ? character.GetMaxHealth() : health;
+        float maxHealth = character != null ? character.GetMaxHealth() : Mathf.Max(health, 1f);
+        _health.Set(maxHealth > 0f ? health / maxHealth : 0f, Localization.instance.Localize("$bondedcompanion_screen_health") + "  "
+            + Mathf.CeilToInt(health).ToString(culture) + " / " + Mathf.CeilToInt(maxHealth).ToString(culture));
+
+        _bondHint.text = Localization.instance.Localize(Bond.IsMaxLevel(level) ? "$bondedcompanion_screen_bond_max" : "$bondedcompanion_screen_bond_hint");
+
         int damage = Mathf.RoundToInt((CompanionCare.DamageFactor(zdo) - 1f) * 100f);
-        int taken = Mathf.RoundToInt((1f - CompanionCare.DamageTakenFactor(zdo)) * 100f);
-        PetRole role = PetGear.Role(zdo);
-
-        string state = CompanionZdo.IsHome(zdo) ? "$bondedcompanion_hover_home" : CompanionText.Order(CompanionZdo.Order(zdo));
-        if (CompanionZdo.IsInjured(zdo))
-        {
-            state = "<color=#ff8080>$bondedcompanion_status_injured</color>";
-        }
-
-        List<string> lines =
-        [
-            bond,
-            "$bondedcompanion_screen_health " + Mathf.CeilToInt(health).ToString(culture) + " / " + Mathf.CeilToInt(maxHealth).ToString(culture),
-            "$bondedcompanion_screen_damage " + Signed(damage) + "%   $bondedcompanion_screen_armour " + Mathf.RoundToInt(PetGear.Armour(zdo)).ToString(culture)
-                + (taken != 0 ? "   $bondedcompanion_screen_protection " + Signed(-taken) + "%" : ""),
-            "$bondedcompanion_screen_role " + (role == PetRole.None
-                ? "<color=#bbbbbb>$bondedcompanion_role_none</color>"
-                : "$bondedcompanion_role_" + role.ToString().ToLowerInvariant() + "  <color=#bbbbbb><size=14>" + Perks(zdo, role) + "</size></color>"),
-            state + " · " + CompanionText.Combat(CompanionZdo.Combat(zdo)),
-        ];
-        if (Roles.Pouch.CanOpen(zdo))
-        {
-            lines.Add("$bondedcompanion_pouch " + Roles.Pouch.Items(zdo).Count.ToString(culture) + " / "
-                + Roles.Pouch.Slots(zdo).ToString(culture));
-        }
-
-        string care = CompanionHoverText.CareStates(zdo);
-        if (care.Length > 0)
-        {
-            lines.Add(care.Substring(3));
-        }
-
-        return string.Join("\n", lines);
+        int taken = Mathf.RoundToInt((CompanionCare.DamageTakenFactor(zdo) - 1f) * 100f);
+        string state = CompanionZdo.IsInjured(zdo)
+            ? "<color=#ff8080>$bondedcompanion_status_injured</color>"
+            : (CompanionZdo.IsHome(zdo) ? "$bondedcompanion_hover_home" : CompanionText.Order(CompanionZdo.Order(zdo)))
+                + " · " + CompanionText.Combat(CompanionZdo.Combat(zdo));
+        _numbers.text = Localization.instance.Localize(
+            "$bondedcompanion_screen_damage  <b>" + ScreenParts.Signed(damage) + "%</b>\n"
+            + "$bondedcompanion_screen_protection  <b>" + ScreenParts.Signed(taken) + "%</b>\n"
+            + "$bondedcompanion_screen_armour  <b>" + ScreenParts.Whole(PetGear.Armour(zdo)) + "</b>\n"
+            + state);
     }
 
-    /// <summary>What the role does, with its numbers at the pet's bond level, or the level that unlocks it.</summary>
-    private static string Perks(ZDO zdo, PetRole role)
+    /// <summary>Its care, each a bar while it lasts, or what to do for it when it's run out.</summary>
+    private static void ShowCare(ZDO zdo)
     {
-        return Bond.PerksUnlocked(zdo)
-            ? UnlockedPerks(zdo, role)
-            : Localization.instance.Localize("$bondedcompanion_perks_locked", Bond.PerksLevel.ToString(CultureInfo.InvariantCulture));
-    }
-
-    private static string UnlockedPerks(ZDO zdo, PetRole role)
-    {
-        CultureInfo culture = CultureInfo.InvariantCulture;
-        string Whole(float value)
+        string prompt = "<color=" + ScreenParts.Hex(ScreenParts.Prompt) + ">";
+        int tier = CareZdo.WellFedTier(zdo);
+        if (tier > 0)
         {
-            return Mathf.RoundToInt(value).ToString(culture);
+            float left = CareZdo.SecondsLeft(CareZdo.WellFedUntil(zdo));
+            _fed.Set(left / Mathf.Max(1f, Feeding.WellFedSeconds(tier)), Localization.instance.Localize(
+                "$bondedcompanion_well_fed ($bondedcompanion_tier_" + tier + ")") + " · " + ScreenParts.Duration(left));
+        }
+        else
+        {
+            _fed.Set(0f, prompt + Localization.instance.Localize("$bondedcompanion_screen_fed_prompt") + "</color>");
         }
 
-        return CompanionZdo.IsHome(zdo)
-            ? Localization.instance.Localize("$bondedcompanion_job_" + role.ToString().ToLowerInvariant(), Whole(Roles.HomeJobs.Range(zdo)))
-            : role switch
+        if (CareZdo.IsRested(zdo))
+        {
+            float left = CareZdo.SecondsLeft(CareZdo.RestedUntil(zdo));
+            _rested.Set(left / Mathf.Max(left, Resting.BaseRestedSeconds), Localization.instance.Localize("$bondedcompanion_status_rested")
+                + " · " + ScreenParts.Duration(left));
+        }
+        else if (CareZdo.RestProgress(zdo) > 0f)
+        {
+            float progress = CareZdo.RestProgress(zdo) / Mathf.Max(1f, Resting.RestSeconds);
+            _rested.Set(progress, Localization.instance.Localize("$bondedcompanion_screen_resting") + " "
+                + Mathf.FloorToInt(progress * 100f).ToString(CultureInfo.InvariantCulture) + "%", ScreenParts.RestedColour * 0.7f);
+        }
+        else
+        {
+            _rested.Set(0f, prompt + Localization.instance.Localize("$bondedcompanion_screen_rested_prompt") + "</color>");
+        }
+
+        if (CareZdo.IsContent(zdo))
+        {
+            float left = CareZdo.SecondsLeft(CareZdo.ContentUntil(zdo));
+            _comforted.Set(left / Mathf.Max(1f, Petting.ComfortSeconds(Bond.Level(zdo))), Localization.instance.Localize(
+                "$bondedcompanion_status_content") + " · " + ScreenParts.Duration(left));
+        }
+        else
+        {
+            _comforted.Set(0f, prompt + Localization.instance.Localize("$bondedcompanion_screen_comfort_prompt") + "</color>");
+        }
+    }
+
+    /// <summary>The foods it eats, grouped by tier, each with what it does on hover.</summary>
+    private static void ShowDiet(ZDO zdo, string species)
+    {
+        List<(GameObject Prefab, int Tier)> menu = Diet.Menu(species);
+        int eating = CareZdo.WellFedTier(zdo);
+        for (int tier = 1; tier <= 3; tier++)
+        {
+            FoodGroup group = Foods[tier - 1];
+            int shown = 0;
+            foreach ((GameObject prefab, int foodTier) in menu)
             {
-                PetRole.Hunter => Localization.instance.Localize("$bondedcompanion_perks_hunter",
-                    Whole(Roles.RolePerks.HunterDamage(zdo))),
-                PetRole.Guardian => Localization.instance.Localize("$bondedcompanion_perks_guardian",
-                    Whole(Roles.RolePerks.GuardianShare(zdo)), Whole(Roles.RolePerks.GuardianRange(zdo))),
-                PetRole.Forager => Localization.instance.Localize("$bondedcompanion_perks_forager",
-                    Whole(Roles.RolePerks.ForagerRange(zdo)), Whole(Roles.RolePerks.ForagerChance(zdo))),
-                _ => "",
-            };
-    }
+                if (foodTier != tier || shown >= FoodsPerTier)
+                {
+                    continue;
+                }
 
-    private static string Signed(int value)
-    {
-        return (value >= 0 ? "+" : "") + value.ToString(CultureInfo.InvariantCulture);
+                ItemDrop drop = prefab.GetComponent<ItemDrop>();
+                string text = Localization.instance.Localize("$bondedcompanion_screen_food_tooltip",
+                    Localization.instance.Localize("$bondedcompanion_tier_" + tier), ScreenParts.Duration(Feeding.WellFedSeconds(tier)),
+                    ScreenParts.Whole((Feeding.HealthFactor(tier) - 1f) * 100f));
+                group.Icons[shown].GameObject.SetActive(true);
+                group.Icons[shown].Show(drop, ScreenParts.Known(drop), false, text);
+                shown++;
+            }
+
+            for (int i = shown; i < FoodsPerTier; i++)
+            {
+                group.Icons[i].GameObject.SetActive(false);
+            }
+
+            group.Root.SetActive(shown > 0);
+            group.Label.color = tier == eating ? ScreenParts.FedColour : ScreenParts.Dim;
+        }
     }
 
     private static void Rename()
@@ -333,145 +377,111 @@ internal static class PetScreen
 
         VerticalLayoutGroup layout = _panel.AddComponent<VerticalLayoutGroup>();
         layout.padding = new RectOffset(Padding, Padding, Padding, Padding);
-        layout.spacing = 8f;
-        SetControl(layout);
+        layout.spacing = 10f;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
 
-        _title = CreateText(_panel.transform, "", gui.NorseBold, 30, gui.ValheimOrange, TextAnchor.MiddleCenter);
-        AddLayout(_title.gameObject, height: 40f);
+        _title = ScreenParts.Label(_panel.transform, "", 30, gui.ValheimOrange, TextAnchor.MiddleCenter, bold: true);
+        ScreenParts.Size(_title.gameObject, height: 38f);
 
-        _stats = CreateText(_panel.transform, "", gui.AveriaSerifBold, 17, gui.ValheimBeige, TextAnchor.UpperLeft);
-        _stats.supportRichText = true;
-        AddLayout(_stats.gameObject, height: 195f);
+        CreateStats(_panel.transform);
 
-        Text gearTitle = CreateText(_panel.transform, "$bondedcompanion_screen_gear", gui.NorseBold, 22, gui.ValheimOrange, TextAnchor.MiddleLeft);
-        AddLayout(gearTitle.gameObject, height: 28f);
+        GameObject gear = ScreenParts.Group(_panel.transform, "Gear", vertical: false, spacing: 10f);
+        gear.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
+        ScreenParts.Size(gear, height: GearCard.CardHeight);
         foreach (GearSlot slot in PetGear.Slots)
         {
-            Rows[slot] = new GearRow(_panel.transform, slot);
+            Cards[slot] = new GearCard(gear.transform, slot, () => Unequip(slot));
         }
 
-        Text hint = CreateText(_panel.transform, "$bondedcompanion_screen_gear_hint", gui.AveriaSerifBold, 14, new Color(1f, 1f, 1f, 0.6f), TextAnchor.MiddleLeft);
-        hint.horizontalOverflow = HorizontalWrapMode.Wrap;
-        AddLayout(hint.gameObject, height: 36f);
+        CreateCare(_panel.transform);
 
         GameObject spacer = new("Spacer", typeof(RectTransform));
         spacer.transform.SetParent(_panel.transform, false);
-        AddLayout(spacer, flexibleHeight: 1f);
+        ScreenParts.Size(spacer, flexibleHeight: 1f);
 
-        GameObject buttons = new("Buttons", typeof(RectTransform));
-        buttons.transform.SetParent(_panel.transform, false);
-        HorizontalLayoutGroup row = buttons.AddComponent<HorizontalLayoutGroup>();
-        row.spacing = 10f;
-        SetControl(row);
-        row.childForceExpandWidth = true;
-        AddLayout(buttons, height: 40f);
-        _rename = CreateButton(buttons.transform, "$hud_rename", Rename);
-        _pouch = CreateButton(buttons.transform, "$bondedcompanion_pouch", OpenPouch);
-        _release = CreateButton(buttons.transform, "$bondedcompanion_release", Release);
+        GameObject buttons = ScreenParts.Group(_panel.transform, "Buttons", vertical: false, spacing: 12f);
+        buttons.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
+        ScreenParts.Size(buttons, height: 40f);
+        _rename = ScreenParts.Button(buttons.transform, "$hud_rename", Rename, height: 38f);
+        _pouch = ScreenParts.Button(buttons.transform, "$bondedcompanion_pouch", OpenPouch, height: 38f);
+        _pouchLabel = _pouch.GetComponentInChildren<Text>();
+        _release = ScreenParts.Button(buttons.transform, "$bondedcompanion_release", Release, height: 38f);
         _releaseLabel = _release.GetComponentInChildren<Text>();
-        _ = CreateButton(buttons.transform, "$bondedcompanion_screen_close", Close);
+        _ = ScreenParts.Button(buttons.transform, "$bondedcompanion_screen_close", Close, height: 38f);
 
         _panel.SetActive(false);
         return true;
     }
 
-    private static Button CreateButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick)
+    /// <summary>The bond and health bars on the left, the numbers they make on the right.</summary>
+    private static void CreateStats(Transform parent)
     {
-        GameObject button = GUIManager.Instance.CreateButton(Localization.instance.Localize(label), parent, Vector2.zero, Vector2.zero, Vector2.zero);
-        AddLayout(button, height: 38f, flexibleWidth: 1f);
-        Button component = button.GetComponent<Button>();
-        component.onClick.AddListener(onClick);
-        return component;
+        GameObject stats = ScreenParts.Group(parent, "Stats", vertical: false, spacing: 10f);
+        ScreenParts.Size(stats, height: StatsHeight);
+        stats.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
+
+        GameObject bars = ScreenParts.Group(stats.transform, "Bars", vertical: true, spacing: 8f, box: true, padding: 10);
+        ScreenParts.Size(bars, height: StatsHeight, flexibleWidth: 1f);
+        _bond = new ScreenParts.Bar(bars.transform, ScreenParts.BondColour, 26f, 16);
+        _health = new ScreenParts.Bar(bars.transform, ScreenParts.HealthColour, 26f, 16);
+        _bondHint = ScreenParts.Label(bars.transform, "", 14, ScreenParts.Dim, TextAnchor.MiddleLeft);
+        ScreenParts.Size(_bondHint.gameObject, height: 34f);
+
+        GameObject numbers = ScreenParts.Group(stats.transform, "Numbers", vertical: true, spacing: 0f, box: true, padding: 10);
+        ScreenParts.Size(numbers, width: 290f, height: StatsHeight);
+        _numbers = ScreenParts.Label(numbers.transform, "", 16, GUIManager.Instance.ValheimBeige, TextAnchor.UpperLeft);
+        _numbers.lineSpacing = 1.05f;
+        ScreenParts.Size(_numbers.gameObject, flexibleHeight: 1f);
     }
 
-    private static Text CreateText(Transform parent, string text, Font font, int size, Color color, TextAnchor alignment)
+    /// <summary>A bar for each kind of care, and the foods it eats.</summary>
+    private static void CreateCare(Transform parent)
     {
-        GameObject textObject = new("Text", typeof(RectTransform), typeof(Text));
-        textObject.transform.SetParent(parent, false);
-        Text component = textObject.GetComponent<Text>();
-        GUIManager.Instance.ApplyTextStyle(component, font, color, size, true);
-        component.alignment = alignment;
-        component.text = Localization.instance.Localize(text);
-        component.raycastTarget = false;
-        return component;
-    }
+        GUIManager gui = GUIManager.Instance;
+        GameObject care = ScreenParts.Group(parent, "Care", vertical: true, spacing: 6f, box: true, padding: 10);
+        ScreenParts.Size(care, height: CareHeight);
 
-    private static void SetControl(HorizontalOrVerticalLayoutGroup layout)
-    {
-        layout.childControlWidth = true;
-        layout.childControlHeight = true;
-        layout.childForceExpandWidth = layout is VerticalLayoutGroup;
-        layout.childForceExpandHeight = false;
-    }
+        Text title = ScreenParts.Label(care.transform, "$bondedcompanion_screen_care", 20, gui.ValheimOrange, TextAnchor.MiddleLeft, bold: true);
+        ScreenParts.Size(title.gameObject, height: 24f);
 
-    private static void AddLayout(GameObject target, float width = -1f, float height = -1f,
-        float flexibleWidth = -1f, float flexibleHeight = -1f)
-    {
-        if (!target.TryGetComponent(out LayoutElement element))
+        GameObject bars = ScreenParts.Group(care.transform, "CareBars", vertical: false, spacing: 10f);
+        bars.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
+        ScreenParts.Size(bars, height: 26f);
+        _fed = new ScreenParts.Bar(bars.transform, ScreenParts.FedColour, 26f, 14);
+        _rested = new ScreenParts.Bar(bars.transform, ScreenParts.RestedColour, 26f, 14);
+        _comforted = new ScreenParts.Bar(bars.transform, ScreenParts.ComfortColour, 26f, 14);
+
+        GameObject diet = ScreenParts.Group(care.transform, "Diet", vertical: false, spacing: 14f);
+        ScreenParts.Size(diet, height: FoodSize);
+        Text eats = ScreenParts.Label(diet.transform, "$bondedcompanion_screen_eats", 16, gui.ValheimBeige, TextAnchor.MiddleLeft);
+        ScreenParts.Size(eats.gameObject, width: 46f);
+        for (int tier = 1; tier <= 3; tier++)
         {
-            element = target.AddComponent<LayoutElement>();
-        }
-
-        element.minWidth = width;
-        element.preferredWidth = width;
-        element.minHeight = height;
-        element.preferredHeight = height;
-        element.flexibleWidth = flexibleWidth;
-        element.flexibleHeight = flexibleHeight;
-    }
-
-    /// <summary>One gear slot: its name, the icon and name of what's in it, and a button to take it off.</summary>
-    private sealed class GearRow
-    {
-        private readonly Image _icon;
-        private readonly Text _item;
-        private readonly GameObject _button;
-
-        public GearRow(Transform parent, GearSlot slot)
-        {
-            GUIManager gui = GUIManager.Instance;
-            GameObject row = new("Gear_" + slot, typeof(RectTransform));
-            row.transform.SetParent(parent, false);
-            HorizontalLayoutGroup layout = row.AddComponent<HorizontalLayoutGroup>();
-            layout.spacing = 10f;
-            SetControl(layout);
-            layout.childAlignment = TextAnchor.MiddleLeft;
-            AddLayout(row, height: RowHeight);
-
-            Text label = CreateText(row.transform, "$bondedcompanion_slot_" + slot.ToString().ToLowerInvariant(), gui.AveriaSerifBold, 17, gui.ValheimOrange, TextAnchor.MiddleLeft);
-            AddLayout(label.gameObject, width: 80f);
-
-            GameObject icon = new("Icon", typeof(RectTransform), typeof(Image));
-            icon.transform.SetParent(row.transform, false);
-            _icon = icon.GetComponent<Image>();
-            _icon.preserveAspect = true;
-            _icon.raycastTarget = false;
-            AddLayout(icon, width: 38f, height: 38f);
-
-            _item = CreateText(row.transform, "", gui.AveriaSerifBold, 17, gui.ValheimBeige, TextAnchor.MiddleLeft);
-            AddLayout(_item.gameObject, flexibleWidth: 1f);
-
-            _button = GUIManager.Instance.CreateButton(Localization.instance.Localize("$bondedcompanion_screen_unequip"), row.transform, Vector2.zero, Vector2.zero, Vector2.zero);
-            AddLayout(_button, width: 110f, height: 34f);
-            _button.GetComponent<Button>().onClick.AddListener(() => Unequip(slot));
-        }
-
-        public void Show(string prefab)
-        {
-            GameObject item = PetGear.ItemPrefab(prefab);
-            ItemDrop drop = item != null ? item.GetComponent<ItemDrop>() : null;
-            if (drop == null)
+            GameObject group = ScreenParts.Group(diet.transform, "Tier" + tier, vertical: false, spacing: 3f);
+            Text label = ScreenParts.Label(group.transform, new string('\u2605', tier), 15, ScreenParts.Dim, TextAnchor.MiddleLeft);
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            ScreenParts.Size(label.gameObject, width: (12f * tier) + 4f);
+            ScreenParts.ItemIcon[] icons = new ScreenParts.ItemIcon[FoodsPerTier];
+            for (int i = 0; i < FoodsPerTier; i++)
             {
-                _icon.enabled = false;
-                _item.text = Localization.instance.Localize("<color=#999999>$bondedcompanion_screen_empty</color>");
-                _button.SetActive(false);
-                return;
+                icons[i] = new ScreenParts.ItemIcon(group.transform, FoodSize);
             }
 
-            _icon.enabled = true;
-            _icon.sprite = drop.m_itemData.GetIcon();
-            _item.text = Localization.instance.Localize(drop.m_itemData.m_shared.m_name);
-            _button.SetActive(true);
+            Foods[tier - 1] = new FoodGroup(group, label, icons);
         }
+
+        Text hint = ScreenParts.Label(care.transform, "$bondedcompanion_screen_care_hint", 13, ScreenParts.Dim, TextAnchor.MiddleLeft);
+        ScreenParts.Size(hint.gameObject, height: 18f);
+    }
+
+    /// <summary>The foods of one tier: a label of stars and a fixed row of icons.</summary>
+    private sealed class FoodGroup(GameObject root, Text label, ScreenParts.ItemIcon[] icons)
+    {
+        public GameObject Root { get; } = root;
+        public Text Label { get; } = label;
+        public ScreenParts.ItemIcon[] Icons { get; } = icons;
     }
 }

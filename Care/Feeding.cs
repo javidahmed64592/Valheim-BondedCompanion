@@ -67,6 +67,12 @@ internal static class Feeding
             : tameable == _injuredLooking || CareZdo.WellFedTier(zdo) == 0;
     }
 
+    /// <summary>How long food of this tier keeps it well fed, in seconds.</summary>
+    public static float WellFedSeconds(int tier)
+    {
+        return tier * _minutesPerTier.Value * 60f;
+    }
+
     public static float HealthFactor(int tier)
     {
         return 1f + (_healthPerTier.Value * tier);

@@ -65,7 +65,15 @@ Using your companion (E) pets it, which comforts you both (see below).
 
 ## Pet Screen
 
-The pet screen shows one of your pets: its bond and progress to the next level, health, damage, armour, role, orders and care, and the gear it wears with a button to take each piece off. Rename it, open its pouch, or release it from here too. Open it with Alt + U for your companion, or Alt + E on any of your pets, including those at home. Escape or Alt + U closes it.
+The pet screen shows one of your pets, with everything in a fixed place:
+
+- **Bond and health** as bars, with the damage, damage taken and armour they add up to, and its orders.
+- **A card for each gear slot** (collar, barding, light): what it wears and what that does at its bond level, with a button to take it off. An empty slot says what to do about it. Below are all the items that could go there; hover one for what it does and its recipe. Items you haven't come across yet show as "?", as in the crafting menu.
+- **Care:** a bar for well fed, rested and comforted, each saying what to do once it runs out, and the foods it eats by tier (hover a food for what it does).
+
+Rename it, open its pouch, or release it from here too. Open it with Alt + U for your companion, or Alt + E on any of your pets, including those at home. Escape or Alt + U closes it.
+
+A thin purple bar under the health bar above your pet shows how close its bond is to the next level.
 
 ## Gear
 

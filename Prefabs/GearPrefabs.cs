@@ -74,6 +74,46 @@ internal static class GearPrefabs
         return ByPrefab.TryGetValue(prefab ?? "", out Item item) ? item.Role : PetRole.None;
     }
 
+    /// <summary>The most lights the pet screen shows; more could come from other mods.</summary>
+    private const int MaxLights = 8;
+
+    private static List<string> _lights;
+
+    /// <summary>
+    /// Everything that can go in a slot, in a fixed order for the pet screen: the collars, the barding from the first
+    /// tier to the last, or the vanilla helmets with a light (found once the game's items are loaded).
+    /// </summary>
+    public static List<string> Options(GearSlot slot)
+    {
+        if (slot != GearSlot.Trinket)
+        {
+            List<string> options = [];
+            foreach (Item item in Items)
+            {
+                if (item.Slot == slot)
+                {
+                    options.Add(item.Prefab);
+                }
+            }
+
+            return options;
+        }
+
+        if (_lights == null && ObjectDB.instance != null && ObjectDB.instance.m_items.Count > 0)
+        {
+            _lights = [];
+            foreach (GameObject item in ObjectDB.instance.m_items)
+            {
+                if (item != null && _lights.Count < MaxLights && IsTrinket(item.name))
+                {
+                    _lights.Add(item.name);
+                }
+            }
+        }
+
+        return _lights ?? [];
+    }
+
     /// <summary>Whether an item a player can wear on their head gives light, like the Dvergr circlet.</summary>
     public static bool IsTrinket(string prefab)
     {

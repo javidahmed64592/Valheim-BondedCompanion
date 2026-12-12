@@ -1,0 +1,171 @@
+using System.Collections.Generic;
+using System.Globalization;
+
+using BondedCompanion.Care;
+using BondedCompanion.Companion;
+using BondedCompanion.Gear;
+using BondedCompanion.Prefabs;
+
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BondedCompanion.UI;
+
+/// <summary>
+/// One gear slot on the pet screen, as a card that keeps its shape: what the pet wears there and a button to take it
+/// off, what it does (or, while empty, what to do about it), and everything that could go there, each with its recipe
+/// on hover. Items the player hasn't come across show as "?".
+/// </summary>
+internal sealed class GearCard
+{
+    public const float CardHeight = 262f;
+    private const float OptionSize = 30f;
+    private const int MaxOptions = 8;
+
+    private readonly GearSlot _slot;
+    private readonly ScreenParts.ItemIcon _worn;
+    private readonly Text _name;
+    private readonly Button _unequip;
+    private readonly Text _effect;
+    private readonly ScreenParts.ItemIcon[] _options = new ScreenParts.ItemIcon[MaxOptions];
+
+    public GearCard(Transform parent, GearSlot slot, UnityEngine.Events.UnityAction unequip)
+    {
+        _slot = slot;
+        GameObject card = ScreenParts.Group(parent, "Gear_" + slot, vertical: true, spacing: 6f, box: true, padding: 10);
+        ScreenParts.Size(card, height: CardHeight, flexibleWidth: 1f);
+
+        Text title = ScreenParts.Label(card.transform, "$bondedcompanion_slot_" + slot.ToString().ToLowerInvariant(), 20,
+            Jotunn.Managers.GUIManager.Instance.ValheimOrange, TextAnchor.MiddleLeft, bold: true);
+        ScreenParts.Size(title.gameObject, height: 24f);
+
+        GameObject row = ScreenParts.Group(card.transform, "Worn", vertical: false, spacing: 8f);
+        ScreenParts.Size(row, height: 44f);
+        _worn = new ScreenParts.ItemIcon(row.transform, 44f);
+        _name = ScreenParts.Label(row.transform, "", 16, Jotunn.Managers.GUIManager.Instance.ValheimBeige, TextAnchor.MiddleLeft);
+        ScreenParts.Size(_name.gameObject, flexibleWidth: 1f);
+        _unequip = ScreenParts.Button(row.transform, "$bondedcompanion_screen_unequip", unequip, width: 92f, height: 30f);
+
+        _effect = ScreenParts.Label(card.transform, "", 14, Jotunn.Managers.GUIManager.Instance.ValheimBeige, TextAnchor.UpperLeft);
+        ScreenParts.Size(_effect.gameObject, height: 92f);
+
+        Text options = ScreenParts.Label(card.transform, slot == GearSlot.Trinket ? "$bondedcompanion_screen_can_wear" : "$bondedcompanion_screen_can_make",
+            13, ScreenParts.Dim, TextAnchor.LowerLeft);
+        ScreenParts.Size(options.gameObject, height: 18f);
+
+        GameObject optionRow = ScreenParts.Group(card.transform, "Options", vertical: false, spacing: 3f);
+        ScreenParts.Size(optionRow, height: OptionSize);
+        for (int i = 0; i < MaxOptions; i++)
+        {
+            _options[i] = new ScreenParts.ItemIcon(optionRow.transform, OptionSize);
+        }
+    }
+
+    public void Show(ZDO zdo)
+    {
+        string name = CompanionText.Name(zdo, null);
+        string worn = PetGear.Get(zdo, _slot);
+        ItemDrop wornDrop = Drop(worn);
+        if (wornDrop != null)
+        {
+            _worn.Show(wornDrop, known: true, highlight: false, Tooltip(zdo, wornDrop, worn));
+            _name.text = Localization.instance.Localize(wornDrop.m_itemData.m_shared.m_name);
+            _effect.text = Effect(zdo, name);
+        }
+        else
+        {
+            _worn.ShowSprite(null);
+            _name.text = Localization.instance.Localize("<color=#999999>$bondedcompanion_screen_empty</color>");
+            _effect.text = Localization.instance.Localize("<color=" + ScreenParts.Hex(ScreenParts.Prompt) + ">$bondedcompanion_screen_prompt_"
+                + _slot.ToString().ToLowerInvariant() + "</color>", name);
+        }
+
+        _unequip.interactable = wornDrop != null;
+
+        List<string> options = GearPrefabs.Options(_slot);
+        for (int i = 0; i < MaxOptions; i++)
+        {
+            ItemDrop drop = i < options.Count ? Drop(options[i]) : null;
+            _options[i].GameObject.SetActive(drop != null);
+            if (drop != null)
+            {
+                _options[i].Show(drop, ScreenParts.Known(drop), options[i] == worn, Tooltip(zdo, drop, options[i]));
+            }
+        }
+    }
+
+    /// <summary>What the worn gear does for this pet, at its bond level.</summary>
+    private string Effect(ZDO zdo, string name)
+    {
+        switch (_slot)
+        {
+            case GearSlot.Collar:
+                PetRole role = PetGear.Role(zdo);
+                string text = "<b>$bondedcompanion_role_" + role.ToString().ToLowerInvariant() + "</b>\n" + RoleText(zdo, role);
+                if (!Bond.PerksUnlocked(zdo))
+                {
+                    text += "\n<color=" + ScreenParts.Hex(ScreenParts.Prompt) + ">"
+                        + Localization.instance.Localize("$bondedcompanion_screen_perks_locked", Bond.PerksLevel.ToString(CultureInfo.InvariantCulture))
+                        + "</color>";
+                }
+
+                return Localization.instance.Localize(text);
+            case GearSlot.Armour:
+                return Localization.instance.Localize("$bondedcompanion_screen_armour_effect", ScreenParts.Whole(PetGear.Armour(zdo)));
+            case GearSlot.Trinket:
+                return Localization.instance.Localize("$bondedcompanion_screen_light_effect", name);
+            default:
+                return "";
+        }
+    }
+
+    /// <summary>A role's perks out with you and its job at home, with the numbers at this pet's bond level.</summary>
+    public static string RoleText(ZDO zdo, PetRole role)
+    {
+        string lower = role.ToString().ToLowerInvariant();
+        string range = ScreenParts.Whole(Roles.HomeJobs.Range(zdo));
+        string withYou = role switch
+        {
+            PetRole.Hunter => Localization.instance.Localize("$bondedcompanion_perks_hunter", ScreenParts.Whole(Roles.RolePerks.HunterDamage(zdo))),
+            PetRole.Guardian => Localization.instance.Localize("$bondedcompanion_perks_guardian",
+                ScreenParts.Whole(Roles.RolePerks.GuardianShare(zdo)), ScreenParts.Whole(Roles.RolePerks.GuardianRange(zdo))),
+            PetRole.Forager => Localization.instance.Localize("$bondedcompanion_perks_forager",
+                ScreenParts.Whole(Roles.RolePerks.ForagerRange(zdo)), ScreenParts.Whole(Roles.RolePerks.ForagerChance(zdo))),
+            _ => "",
+        };
+        return withYou.Length == 0
+            ? ""
+            : Localization.instance.Localize("$bondedcompanion_screen_with_you") + ": " + withYou + "\n"
+                + Capitalise(Localization.instance.Localize("$bondedcompanion_job_" + lower, range));
+    }
+
+    /// <summary>An item's tooltip: what it does, where it's made and from what, and how to put it on.</summary>
+    private string Tooltip(ZDO zdo, ItemDrop drop, string prefab)
+    {
+        string does = _slot switch
+        {
+            GearSlot.Collar => RoleText(zdo, GearPrefabs.RoleOf(prefab)),
+            GearSlot.Armour => Localization.instance.Localize("$bondedcompanion_screen_armour_effect", ScreenParts.Whole(GearPrefabs.ArmourOf(prefab))),
+            _ => Localization.instance.Localize("$bondedcompanion_screen_light_effect", CompanionText.Name(zdo, null)),
+        };
+        string recipe = ScreenParts.Recipe(drop);
+        string text = does;
+        if (recipe.Length > 0)
+        {
+            text += "\n\n" + recipe;
+        }
+
+        return text + "\n\n<color=" + ScreenParts.Hex(ScreenParts.Dim) + ">" + Localization.instance.Localize("$bondedcompanion_screen_use_hint") + "</color>";
+    }
+
+    private static ItemDrop Drop(string prefab)
+    {
+        GameObject item = PetGear.ItemPrefab(prefab);
+        return item != null ? item.GetComponent<ItemDrop>() : null;
+    }
+
+    private static string Capitalise(string text)
+    {
+        return text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);
+    }
+}

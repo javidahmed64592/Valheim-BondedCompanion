@@ -34,6 +34,12 @@ internal static class Resting
             new ConfigDescription("Less damage taken while rested. (Synced with server)", new AcceptableValueRange<float>(0f, 0.9f), synced));
     }
 
+    /// <summary>Seconds on its bed before it's rested.</summary>
+    public static float RestSeconds => _restSeconds.Value;
+
+    /// <summary>How long being rested lasts with no comfort around the bed, in seconds.</summary>
+    public static float BaseRestedSeconds => _baseMinutes.Value * 60f;
+
     public static float DamageFactor(bool rested)
     {
         return rested ? 1f + _damageBonus.Value : 1f;
