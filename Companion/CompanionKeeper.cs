@@ -162,6 +162,14 @@ internal static class CompanionKeeper
             HomeKeeper.Update(player);
         }
 
+        if (Core.SafePatcher.IsOn(Patches.Features.Babies))
+        {
+            using (Core.SlowCalls.Time("Breeding"))
+            {
+                Taming.Breeding.Update(player);
+            }
+        }
+
         if (record == null)
         {
             return;

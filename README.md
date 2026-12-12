@@ -24,6 +24,12 @@ Tame animals the vanilla way, by feeding them. A bar above each animal being tam
 
 Turn it off with `Taming` in `DisabledFeatures`.
 
+## Babies
+
+A baby born to one of your pets bonds to you when it grows up: the adult becomes one of your pets at home, at bond level 1, if you have room for another pet. An egg laid by your asksvin counts too, if it hatches where it was laid. Babies themselves stay ordinary livestock until then, as in vanilla. Looking at a tame baby shows how far it has grown and whether it will bond to you. It bonds the next time you're near it after it grows up.
+
+Turn it off with `Babies` in `DisabledFeatures`.
+
 ## Pets at Home
 
 Your other pets stay at home. Build them beds (see Rest below) and press **E** on a free bed to claim it for your character; press E again to give it up. Anyone can see whose bed it is, and nobody else can claim it. You can claim as many beds as you like.
