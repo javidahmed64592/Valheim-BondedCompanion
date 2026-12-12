@@ -1,5 +1,6 @@
 using BepInEx.Configuration;
 
+using BondedCompanion.Behaviour;
 using BondedCompanion.Care;
 
 using UnityEngine;
@@ -28,6 +29,9 @@ internal static class CompanionKeeper
 
     /// <summary>Directions to try, in degrees from straight behind the player.</summary>
     private static readonly float[] ArrivalAngles = [0f, 35f, -35f, 70f, -70f, 110f, -110f, 145f, -145f, 180f];
+
+    /// <summary>Further than this, with deep water between, a following companion joins its owner on land at once.</summary>
+    private const float WaterCatchUpDistance = 10f;
 
     private static ConfigEntry<float> _catchUpDistance;
     private static ConfigEntry<float> _stuckDistance;
@@ -386,6 +390,14 @@ internal static class CompanionKeeper
             return;
         }
 
+        // Left on the far shore after you swam or sailed: it won't follow through the water, so it joins you on land.
+        if (instance != null && distance > WaterCatchUpDistance && Core.SafePatcher.IsOn(Patches.Features.Water)
+            && WaterAvoidance.IsWaterBetween(position, player.transform.position, instance.GetComponent<Character>()))
+        {
+            Teleport(player, zdo, instance);
+            return;
+        }
+
         bool fighting = instance != null && instance.TryGetComponent(out MonsterAI ai) && ai.GetTargetCreature() != null;
         if (instance == null || fighting || distance < _stuckDistance.Value || distance < _closestDistance - 1f)
         {
@@ -419,7 +431,7 @@ internal static class CompanionKeeper
 
     /// <summary>
     /// Whether there's somewhere beside the player for the companion to appear: not at sea, swimming, sitting or in
-    /// the air. Boats come later, with room for each companion on board.
+    /// the air. Pets don't board boats; a follower joins you when you land.
     /// </summary>
     private static bool CanArriveBeside(Player player)
     {
@@ -497,6 +509,11 @@ internal static class CompanionKeeper
         }
 
         ground = hit.point;
+        if (WaterAvoidance.IsWet(ground))
+        {
+            return false;
+        }
+
         if (Physics.Linecast(eye, ground + Vector3.up, _blockMask, QueryTriggerInteraction.Ignore))
         {
             return false;

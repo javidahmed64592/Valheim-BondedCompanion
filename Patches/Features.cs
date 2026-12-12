@@ -14,4 +14,5 @@ internal static class Features
     public const string SelectScreen = "Select screen";
     public const string Riding = "Riding";
     public const string BaseSafety = "Base safety";
+    public const string Water = "Water";
 }

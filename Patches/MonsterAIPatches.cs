@@ -53,3 +53,14 @@ internal static class MonsterAI_UpdateTarget_Patch
         CombatModes.AfterUpdateTarget(__instance);
     }
 }
+
+/// <summary>A companion stops at the water's edge instead of wading in deeper than it can stand.</summary>
+[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.MoveTowards))]
+[Feature(Features.Water)]
+internal static class BaseAI_MoveTowards_Patch
+{
+    private static void Postfix(BaseAI __instance)
+    {
+        WaterAvoidance.AfterMoveTowards(__instance);
+    }
+}

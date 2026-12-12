@@ -105,6 +105,8 @@ When you stop, your companion fights from where it stands as if you weren't on i
 
 A following companion keeps a distance that suits its size, so a lox or moose doesn't crowd you. One that falls far behind, or gets stuck while you travel, appears in a clear spot beside you, so it comes with you through portals and doesn't get lost on the way. It waits on land while you're sailing, swimming or sitting down.
 
+Pets stay out of water: they wade into the shallows but stop where they'd have to swim, whether following, fighting, working or walking to a spot. When you swim or sail away, your companion waits on the shore and joins you as soon as you're back on land with water between you, and it never appears in the water. A mount you're riding still goes where you steer it. Turn it off with `Water` in `DisabledFeatures`.
+
 ## Injuries
 
 At 0 health your companion is **injured** instead of killed. It limps after you whatever it was told to do, won't fight, and enemies ignore it. Feed it to heal it straight away: use its food from your hotbar while looking at it, or drop the food nearby and it eats it, hungry or not. Otherwise it recovers by itself after a few minutes.
