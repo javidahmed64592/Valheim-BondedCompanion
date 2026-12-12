@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BepInEx.Configuration;
 
 using BondedCompanion.Behaviour;
+using BondedCompanion.Care;
 using BondedCompanion.Companion;
 using BondedCompanion.Gear;
 
@@ -73,7 +74,9 @@ internal static class HomeJobs
     /// <summary>The pet's job: its role when it's at home and not injured, otherwise none.</summary>
     public static PetRole Job(ZDO zdo)
     {
-        return zdo != null && CompanionZdo.IsHome(zdo) && !CompanionZdo.IsInjured(zdo) ? PetGear.Role(zdo) : PetRole.None;
+        return zdo != null && CompanionZdo.IsHome(zdo) && !CompanionZdo.IsInjured(zdo) && Bond.PerksUnlocked(zdo)
+            ? PetGear.Role(zdo)
+            : PetRole.None;
     }
 
     /// <summary>Its home bed: by day, a pet at home's guard point is its bed.</summary>

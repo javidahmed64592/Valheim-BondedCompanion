@@ -63,7 +63,7 @@ A pet's gear and pouch stay with it at home and between worlds. Releasing a pet 
 
 ## Roles
 
-Combat modes decide when your companion fights; its collar's role decides how it helps while it's out with you (not at home, and not injured). Every perk grows with your bond; the numbers below go from bond level 1 to level 10:
+Combat modes decide when your companion fights; its collar's role decides how it helps while it's out with you (not at home, and not injured). Roles start working at bond level 1, and every perk grows with your bond; the numbers below go from bond level 1 to level 10:
 
 - **Hunter:** does 10% to 28% more damage to creatures, and what it kills drops at your feet if you're within 50 metres. In Offensive mode it seeks out prey and enemies up to 30 metres from you.
 - **Guardian:** takes 10% to 32% of the damage aimed at you while within 10 to 19 metres, until it's down to 30% health. It growls when something starts hunting you, and stays within that range of you, charging what's after you first.
@@ -131,7 +131,7 @@ Like you, your companion gets by without care but is much better with it. Its ca
 
 **Petting.** Pet your companion (E) to comfort you both: faster stamina regeneration for you, faster healing for it. It lasts 5 minutes at bond level 1 and 2 minutes longer for each level after (`Petting Minutes` and `Petting Minutes Per Level` under `[Care]`). You can comfort each other again once it wears off.
 
-**Bond.** Your bond grows as you spend time together away from your base, win fights together and look after it. Each level gives your companion more health and damage, makes petting's comfort stronger, strengthens its role's perks and, every few levels, grows its pouch. The bond belongs to the companion: releasing it starts over.
+**Bond.** Your bond grows as you spend time together away from your base, win fights together and look after it. A new bond starts at level 0, where the pet is still getting to know you: its collar's role does nothing yet, out with you or at home. A first adventure together (about 10-15 minutes of travelling, fighting, feeding and petting) brings it to level 1 and switches the role on. After that, each level gives your companion more health and damage, makes petting's comfort stronger, strengthens its role's perks and, every few levels, grows its pouch. The bond belongs to the companion: releasing it starts over.
 
 If [HomeBubble](https://thunderstore.io/c/valheim/p/Aestelwen/HomeBubble/) is installed, your companion's care and your comfort don't wear off inside a bubble, just like your food and Rested.
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Bond level 0:** a new bond starts at level 0. Its collar's role (perks out with you, the hunter's and guardian's way of fighting, and jobs at home) switches on at level 1, after about 10-15 minutes of adventures and care together (25 bond experience). Levels 2 and up need the same experience as before, so pets keep their levels; one bonded only just now may show level 0. The pet screen shows "unlocks at bond level 1" for a locked role.
 - **No more stutter looking at your pet:** its hover text no longer looks through every object in the world twice a second to decide between "Release" and "Send home" (over 10 ms each time).
 - **Debug setting:** `Log Slow Updates` under `[Debug]` logs the mod's slow calls and every frame slower than 50 ms, with the mod's share of it, for tracking down frame drops.
 - **Comfort grows with the bond:** petting comforts you both for 5 minutes at bond level 1 and 2 minutes longer for each level after, up to 23 minutes at level 10 (`Petting Minutes Per Level` under `[Care]`).
