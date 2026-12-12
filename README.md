@@ -22,6 +22,12 @@ Your other pets stay at home. Build them beds (see Rest below) and press **E** o
 - **Taking one along:** look at one of your pets at home and press **H**. It becomes your companion, and your current companion stays at home at your nearest bed for its kind. You need to be near one; bonding with a new tame works the same way.
 - **At home**, a pet roams around its nearest bed by day. At night it goes to sleep in a bed until morning: one of yours, or else a free one, never a bed claimed by someone else or that another pet is using. Pets at home live in the world you left them in, and are only there while you are: they're saved with your character, appear at home when you arrive and leave with you, so nothing can happen to them while you're away. `/companion status` lists them.
 
+## Main Menu
+
+On the character select screen, your companion stands beside your character, away from the fire; bigger animals stand further back. On the world select screen, a world where you have pets at home shows how many after its name, and hovering it lists them.
+
+To show your companion, the mod asks the game at startup to make its full list of assets loadable, so creature models can be loaded at the menu. If you'd rather it didn't, add `Select screen` to `DisabledFeatures` under `[Debug]`.
+
 ## Commands
 
 | Key | Chat | What it does |

@@ -65,6 +65,12 @@ internal static class PetRoster
         player.m_customData[SaveKey] = JsonConvert.SerializeObject(Pets(player));
     }
 
+    /// <summary>The pets at home saved in a character that isn't the one playing, such as the menu's preview.</summary>
+    public static List<CompanionRecord> Read(Player player)
+    {
+        return Load(player);
+    }
+
     private static List<CompanionRecord> Load(Player player)
     {
         List<CompanionRecord> pets = [];
