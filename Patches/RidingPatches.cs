@@ -18,14 +18,14 @@ internal static class Sadle_Awake_Patch
     }
 }
 
-/// <summary>Getting on, the rider is told that Space jumps and E gets them off.</summary>
+/// <summary>Getting on, the rider is told that Space jumps (or charges, on a lox) and E gets them off.</summary>
 [HarmonyPatch(typeof(Sadle), nameof(Sadle.RPC_RequestRespons))]
 [Feature(Features.Riding)]
 internal static class Sadle_RPC_RequestRespons_Patch
 {
-    private static void Postfix(bool granted)
+    private static void Postfix(Sadle __instance, bool granted)
     {
-        RideControls.AfterMounted(granted);
+        RideControls.AfterMounted(__instance, granted);
     }
 }
 

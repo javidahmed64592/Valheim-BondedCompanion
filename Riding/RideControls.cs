@@ -8,7 +8,7 @@ namespace BondedCompanion.Riding;
 /// Riding any saddled animal (lox, asksvin, moose) the way you walk. Vanilla latches its speed: W starts it walking
 /// and it keeps going, S stops it, Shift sets it running, A and D do nothing, and Space throws you off. Here the
 /// mount goes where you hold the keys, relative to the camera, turning to face that way: W, A, S and D like on foot,
-/// Shift to run while held, and nothing held stops it. Space makes it jump; E gets you off, as in vanilla. Blocking
+/// Shift to run while held, and nothing held stops it. Space makes it jump, or a lox charge; E gets you off, as in vanilla. Blocking
 /// while still turns it to face where you look, as in vanilla.
 /// <para>
 /// A pet is only ridden by its owner, and only as their follower: getting on a pet at home takes it along, as H does,
@@ -25,6 +25,9 @@ internal static class RideControls
 
     /// <summary>Mount stamina a jump costs, out of 100.</summary>
     private const float JumpStamina = 10f;
+
+    /// <summary>A moose's jump speed against vanilla's; the height grows with its square.</summary>
+    private const float MooseJumpScale = 1.4f;
 
     /// <summary>Vanilla Sadle.Speed values, which its Controls RPC takes as an int.</summary>
     private const int Stop = 0;
@@ -87,12 +90,13 @@ internal static class RideControls
     }
 
     /// <summary>When the local player gets on: tells them how jumping and getting off work now.</summary>
-    public static void AfterMounted(bool granted)
+    public static void AfterMounted(Sadle saddle, bool granted)
     {
         Player player = Player.m_localPlayer;
         if (granted && player != null)
         {
-            player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize("$bondedcompanion_ride_hint"));
+            string hint = Charge.Charges(saddle.m_character) ? "$bondedcompanion_ride_hint_charge" : "$bondedcompanion_ride_hint";
+            player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize(hint));
         }
     }
 
@@ -149,7 +153,7 @@ internal static class RideControls
         }
     }
 
-    /// <summary>On the mount's owner: it jumps, if it's on the ground and has the stamina.</summary>
+    /// <summary>On the mount's owner: it jumps (a lox charges), if it's on the ground and has the stamina.</summary>
     private static void Jump(Sadle saddle)
     {
         Character mount = saddle.m_character;
@@ -158,8 +162,31 @@ internal static class RideControls
             return;
         }
 
+        if (Charge.Charges(mount))
+        {
+            if (saddle.HaveStamina(Charge.Stamina))
+            {
+                saddle.UseStamina(Charge.Stamina);
+                Charge.Start(saddle);
+            }
+
+            return;
+        }
+
         saddle.UseStamina(JumpStamina);
+        float vanilla = mount.m_jumpForce;
+        mount.m_jumpForce *= JumpScale(mount);
         mount.Jump(force: true);
+        mount.m_jumpForce = vanilla;
+    }
+
+    /// <summary>
+    /// How much higher than vanilla a mount jumps. Every mount jumps alike in vanilla; a moose, the fastest runner, is
+    /// built to bound, so it clears about twice the height.
+    /// </summary>
+    private static float JumpScale(Character mount)
+    {
+        return Utils.GetPrefabName(mount.gameObject) == "Moose" ? MooseJumpScale : 1f;
     }
 
     /// <summary>Whether a rider is steering the mount: telling it to move or turn, not just sitting on it.</summary>

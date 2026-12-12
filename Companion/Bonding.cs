@@ -164,18 +164,35 @@ internal static class Bonding
             Localization.instance.Localize("$bondedcompanion_took_along", tameable.GetHoverName()));
     }
 
-    /// <summary>The player's nearest bed for their follower's kind, close enough to leave it there; null if none.</summary>
-    public static CompanionBed HomeBedNearby(Player player)
+    /// <summary>
+    /// Whether the player's follower can be left at home now: there's one of their beds for its kind within reach of the
+    /// follower itself (it's already there, however far away the player is), or of the player while it's with them.
+    /// </summary>
+    public static bool HasHomeBed(Player player)
     {
+        return HomeBed(player, out _);
+    }
+
+    /// <summary>The bed <see cref="HasHomeBed"/> found: the follower's nearest, else the player's nearest.</summary>
+    private static bool HomeBed(Player player, out Vector3 bed)
+    {
+        bed = Vector3.zero;
         CompanionRecord record = CompanionKeeper.Record(player);
-        return record == null
-            ? null
-            : CompanionBed.NearestClaimed(player.transform.position, record.Prefab, player.GetPlayerID(), LeaveRange);
+        ZDO zdo = CompanionKeeper.Current();
+        if (record == null || zdo == null)
+        {
+            return false;
+        }
+
+        long owner = player.GetPlayerID();
+        return CompanionBed.NearestClaimedAnywhere(zdo.GetPosition(), record.Prefab, owner, LeaveRange, out bed)
+            || (CompanionKeeper.CurrentInstance() != null
+                && CompanionBed.NearestClaimedAnywhere(player.transform.position, record.Prefab, owner, LeaveRange, out bed));
     }
 
     /// <summary>
-    /// Leaves the player's follower at home, around their nearest bed for its kind. Returns true when it was left, or
-    /// there's no follower; false, with a message saying why, when it can't be left here.
+    /// Leaves the player's follower at home, around the bed <see cref="HasHomeBed"/> finds. Returns true when it was
+    /// left, or there's no follower; false, with a message saying why, when it can't be left now.
     /// </summary>
     public static bool SendFollowerHome(Player player)
     {
@@ -187,26 +204,22 @@ internal static class Bonding
 
         ZDO zdo = CompanionKeeper.Current();
         string name = CompanionText.Name(zdo, record);
-        if (zdo == null || CompanionKeeper.CurrentInstance() == null)
+        if (!HomeBed(player, out Vector3 bed))
         {
-            player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$bondedcompanion_home_far", name));
-            return false;
-        }
-
-        CompanionBed bed = HomeBedNearby(player);
-        if (bed == null)
-        {
-            player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$bondedcompanion_home_no_bed", name));
+            string reason = zdo == null || CompanionKeeper.CurrentInstance() == null
+                ? "$bondedcompanion_home_far"
+                : "$bondedcompanion_home_no_bed";
+            player.Message(MessageHud.MessageType.Center, Localization.instance.Localize(reason, name));
             return false;
         }
 
         CompanionKeeper.TakeOwnership(zdo);
         CompanionZdo.SetHome(zdo, true);
-        CompanionZdo.SetOrder(zdo, CompanionOrder.Stay, bed.transform.position);
+        CompanionZdo.SetOrder(zdo, CompanionOrder.Stay, bed);
         CompanionSpawner.Snapshot(zdo, record);
         record.HomeWorld = ZNet.instance.GetWorldUID();
         record.HomeWorldName = ZNet.instance.GetWorldName();
-        record.HomePosition = bed.transform.position;
+        record.HomePosition = bed;
         CompanionKeeper.Forget(player);
         HomeKeeper.Track(player, record, zdo);
         player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$bondedcompanion_home_stays", name));
@@ -252,7 +265,7 @@ internal static class Bonding
         {
             ReleaseHomePet(player, nview);
         }
-        else if (HomeBedNearby(player) != null)
+        else if (HasHomeBed(player))
         {
             _ = SendFollowerHome(player);
         }
@@ -265,7 +278,7 @@ internal static class Bonding
     /// <summary>Whether releasing this pet now would only leave it at home, rather than let it go for good.</summary>
     public static bool WouldSendHome(Player player, ZDO zdo)
     {
-        return IsOwnPet(player, zdo) && !CompanionZdo.IsHome(zdo) && HomeBedNearby(player) != null;
+        return IsOwnPet(player, zdo) && !CompanionZdo.IsHome(zdo) && HasHomeBed(player);
     }
 
     /// <summary>Takes the bond off a pet: its gear and pouch go to the player, and it's an ordinary tame again.</summary>

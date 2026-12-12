@@ -143,6 +143,33 @@ internal sealed class CompanionBed : MonoBehaviour, Hoverable, Interactable
     }
 
     /// <summary>
+    /// Like <see cref="NearestClaimed"/>, but from the network data this client knows, so it also finds beds that
+    /// aren't loaded here, e.g. the one a follower left far away stands at. Returns false when there's none.
+    /// </summary>
+    public static bool NearestClaimedAnywhere(Vector3 near, string species, long owner, float range, out Vector3 position)
+    {
+        int prefab = BondedCompanion.Prefabs.BedPrefabs.PrefabName(species).GetStableHashCode();
+        position = Vector3.zero;
+        float best = range;
+        foreach (ZDO zdo in ZDOMan.instance.m_objectsByID.Values)
+        {
+            if (zdo.GetPrefab() != prefab || zdo.GetLong(ClaimedByKey) != owner)
+            {
+                continue;
+            }
+
+            float distance = Vector3.Distance(zdo.GetPosition(), near);
+            if (distance < best)
+            {
+                best = distance;
+                position = zdo.GetPosition();
+            }
+        }
+
+        return best < range;
+    }
+
+    /// <summary>
     /// A bed for <paramref name="pet"/> to sleep in: the nearest one within <paramref name="range"/> that isn't claimed
     /// by another character and that no other pet is using. Beds its owner claimed come first, then free ones. With
     /// <paramref name="sheltered"/>, only beds under a roof.

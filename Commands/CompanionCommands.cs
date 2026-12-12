@@ -438,7 +438,7 @@ internal static class CompanionCommands
             return;
         }
 
-        if (Bonding.HomeBedNearby(player) != null)
+        if (Bonding.HasHomeBed(player))
         {
             _releaseAskedAt = float.MinValue;
             _ = Bonding.SendFollowerHome(player);
