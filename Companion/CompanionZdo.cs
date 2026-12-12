@@ -13,13 +13,13 @@ internal enum CompanionOrder
 /// <summary>When a companion fights.</summary>
 internal enum CombatMode
 {
-    /// <summary>Never starts a fight.</summary>
+    /// <summary>Never starts a fight, but fights back when attacked.</summary>
     Passive = 0,
 
     /// <summary>Only fights what is attacking its owner or itself.</summary>
     Defensive = 1,
 
-    /// <summary>Seeks out enemies, as vanilla tames do.</summary>
+    /// <summary>Also seeks out enemies near its owner or post.</summary>
     Offensive = 2,
 }
 
