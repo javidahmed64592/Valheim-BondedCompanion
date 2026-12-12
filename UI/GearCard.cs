@@ -101,15 +101,8 @@ internal sealed class GearCard
         {
             case GearSlot.Collar:
                 PetRole role = PetGear.Role(zdo);
-                string text = "<b>$bondedcompanion_role_" + role.ToString().ToLowerInvariant() + "</b>\n" + RoleText(zdo, role);
-                if (!Bond.PerksUnlocked(zdo))
-                {
-                    text += "\n<color=" + ScreenParts.Hex(ScreenParts.Prompt) + ">"
-                        + Localization.instance.Localize("$bondedcompanion_screen_perks_locked", Bond.PerksLevel.ToString(CultureInfo.InvariantCulture))
-                        + "</color>";
-                }
-
-                return Localization.instance.Localize(text);
+                return Localization.instance.Localize("<b>$bondedcompanion_role_" + role.ToString().ToLowerInvariant() + "</b>\n")
+                    + Locked(zdo) + RoleText(zdo, role);
             case GearSlot.Armour:
                 return Localization.instance.Localize("$bondedcompanion_screen_armour_effect", ScreenParts.Whole(PetGear.Armour(zdo)));
             case GearSlot.Trinket:
@@ -117,6 +110,16 @@ internal sealed class GearCard
             default:
                 return "";
         }
+    }
+
+    /// <summary>Before the bond level that turns roles on, a line saying when the role starts working; otherwise nothing.</summary>
+    private static string Locked(ZDO zdo)
+    {
+        return Bond.PerksUnlocked(zdo)
+            ? ""
+            : "<color=" + ScreenParts.Hex(ScreenParts.Prompt) + ">"
+                + Localization.instance.Localize("$bondedcompanion_screen_perks_locked", Bond.PerksLevel.ToString(CultureInfo.InvariantCulture))
+                + "</color>\n";
     }
 
     /// <summary>A role's perks out with you and its job at home, with the numbers at this pet's bond level.</summary>
@@ -144,7 +147,7 @@ internal sealed class GearCard
     {
         string does = _slot switch
         {
-            GearSlot.Collar => RoleText(zdo, GearPrefabs.RoleOf(prefab)),
+            GearSlot.Collar => Locked(zdo) + RoleText(zdo, GearPrefabs.RoleOf(prefab)),
             GearSlot.Armour => Localization.instance.Localize("$bondedcompanion_screen_armour_effect", ScreenParts.Whole(GearPrefabs.ArmourOf(prefab))),
             _ => Localization.instance.Localize("$bondedcompanion_screen_light_effect", CompanionText.Name(zdo, null)),
         };
