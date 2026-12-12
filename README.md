@@ -94,7 +94,9 @@ A companion can't block or dodge, so it lasts longer than you in a fight in its 
 
 ## Riding
 
-Saddled lox, asksvin and moose, bonded or not, ride the way you walk. Hold W, A, S or D and your mount goes that way from the camera, turning to face it; let go and it stops. Hold Shift to run, using the mount's stamina. Space makes it jump (it costs a little stamina), and crouch gets you off. Block while standing still to turn it on the spot. When you get on, the keys show at the top left.
+Saddled lox, asksvin and moose, bonded or not, ride the way you walk. Hold W, A, S or D and your mount goes that way from the camera, turning to face it; let go and it stops. Hold Shift to run, using the mount's stamina. Space makes it jump (it costs a little stamina) instead of throwing you off; E gets you off. Block while standing still to turn it on the spot. When you get on, the keys show at the top left.
+
+Only you can ride your pets, and only as your follower: getting on one of your pets at home takes it along, as H does, and keeps your current follower at home, so you can't get on when there's no bed nearby to leave the follower at. When you get off, a follower told to follow carries on following, and one told to stay or guard does so where you left it.
 
 When you stop, your companion fights from where it stands as if you weren't on it, but never further than 12 metres from that spot. Start steering again and it goes where you say, so you can always ride away.
 

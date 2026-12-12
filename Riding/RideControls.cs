@@ -1,3 +1,5 @@
+using BondedCompanion.Companion;
+
 using UnityEngine;
 
 namespace BondedCompanion.Riding;
@@ -6,8 +8,13 @@ namespace BondedCompanion.Riding;
 /// Riding any saddled animal (lox, asksvin, moose) the way you walk. Vanilla latches its speed: W starts it walking
 /// and it keeps going, S stops it, Shift sets it running, A and D do nothing, and Space throws you off. Here the
 /// mount goes where you hold the keys, relative to the camera, turning to face that way: W, A, S and D like on foot,
-/// Shift to run while held, and nothing held stops it. Space makes it jump, and crouch gets you off. Blocking while
-/// still turns it to face where you look, as in vanilla.
+/// Shift to run while held, and nothing held stops it. Space makes it jump; E gets you off, as in vanilla. Blocking
+/// while still turns it to face where you look, as in vanilla.
+/// <para>
+/// A pet is only ridden by its owner, and only as their follower: getting on a pet at home takes it along, as H does,
+/// and you can't get on when it can't be taken along. Getting off, a follower told to stay or guard does so where you
+/// got off; one told to follow carries on following.
+/// </para>
 /// </summary>
 internal static class RideControls
 {
@@ -89,27 +96,56 @@ internal static class RideControls
         }
     }
 
-    /// <summary>
-    /// Before the local player's controls apply: riding, Space makes the mount jump instead of throwing you off, and
-    /// crouch gets you off instead.
-    /// </summary>
-    public static void BeforeSetControls(Player player, ref bool jump, ref bool crouch)
+    /// <summary>Before the local player's controls apply: riding, Space makes the mount jump instead of throwing you off.</summary>
+    public static void BeforeSetControls(Player player, ref bool jump)
     {
-        if (player.GetDoodadController() is not Sadle saddle || !saddle.IsValid())
-        {
-            return;
-        }
-
-        if (jump)
+        if (jump && player.GetDoodadController() is Sadle saddle && saddle.IsValid())
         {
             jump = false;
             saddle.m_nview.InvokeRPC(JumpRpc);
         }
+    }
 
-        if (crouch)
+    /// <summary>
+    /// Before someone gets on: nobody rides another player's pet, and getting on your own pet at home takes it along,
+    /// sending your follower home. Returns false to keep them off, when it can't be taken along.
+    /// </summary>
+    public static bool BeforeMount(Sadle saddle, Humanoid user, bool repeat, bool alt)
+    {
+        ZDO zdo = saddle.m_nview != null && saddle.m_nview.IsValid() ? saddle.m_nview.GetZDO() : null;
+        if (repeat || alt || user is not Player player || !CompanionZdo.IsCompanion(zdo))
         {
-            crouch = false;
-            player.StopDoodadControl();
+            return true;
+        }
+
+        if (CompanionZdo.Owner(zdo) != player.GetPlayerID())
+        {
+            player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$bondedcompanion_ride_not_yours"));
+            return false;
+        }
+
+        if (CompanionZdo.IsHome(zdo))
+        {
+            Bonding.TakeAlong(player, saddle.m_tambable);
+        }
+
+        return !CompanionZdo.IsHome(zdo);
+    }
+
+    /// <summary>Getting off your follower: one told to stay or guard does so where you left it.</summary>
+    public static void AfterDismount(Sadle saddle, Player player)
+    {
+        ZDO zdo = saddle.m_nview != null && saddle.m_nview.IsValid() ? saddle.m_nview.GetZDO() : null;
+        if (!Bonding.IsOwnPet(player, zdo) || CompanionZdo.IsHome(zdo))
+        {
+            return;
+        }
+
+        CompanionOrder order = CompanionZdo.Order(zdo);
+        if (order != CompanionOrder.Follow)
+        {
+            CompanionKeeper.TakeOwnership(zdo);
+            CompanionZdo.SetOrder(zdo, order, saddle.m_character.transform.position);
         }
     }
 

@@ -127,5 +127,6 @@
   "bondedcompanion_menu_home_topic": "Pets at home",
   "bondedcompanion_menu_pet": "$1 pet",
   "bondedcompanion_menu_pets": "$1 pets",
-  "bondedcompanion_ride_hint": "[<color=yellow><b>$KEY_Jump</b></color>] Jump   [<color=yellow><b>$KEY_Crouch</b></color>] Get off"
+  "bondedcompanion_ride_hint": "[<color=yellow><b>$KEY_Jump</b></color>] Jump   [<color=yellow><b>$KEY_Use</b></color>] Get off",
+  "bondedcompanion_ride_not_yours": "That's someone else's pet."
 }

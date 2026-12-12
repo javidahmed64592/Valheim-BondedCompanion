@@ -18,7 +18,7 @@ internal static class Sadle_Awake_Patch
     }
 }
 
-/// <summary>Getting on, the rider is told that Space jumps and crouch gets them off.</summary>
+/// <summary>Getting on, the rider is told that Space jumps and E gets them off.</summary>
 [HarmonyPatch(typeof(Sadle), nameof(Sadle.RPC_RequestRespons))]
 [Feature(Features.Riding)]
 internal static class Sadle_RPC_RequestRespons_Patch
@@ -40,14 +40,37 @@ internal static class Sadle_ApplyControlls_Patch
     }
 }
 
-/// <summary>Riding, Space makes the mount jump and crouch gets you off.</summary>
+/// <summary>Riding, Space makes the mount jump instead of throwing you off.</summary>
 [HarmonyPatch(typeof(Player), nameof(Player.SetControls))]
 [Feature(Features.Riding)]
 internal static class Player_SetControls_RidingPatch
 {
-    private static void Prefix(Player __instance, ref bool jump, ref bool crouch)
+    private static void Prefix(Player __instance, ref bool jump)
     {
-        RideControls.BeforeSetControls(__instance, ref jump, ref crouch);
+        RideControls.BeforeSetControls(__instance, ref jump);
+    }
+}
+
+/// <summary>Only a pet's owner rides it, and getting on a pet at home takes it along.</summary>
+[HarmonyPatch(typeof(Sadle), nameof(Sadle.Interact))]
+[Feature(Features.Riding)]
+internal static class Sadle_Interact_Patch
+{
+    private static bool Prefix(Sadle __instance, Humanoid character, bool repeat, bool alt, ref bool __result)
+    {
+        __result = false;
+        return RideControls.BeforeMount(__instance, character, repeat, alt);
+    }
+}
+
+/// <summary>Getting off a follower told to stay or guard leaves it doing so there.</summary>
+[HarmonyPatch(typeof(Sadle), nameof(Sadle.OnUseStop))]
+[Feature(Features.Riding)]
+internal static class Sadle_OnUseStop_Patch
+{
+    private static void Postfix(Sadle __instance, Player player)
+    {
+        RideControls.AfterDismount(__instance, player);
     }
 }
 
