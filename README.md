@@ -55,7 +55,7 @@ The pet screen shows one of your pets: its bond and progress to the next level, 
 Make gear for your pets and use it on a pet, from your hotbar while looking at it, to put it on. Each pet wears one of each; putting on another gives you back the old one.
 
 - **Collars** (workbench): a hunter's, guardian's or forager's collar gives your pet that role (see Roles below).
-- **Barding** (workbench, forge and black forge): armour for your pet, from leather (6 armour) to gilded (62), one for each biome's metal or hide.
+- **Barding** (workbench, forge and black forge): armour for your pet, from leather (6 armour) to gilded (132), one for each biome's metal or hide: as much armour as a full set of that tier gives you.
 - **Light:** any helmet with a light, such as the dvergr circlet, makes your pet carry that light.
 
 A pet's gear and pouch stay with it at home and between worlds. Releasing a pet gives its gear and what's in its pouch back to you; a pet that dies for good drops them.
@@ -87,6 +87,10 @@ Empty the pouch from the pet screen (Alt + E on the pet). When it's full, a hunt
 - **Offensive:** also goes after any enemy it notices within 20 metres of you, leaving harmless animals like deer and hares alone.
 
 Whatever its mode, a companion picks one target and stays on it until it's dead, it loses it for a few seconds, or it would have to go too far from you (or the spot it's guarding). A hunter looks up to 30 metres out, prey included, and chases further; a guardian stays within its guarding range of you and drops anything else for what's coming for you.
+
+## Health
+
+A companion is built to last a fight as you do in that biome's armour, with more health since it can't block or dodge. At bond level 1 a boar has 150 health, a wolf 400, a lox 1200, an asksvin 1500 and a moose 1800 (`Health By Species` under `[Health]`), and each bond level adds 10%. It heals 5% of its health a minute at bond level 1, up to 14% at level 10, before food, petting and rest speed that up. Like you, it can't be sneak attacked and doesn't take double damage while staggered.
 
 ## Keeping Up
 
@@ -122,7 +126,7 @@ If [HomeBubble](https://thunderstore.io/c/valheim/p/Aestelwen/HomeBubble/) is in
 
 ## Configuration
 
-Settings are in `BepInEx/config/javidahmed64592.bondedcompanion.cfg`: the keys, which creatures you can bond with and what they eat, how far behind a companion can fall, injuries, care and the bond. Settings marked "(Synced with server)" use the server's values.
+Settings are in `BepInEx/config/javidahmed64592.bondedcompanion.cfg`: the keys, which creatures you can bond with and what they eat, how far behind a companion can fall, health and healing, injuries, care and the bond. Settings marked "(Synced with server)" use the server's values.
 
 ## Compatibility
 

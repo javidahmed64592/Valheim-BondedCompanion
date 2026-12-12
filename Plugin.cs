@@ -46,6 +46,7 @@ public class BondedCompanionPlugin : BaseUnityPlugin
         Resting.BindConfig(Config);
         Petting.BindConfig(Config);
         Bond.BindConfig(Config);
+        Toughness.BindConfig(Config);
         Roles.RolePerks.BindConfig(Config);
         Roles.Pouch.BindConfig(Config);
         Roles.HomeJobs.BindConfig(Config);

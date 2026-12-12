@@ -44,16 +44,19 @@ internal static class CompanionCare
             HoldTimers(zdo, seconds);
         }
 
+        // Vanilla heals every tame fully in an hour; a companion's healing grows with the bond.
+        ai.m_character.m_regenAllHPTime = Toughness.FullHealSeconds(zdo);
         bool resting = Resting.Update(ai, zdo, seconds);
         Regenerate(ai.m_character, zdo, seconds, resting);
         RefreshMaxHealth(ai.m_character, zdo);
         Bond.AddTimeTogether(ai, zdo, seconds);
     }
 
-    /// <summary>The companion's maximum health compared with an ordinary tame of its level.</summary>
-    public static float MaxHealthFactor(ZDO zdo)
+    /// <summary>The companion's maximum health compared with an ordinary tame of its kind and level.</summary>
+    public static float MaxHealthFactor(Character character, ZDO zdo)
     {
-        return Bond.HealthFactor(Bond.Level(zdo)) * Feeding.HealthFactor(CareZdo.WellFedTier(zdo));
+        return Toughness.HealthFactor(character) * Bond.HealthFactor(Bond.Level(zdo))
+            * Feeding.HealthFactor(CareZdo.WellFedTier(zdo));
     }
 
     public static float DamageFactor(ZDO zdo)
@@ -75,7 +78,7 @@ internal static class CompanionCare
             return;
         }
 
-        float factor = MaxHealthFactor(nview.GetZDO());
+        float factor = MaxHealthFactor(character, nview.GetZDO());
         CareZdo.SetHealthFactor(nview.GetZDO(), factor);
         if (!Mathf.Approximately(factor, 1f))
         {
@@ -86,14 +89,14 @@ internal static class CompanionCare
     /// <summary>Re-applies maximum health when food or the bond changed it.</summary>
     private static void RefreshMaxHealth(Character character, ZDO zdo)
     {
-        if (Mathf.Abs(MaxHealthFactor(zdo) - CareZdo.HealthFactor(zdo)) > 0.001f)
+        if (Mathf.Abs(MaxHealthFactor(character, zdo) - CareZdo.HealthFactor(zdo)) > 0.001f)
         {
             character.SetupMaxHealth();
         }
     }
 
     /// <summary>
-    /// Healing on top of vanilla's (all health in an hour while not hungry): food heals 1 + tier times as fast,
+    /// Healing on top of vanilla's (at the bond's rate, see <see cref="Toughness"/>): food heals 1 + tier times as fast,
     /// petting doubles it and lying on its bed multiplies it again.
     /// </summary>
     private static void Regenerate(Character character, ZDO zdo, float seconds, bool resting)
