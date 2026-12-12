@@ -21,6 +21,13 @@ internal sealed class CompanionBed : MonoBehaviour, Hoverable, Interactable
     private static readonly int ClaimedByKey = "bondedcompanion_bed_owner".GetStableHashCode();
     private static readonly int ClaimedNameKey = "bondedcompanion_bed_owner_name".GetStableHashCode();
 
+    /// <summary>
+    /// A lasting id for the bed. Moving a bed (BetterHammer's move makes a new bed with the old one's data) changes its
+    /// network id and position but keeps this, so a pet that was told to stay on it, or picked it to sleep in, finds it
+    /// again where it went.
+    /// </summary>
+    private static readonly int IdKey = "bondedcompanion_bed_id".GetStableHashCode();
+
     private static readonly List<CompanionBed> Loaded = [];
 
     /// <summary>The prefab name of the creature this bed is for, e.g. "Wolf".</summary>
@@ -42,6 +49,28 @@ internal sealed class CompanionBed : MonoBehaviour, Hoverable, Interactable
     public long ClaimedBy => IsValid ? _nview.GetZDO().GetLong(ClaimedByKey) : 0L;
 
     public string ClaimedName => IsValid ? _nview.GetZDO().GetString(ClaimedNameKey) : "";
+
+    /// <summary>The bed's lasting id; "" until the bed's owner has given it one.</summary>
+    public string Id
+    {
+        get
+        {
+            if (!IsValid)
+            {
+                return "";
+            }
+
+            ZDO zdo = _nview.GetZDO();
+            string id = zdo.GetString(IdKey);
+            if (id.Length == 0 && _nview.IsOwner())
+            {
+                id = System.Guid.NewGuid().ToString("N");
+                zdo.Set(IdKey, id);
+            }
+
+            return id;
+        }
+    }
 
     /// <summary>A placed bed (not the building ghost, which has no network object).</summary>
     private bool IsValid => _nview != null && _nview.IsValid();
@@ -114,6 +143,32 @@ internal sealed class CompanionBed : MonoBehaviour, Hoverable, Interactable
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// The loaded bed with this lasting id, wherever it is now; null if none. Of copies with the same id, the one
+    /// nearest <paramref name="near"/>.
+    /// </summary>
+    public static CompanionBed WithId(string id, Vector3 near)
+    {
+        CompanionBed nearest = null;
+        float best = float.MaxValue;
+        foreach (CompanionBed bed in Loaded)
+        {
+            if (bed == null || bed.Id != id)
+            {
+                continue;
+            }
+
+            float distance = Vector3.Distance(bed.transform.position, near);
+            if (distance < best)
+            {
+                best = distance;
+                nearest = bed;
+            }
+        }
+
+        return nearest;
     }
 
     /// <summary>
@@ -305,6 +360,7 @@ internal sealed class CompanionBed : MonoBehaviour, Hoverable, Interactable
         if (_nview != null && _nview.GetZDO() != null)
         {
             _nview.Register<long, string>(ClaimRpc, RPC_Claim);
+            _ = Id;
         }
     }
 

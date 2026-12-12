@@ -1,3 +1,5 @@
+using BondedCompanion.Care;
+
 using UnityEngine;
 
 namespace BondedCompanion.Companion;
@@ -60,6 +62,10 @@ internal static class CompanionZdo
 
     /// <summary>Where the bed it's using or heading for is (beds don't move); zero when none.</summary>
     private static readonly int BedKey = "bondedcompanion_bed".GetStableHashCode();
+
+    /// <summary>The lasting ids (see CompanionBed.Id) of the beds under the guard point and at the bed, or "".</summary>
+    private static readonly int GuardBedKey = "bondedcompanion_guard_bed".GetStableHashCode();
+    private static readonly int BedIdKey = "bondedcompanion_bed_id".GetStableHashCode();
 
     /// <summary>On the owner's player: the spawn of their companion, so others can spot a leftover copy.</summary>
     public static readonly int PlayerSpawnKey = "bondedcompanion_player_spawn".GetStableHashCode();
@@ -141,7 +147,56 @@ internal static class CompanionZdo
         if (Bed(zdo) != bed)
         {
             zdo.Set(BedKey, bed);
+            zdo.Set(BedIdKey, BedIdAt(bed));
         }
+    }
+
+    /// <summary>
+    /// After its beds moved: the guard point and the bed it's using follow them to where they are now, so it doesn't
+    /// stay, sleep or roam around where a bed used to be. The caller owns the ZDO.
+    /// </summary>
+    public static void FollowMovedBeds(ZDO zdo)
+    {
+        if (FollowBed(zdo, GuardBedKey, GuardPoint(zdo), out Vector3 guardPoint))
+        {
+            zdo.Set(GuardPointKey, guardPoint);
+        }
+
+        Vector3 bed = Bed(zdo);
+        if (bed != Vector3.zero && FollowBed(zdo, BedIdKey, bed, out Vector3 newBed))
+        {
+            zdo.Set(BedKey, newBed);
+        }
+    }
+
+    /// <summary>
+    /// Whether the bed whose id is under <paramref name="idKey"/> is no longer at <paramref name="was"/>, and where it
+    /// is now. A pet given its spot before beds had ids learns the id of the bed there, if there is one.
+    /// </summary>
+    private static bool FollowBed(ZDO zdo, int idKey, Vector3 was, out Vector3 now)
+    {
+        now = was;
+        string id = zdo.GetString(idKey);
+        if (id.Length == 0)
+        {
+            id = BedIdAt(was);
+            if (id.Length > 0)
+            {
+                zdo.Set(idKey, id);
+            }
+
+            return false;
+        }
+
+        CompanionBed bed = CompanionBed.WithId(id, was);
+        now = bed != null ? bed.transform.position : was;
+        return (now - was).sqrMagnitude > 0.01f;
+    }
+
+    private static string BedIdAt(Vector3 position)
+    {
+        CompanionBed bed = position == Vector3.zero ? null : CompanionBed.At(position);
+        return bed != null ? bed.Id : "";
     }
 
     /// <summary>Marks the animal as the companion of <paramref name="player"/>. The caller owns the ZDO.</summary>
@@ -183,6 +238,7 @@ internal static class CompanionZdo
     {
         zdo.Set(OrderKey, (int)order);
         zdo.Set(GuardPointKey, guardPoint);
+        zdo.Set(GuardBedKey, BedIdAt(guardPoint));
         SetBed(zdo, Vector3.zero);
     }
 
