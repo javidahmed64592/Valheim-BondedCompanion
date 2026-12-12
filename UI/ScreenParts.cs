@@ -98,8 +98,9 @@ internal static class ScreenParts
     /// <summary>"12 min", or "40 s" under a minute.</summary>
     public static string Duration(float seconds)
     {
-        return seconds >= 60f
-            ? Mathf.CeilToInt(seconds / 60f).ToString(CultureInfo.InvariantCulture) + " min"
+        // Minutes to the nearest, so a timer set to 30 minutes a moment ago reads 30, not 31.
+        return seconds >= 59.5f
+            ? Mathf.RoundToInt(seconds / 60f).ToString(CultureInfo.InvariantCulture) + " min"
             : Mathf.CeilToInt(seconds).ToString(CultureInfo.InvariantCulture) + " s";
     }
 

@@ -22,11 +22,11 @@ namespace BondedCompanion.UI;
 internal static class PetScreen
 {
     private const float Width = 920f;
-    private const float Height = 700f;
+    private const float Height = 710f;
     private const int Padding = 20;
-    private const float StatsHeight = 112f;
-    private const float CareHeight = 150f;
-    private const float FoodSize = 30f;
+    private const float StatsHeight = 106f;
+    private const float CareHeight = 164f;
+    private const float FoodSize = 28f;
     private const int FoodsPerTier = 8;
     private const float RefreshInterval = 0.5f;
 
@@ -221,7 +221,7 @@ internal static class PetScreen
         int tier = CareZdo.WellFedTier(zdo);
         if (tier > 0)
         {
-            float left = CareZdo.SecondsLeft(CareZdo.WellFedUntil(zdo));
+            float left = CareZdo.SecondsLeftShown(zdo, CareZdo.WellFedUntil(zdo));
             _fed.Set(left / Mathf.Max(1f, Feeding.WellFedSeconds(tier)), Localization.instance.Localize(
                 "$bondedcompanion_well_fed ($bondedcompanion_tier_" + tier + ")") + " · " + ScreenParts.Duration(left));
         }
@@ -232,7 +232,7 @@ internal static class PetScreen
 
         if (CareZdo.IsRested(zdo))
         {
-            float left = CareZdo.SecondsLeft(CareZdo.RestedUntil(zdo));
+            float left = CareZdo.SecondsLeftShown(zdo, CareZdo.RestedUntil(zdo));
             _rested.Set(left / Mathf.Max(left, Resting.BaseRestedSeconds), Localization.instance.Localize("$bondedcompanion_status_rested")
                 + " · " + ScreenParts.Duration(left));
         }
@@ -249,7 +249,7 @@ internal static class PetScreen
 
         if (CareZdo.IsContent(zdo))
         {
-            float left = CareZdo.SecondsLeft(CareZdo.ContentUntil(zdo));
+            float left = CareZdo.SecondsLeftShown(zdo, CareZdo.ContentUntil(zdo));
             _comforted.Set(left / Mathf.Max(1f, Petting.ComfortSeconds(Bond.Level(zdo))), Localization.instance.Localize(
                 "$bondedcompanion_status_content") + " · " + ScreenParts.Duration(left));
         }
@@ -259,7 +259,7 @@ internal static class PetScreen
         }
     }
 
-    /// <summary>The foods it eats, grouped by tier, each with what it does on hover.</summary>
+    /// <summary>The foods it eats, a box per tier saying what that tier does, each food with where to get it on hover.</summary>
     private static void ShowDiet(ZDO zdo, string species)
     {
         List<(GameObject Prefab, int Tier)> menu = Diet.Menu(species);
@@ -267,6 +267,13 @@ internal static class PetScreen
         for (int tier = 1; tier <= 3; tier++)
         {
             FoodGroup group = Foods[tier - 1];
+            string name = Localization.instance.Localize("$bondedcompanion_tier_" + tier);
+            name = name.Length > 0 ? char.ToUpperInvariant(name[0]) + name.Substring(1) : name;
+            group.Label.text = new string('\u2605', tier) + "  " + name;
+            group.Label.color = tier == eating ? ScreenParts.FedColour : GUIManager.Instance.ValheimBeige;
+            group.Effect.text = Localization.instance.Localize("$bondedcompanion_screen_tier_effect",
+                ScreenParts.Duration(Feeding.WellFedSeconds(tier)), ScreenParts.Whole((Feeding.HealthFactor(tier) - 1f) * 100f));
+
             int shown = 0;
             foreach ((GameObject prefab, int foodTier) in menu)
             {
@@ -276,11 +283,8 @@ internal static class PetScreen
                 }
 
                 ItemDrop drop = prefab.GetComponent<ItemDrop>();
-                string text = Localization.instance.Localize("$bondedcompanion_screen_food_tooltip",
-                    Localization.instance.Localize("$bondedcompanion_tier_" + tier), ScreenParts.Duration(Feeding.WellFedSeconds(tier)),
-                    ScreenParts.Whole((Feeding.HealthFactor(tier) - 1f) * 100f));
                 group.Icons[shown].GameObject.SetActive(true);
-                group.Icons[shown].Show(drop, ScreenParts.Known(drop), false, text);
+                group.Icons[shown].Show(drop, ScreenParts.Known(drop), false, ItemSources.Describe(drop));
                 shown++;
             }
 
@@ -288,9 +292,6 @@ internal static class PetScreen
             {
                 group.Icons[i].GameObject.SetActive(false);
             }
-
-            group.Root.SetActive(shown > 0);
-            group.Label.color = tier == eating ? ScreenParts.FedColour : ScreenParts.Dim;
         }
     }
 
@@ -429,10 +430,11 @@ internal static class PetScreen
 
         GameObject bars = ScreenParts.Group(stats.transform, "Bars", vertical: true, spacing: 8f, box: true, padding: 10);
         ScreenParts.Size(bars, height: StatsHeight, flexibleWidth: 1f);
-        _bond = new ScreenParts.Bar(bars.transform, ScreenParts.BondColour, 26f, 16);
+        // Health above the bond, as the bars over its head are.
         _health = new ScreenParts.Bar(bars.transform, ScreenParts.HealthColour, 26f, 16);
+        _bond = new ScreenParts.Bar(bars.transform, ScreenParts.BondColour, 26f, 16);
         _bondHint = ScreenParts.Label(bars.transform, "", 14, ScreenParts.Dim, TextAnchor.MiddleLeft);
-        ScreenParts.Size(_bondHint.gameObject, height: 34f);
+        ScreenParts.Size(_bondHint.gameObject, height: 18f);
 
         GameObject numbers = ScreenParts.Group(stats.transform, "Numbers", vertical: true, spacing: 0f, box: true, padding: 10);
         ScreenParts.Size(numbers, width: 290f, height: StatsHeight);
@@ -458,34 +460,35 @@ internal static class PetScreen
         _rested = new ScreenParts.Bar(bars.transform, ScreenParts.RestedColour, 26f, 14);
         _comforted = new ScreenParts.Bar(bars.transform, ScreenParts.ComfortColour, 26f, 14);
 
-        GameObject diet = ScreenParts.Group(care.transform, "Diet", vertical: false, spacing: 14f);
-        ScreenParts.Size(diet, height: FoodSize);
-        Text eats = ScreenParts.Label(diet.transform, "$bondedcompanion_screen_eats", 16, gui.ValheimBeige, TextAnchor.MiddleLeft);
-        ScreenParts.Size(eats.gameObject, width: 46f);
+        // A box per tier of food: its name, what it does, and the foods in it.
+        GameObject diet = ScreenParts.Group(care.transform, "Diet", vertical: false, spacing: 10f);
+        diet.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
+        ScreenParts.Size(diet, height: 80f);
         for (int tier = 1; tier <= 3; tier++)
         {
-            GameObject group = ScreenParts.Group(diet.transform, "Tier" + tier, vertical: false, spacing: 3f);
-            Text label = ScreenParts.Label(group.transform, new string('\u2605', tier), 15, ScreenParts.Dim, TextAnchor.MiddleLeft);
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            ScreenParts.Size(label.gameObject, width: (12f * tier) + 4f);
+            GameObject group = ScreenParts.Group(diet.transform, "Tier" + tier, vertical: true, spacing: 3f, box: true, padding: 6);
+            ScreenParts.Size(group, height: 80f, flexibleWidth: 1f);
+            Text label = ScreenParts.Label(group.transform, "", 15, ScreenParts.Dim, TextAnchor.MiddleLeft, bold: true);
+            ScreenParts.Size(label.gameObject, height: 18f);
+            Text effect = ScreenParts.Label(group.transform, "", 13, ScreenParts.Dim, TextAnchor.MiddleLeft);
+            ScreenParts.Size(effect.gameObject, height: 16f);
+            GameObject row = ScreenParts.Group(group.transform, "Foods", vertical: false, spacing: 3f);
+            ScreenParts.Size(row, height: FoodSize);
             ScreenParts.ItemIcon[] icons = new ScreenParts.ItemIcon[FoodsPerTier];
             for (int i = 0; i < FoodsPerTier; i++)
             {
-                icons[i] = new ScreenParts.ItemIcon(group.transform, FoodSize);
+                icons[i] = new ScreenParts.ItemIcon(row.transform, FoodSize);
             }
 
-            Foods[tier - 1] = new FoodGroup(group, label, icons);
+            Foods[tier - 1] = new FoodGroup(label, effect, icons);
         }
-
-        Text hint = ScreenParts.Label(care.transform, "$bondedcompanion_screen_care_hint", 13, ScreenParts.Dim, TextAnchor.MiddleLeft);
-        ScreenParts.Size(hint.gameObject, height: 18f);
     }
 
-    /// <summary>The foods of one tier: a label of stars and a fixed row of icons.</summary>
-    private sealed class FoodGroup(GameObject root, Text label, ScreenParts.ItemIcon[] icons)
+    /// <summary>The foods of one tier: its stars and name, what it does, and a fixed row of icons.</summary>
+    private sealed class FoodGroup(Text label, Text effect, ScreenParts.ItemIcon[] icons)
     {
-        public GameObject Root { get; } = root;
         public Text Label { get; } = label;
+        public Text Effect { get; } = effect;
         public ScreenParts.ItemIcon[] Icons { get; } = icons;
     }
 }

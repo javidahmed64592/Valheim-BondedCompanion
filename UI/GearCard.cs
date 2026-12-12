@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 
 using BondedCompanion.Care;
 using BondedCompanion.Companion;
@@ -101,10 +102,12 @@ internal sealed class GearCard
         {
             case GearSlot.Collar:
                 PetRole role = PetGear.Role(zdo);
-                return Localization.instance.Localize("<b>$bondedcompanion_role_" + role.ToString().ToLowerInvariant() + "</b>\n")
-                    + Locked(zdo) + RoleText(zdo, role);
+                return Locked(zdo) + (CompanionZdo.IsHome(zdo) ? AtHome(zdo, role) : WithYou(zdo, role));
             case GearSlot.Armour:
-                return Localization.instance.Localize("$bondedcompanion_screen_armour_effect", ScreenParts.Whole(PetGear.Armour(zdo)));
+                return Localization.instance.Localize("$bondedcompanion_screen_armour_effect", ScreenParts.Whole(PetGear.Armour(zdo)))
+                    + "\n" + Localization.instance.Localize("$item_quality") + ": "
+                    + PetGear.Quality(zdo, GearSlot.Armour).ToString(CultureInfo.InvariantCulture) + " / "
+                    + GearPrefabs.BardingMaxQuality.ToString(CultureInfo.InvariantCulture);
             case GearSlot.Trinket:
                 return Localization.instance.Localize("$bondedcompanion_screen_light_effect", name);
             default:
@@ -122,12 +125,10 @@ internal sealed class GearCard
                 + "</color>\n";
     }
 
-    /// <summary>A role's perks out with you and its job at home, with the numbers at this pet's bond level.</summary>
-    public static string RoleText(ZDO zdo, PetRole role)
+    /// <summary>A role's perks while it's out with you, as a heading and a bullet each, with the numbers at this pet's bond level.</summary>
+    public static string WithYou(ZDO zdo, PetRole role)
     {
-        string lower = role.ToString().ToLowerInvariant();
-        string range = ScreenParts.Whole(Roles.HomeJobs.Range(zdo));
-        string withYou = role switch
+        string perks = role switch
         {
             PetRole.Hunter => Localization.instance.Localize("$bondedcompanion_perks_hunter", ScreenParts.Whole(Roles.RolePerks.HunterDamage(zdo))),
             PetRole.Guardian => Localization.instance.Localize("$bondedcompanion_perks_guardian",
@@ -136,21 +137,56 @@ internal sealed class GearCard
                 ScreenParts.Whole(Roles.RolePerks.ForagerRange(zdo)), ScreenParts.Whole(Roles.RolePerks.ForagerChance(zdo))),
             _ => "",
         };
-        return withYou.Length == 0
+        return Section("$bondedcompanion_screen_with_you", perks);
+    }
+
+    /// <summary>A role's job while it's at home, as a heading and a bullet each.</summary>
+    public static string AtHome(ZDO zdo, PetRole role)
+    {
+        return role == PetRole.None
             ? ""
-            : Localization.instance.Localize("$bondedcompanion_screen_with_you") + ": " + withYou + "\n"
-                + Capitalise(Localization.instance.Localize("$bondedcompanion_job_" + lower, range));
+            : Section("$bondedcompanion_screen_at_home", Localization.instance.Localize("$bondedcompanion_job_" + role.ToString().ToLowerInvariant(),
+                ScreenParts.Whole(Roles.HomeJobs.Range(zdo))));
+    }
+
+    /// <summary>"Heading:" and a bullet for each line of <paramref name="lines"/>, or "" when there are none.</summary>
+    private static string Section(string heading, string lines)
+    {
+        if (lines.Length == 0)
+        {
+            return "";
+        }
+
+        StringBuilder text = new();
+        _ = text.Append("<b>").Append(Localization.instance.Localize(heading)).Append(":</b>");
+        foreach (string line in lines.Split('\n'))
+        {
+            _ = text.Append("\n  \u2022 ").Append(line);
+        }
+
+        return text.ToString();
     }
 
     /// <summary>An item's tooltip: what it does, where it's made and from what, and how to put it on.</summary>
     private string Tooltip(ZDO zdo, ItemDrop drop, string prefab)
     {
-        string does = _slot switch
+        string does;
+        switch (_slot)
         {
-            GearSlot.Collar => Locked(zdo) + RoleText(zdo, GearPrefabs.RoleOf(prefab)),
-            GearSlot.Armour => Localization.instance.Localize("$bondedcompanion_screen_armour_effect", ScreenParts.Whole(GearPrefabs.ArmourOf(prefab))),
-            _ => Localization.instance.Localize("$bondedcompanion_screen_light_effect", CompanionText.Name(zdo, null)),
-        };
+            case GearSlot.Collar:
+                PetRole role = GearPrefabs.RoleOf(prefab);
+                does = Locked(zdo) + WithYou(zdo, role) + "\n" + AtHome(zdo, role);
+                break;
+            case GearSlot.Armour:
+                does = Localization.instance.Localize("$bondedcompanion_screen_armour_effect", ScreenParts.Whole(GearPrefabs.ArmourOf(prefab)))
+                    + "\n" + Localization.instance.Localize("$bondedcompanion_screen_armour_upgrades",
+                        ScreenParts.Whole(GearPrefabs.ArmourOf(prefab, GearPrefabs.BardingMaxQuality)));
+                break;
+            default:
+                does = Localization.instance.Localize("$bondedcompanion_screen_light_effect", CompanionText.Name(zdo, null));
+                break;
+        }
+
         string recipe = ScreenParts.Recipe(drop);
         string text = does;
         if (recipe.Length > 0)
@@ -165,10 +201,5 @@ internal sealed class GearCard
     {
         GameObject item = PetGear.ItemPrefab(prefab);
         return item != null ? item.GetComponent<ItemDrop>() : null;
-    }
-
-    private static string Capitalise(string text)
-    {
-        return text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);
     }
 }

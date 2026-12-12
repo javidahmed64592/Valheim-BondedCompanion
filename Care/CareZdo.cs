@@ -15,6 +15,12 @@ internal static class CareZdo
     private static readonly int ContentUntilKey = "bondedcompanion_content_until".GetStableHashCode();
     private static readonly int BondXpKey = "bondedcompanion_bond_xp".GetStableHashCode();
 
+    /// <summary>When a HomeBubble last held its timers, in ZNet time ticks.</summary>
+    private static readonly int HeldAtKey = "bondedcompanion_held_at".GetStableHashCode();
+
+    /// <summary>Timers held this recently are still being held: they're pushed back once a second.</summary>
+    private static readonly long HeldTicks = TimeSpan.FromSeconds(3).Ticks;
+
     /// <summary>The health factor last applied to the companion's maximum health.</summary>
     private static readonly int HealthFactorKey = "bondedcompanion_health_factor".GetStableHashCode();
 
@@ -100,6 +106,35 @@ internal static class CareZdo
     public static float SecondsLeft(long until)
     {
         return until == 0L ? 0f : Math.Max(0f, (float)(new DateTime(until) - ZNet.instance.GetTime()).TotalSeconds);
+    }
+
+    /// <summary>
+    /// Seconds left on a timer as the pet screen shows it. While a HomeBubble holds its timers they're pushed back once
+    /// a second, so they're read from that moment, which keeps them still instead of ticking down and back.
+    /// </summary>
+    public static float SecondsLeftShown(ZDO zdo, long until)
+    {
+        if (until == 0L)
+        {
+            return 0f;
+        }
+
+        long now = ZNet.instance.GetTime().Ticks;
+        long held = zdo.GetLong(HeldAtKey);
+        long from = held != 0L && now - held < HeldTicks ? held : now;
+        return Math.Max(0f, (float)TimeSpan.FromTicks(until - from).TotalSeconds);
+    }
+
+    /// <summary>
+    /// Ticks to push its timers back by while a HomeBubble holds them: the game time since they were last held, so
+    /// they stay exactly where they were, or <paramref name="seconds"/> when they've just started being held.
+    /// </summary>
+    public static long Hold(ZDO zdo, float seconds)
+    {
+        long now = ZNet.instance.GetTime().Ticks;
+        long held = zdo.GetLong(HeldAtKey);
+        zdo.Set(HeldAtKey, now);
+        return held != 0L && now - held < HeldTicks && now >= held ? now - held : TimeSpan.FromSeconds(seconds).Ticks;
     }
 
     /// <summary>The end time for a timer with this many seconds left, 0 for none.</summary>
