@@ -52,10 +52,19 @@ internal static class Feeding
         _injuredLooking = null;
     }
 
-    /// <summary>Whether <paramref name="tameable"/> should look for food as if hungry right now.</summary>
-    public static bool LooksForFood(Tameable tameable)
+    /// <summary>
+    /// Whether a companion is hungry: only when it isn't well fed (vanilla keeps its own, shorter feeding timer, which
+    /// would call a well-fed pet hungry, also inside HomeBubble's bubbles that hold the well fed timer). An injured
+    /// companion counts as hungry while its AI looks for food, since food heals it. Null for any other creature, which
+    /// keeps vanilla's answer.
+    /// </summary>
+    public static bool? IsHungry(Tameable tameable)
     {
-        return tameable == _injuredLooking;
+        ZNetView nview = tameable.m_nview;
+        ZDO zdo = nview != null && nview.IsValid() ? nview.GetZDO() : null;
+        return zdo == null || !CompanionZdo.IsCompanion(zdo)
+            ? null
+            : tameable == _injuredLooking || CareZdo.WellFedTier(zdo) == 0;
     }
 
     public static float HealthFactor(int tier)
