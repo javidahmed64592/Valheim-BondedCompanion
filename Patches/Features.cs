@@ -15,4 +15,5 @@ internal static class Features
     public const string Riding = "Riding";
     public const string BaseSafety = "Base safety";
     public const string Water = "Water";
+    public const string Taming = "Taming";
 }
