@@ -148,7 +148,7 @@ internal sealed class CompanionBed : MonoBehaviour, Hoverable, Interactable
     /// </summary>
     public static bool NearestClaimedAnywhere(Vector3 near, string species, long owner, float range, out Vector3 position)
     {
-        int prefab = BondedCompanion.Prefabs.BedPrefabs.PrefabName(species).GetStableHashCode();
+        int prefab = Prefabs.BedPrefabs.PrefabName(species).GetStableHashCode();
         position = Vector3.zero;
         float best = range;
         foreach (ZDO zdo in ZDOMan.instance.m_objectsByID.Values)
