@@ -23,6 +23,9 @@ internal static class CompanionBrain
     /// <summary>Further than this from its spot it runs back rather than walking.</summary>
     private const float RunDistance = 6f;
 
+    /// <summary>Every this many frames, a companion checks whether its beds were moved.</summary>
+    private const int BedCheckFrames = 30;
+
     /// <summary>Further than this beyond its following gap, a following companion runs to catch up.</summary>
     private const float FollowRunMargin = 7f;
 
@@ -59,6 +62,11 @@ internal static class CompanionBrain
 
         Injury.UpdateRecovery(ai, zdo);
         CompanionCare.Update(ai, zdo);
+
+        if ((Time.frameCount + zdo.m_uid.ID) % BedCheckFrames == 0)
+        {
+            CompanionZdo.FollowMovedBeds(zdo);
+        }
 
         bool home = CompanionZdo.IsHome(zdo);
         if (home)
