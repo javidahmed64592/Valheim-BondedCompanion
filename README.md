@@ -88,6 +88,10 @@ Empty the pouch from the pet screen (Alt + E on the pet). When it's full, a hunt
 
 Whatever its mode, a companion picks one target and stays on it until it's dead, it loses it for a few seconds, or it would have to go too far from you (or the spot it's guarding). A hunter looks up to 30 metres out, prey included, and chases further; a guardian stays within its guarding range of you and drops anything else for what's coming for you.
 
+## Health
+
+A companion can't block or dodge, so it lasts longer than you in a fight in its biome. At bond level 1 a boar has 150 health, a wolf 350, an asksvin 850, and a lox or moose 1000 (`Health By Species` under `[Health]`), and each bond level adds 10%. It heals 5% of its health a minute at bond level 1, up to 14% at level 10, before food, petting and rest speed that up. Like you, it can't be sneak attacked and doesn't take double damage while staggered.
+
 ## Keeping Up
 
 A following companion keeps a distance that suits its size, so a lox or moose doesn't crowd you. One that falls far behind, or gets stuck while you travel, appears in a clear spot beside you, so it comes with you through portals and doesn't get lost on the way. It waits on land while you're sailing, swimming or sitting down.
@@ -122,7 +126,7 @@ If [HomeBubble](https://thunderstore.io/c/valheim/p/Aestelwen/HomeBubble/) is in
 
 ## Configuration
 
-Settings are in `BepInEx/config/javidahmed64592.bondedcompanion.cfg`: the keys, which creatures you can bond with and what they eat, how far behind a companion can fall, injuries, care and the bond. Settings marked "(Synced with server)" use the server's values.
+Settings are in `BepInEx/config/javidahmed64592.bondedcompanion.cfg`: the keys, which creatures you can bond with and what they eat, how far behind a companion can fall, health and healing, injuries, care and the bond. Settings marked "(Synced with server)" use the server's values.
 
 ## Compatibility
 

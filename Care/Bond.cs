@@ -38,7 +38,7 @@ internal static class Bond
         _xpRate = config.Bind("Bond", "Experience Rate", 1f,
             new ConfigDescription("How fast the bond grows, compared with normal. (Synced with server)",
                 new AcceptableValueRange<float>(0.1f, 10f), synced));
-        _healthPerLevel = config.Bind("Bond", "Health Per Level", 0.05f,
+        _healthPerLevel = config.Bind("Bond", "Health Per Level", 0.1f,
             new ConfigDescription("Extra maximum health for the companion for each bond level above 1. (Synced with server)",
                 new AcceptableValueRange<float>(0f, 0.5f), synced));
         _damagePerLevel = config.Bind("Bond", "Damage Per Level", 0.03f,

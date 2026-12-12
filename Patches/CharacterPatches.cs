@@ -62,18 +62,37 @@ internal static class Character_SetupMaxHealth_Patch
     }
 }
 
-/// <summary>A rested companion takes less damage.</summary>
+/// <summary>A rested companion takes less damage, and a hit doubled for a stagger is halved back.</summary>
 [HarmonyPatch(typeof(Character), nameof(Character.ApplyDamage))]
 [Feature(Features.Care)]
 internal static class Character_ApplyDamage_CarePatch
 {
+    /// <summary>Before barding (Gear), as vanilla multiplies a hit before armour.</summary>
+    [HarmonyPriority(Priority.High)]
     private static void Prefix(Character __instance, HitData hit)
     {
+        Toughness.BeforeApplyDamage(__instance, hit);
         ZDO zdo = __instance.m_nview != null ? __instance.m_nview.GetZDO() : null;
         if (zdo != null && CompanionZdo.IsCompanion(zdo))
         {
             hit.ApplyModifier(CompanionCare.DamageTakenFactor(zdo));
         }
+    }
+}
+
+/// <summary>A companion can't be sneak attacked and isn't hurt double while staggered, as a player isn't.</summary>
+[HarmonyPatch(typeof(Character), nameof(Character.RPC_Damage))]
+[Feature(Features.Care)]
+internal static class Character_RPC_Damage_ToughnessPatch
+{
+    private static void Prefix(Character __instance)
+    {
+        Toughness.BeforeDamage(__instance);
+    }
+
+    private static void Postfix()
+    {
+        Toughness.AfterDamage();
     }
 }
 
