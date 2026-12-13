@@ -78,6 +78,19 @@ internal static class PetGear
     /// <summary>The suffix of a slot's quality in saved gear, as in "ArmourQuality".</summary>
     private const string QualitySuffix = "Quality";
 
+    /// <summary>
+    /// Dvergr Headlamp keeps the brightness of a pet's headlamp in the pet's network data under this key (0 dim,
+    /// 1 normal, 2 bright, 3 off). It's saved with the gear, so a companion's headlamp keeps its level from world to
+    /// world. Read by name, so that mod isn't needed.
+    /// </summary>
+    private static readonly int HeadlampBrightnessKey = "dvergrheadlamp_brightness".GetStableHashCode();
+
+    /// <summary>Where the head slot's headlamp brightness goes in saved gear.</summary>
+    private const string BrightnessName = "TrinketBrightness";
+
+    /// <summary>A headlamp's normal brightness, which isn't saved.</summary>
+    private const int NormalBrightness = 1;
+
     public static string Get(ZDO zdo, GearSlot slot)
     {
         return zdo.GetString(Keys[(int)slot]);
@@ -313,6 +326,12 @@ internal static class PetGear
             }
         }
 
+        int brightness = zdo.GetInt(HeadlampBrightnessKey, NormalBrightness);
+        if (brightness != NormalBrightness && Get(zdo, GearSlot.Trinket).Length > 0)
+        {
+            gear[BrightnessName] = brightness.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         return gear;
     }
 
@@ -327,6 +346,12 @@ internal static class PetGear
                 ? value
                 : 1;
             Set(zdo, slot, prefab, quality);
+        }
+
+        if (gear != null && gear.TryGetValue(BrightnessName, out string level)
+            && int.TryParse(level, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int brightness))
+        {
+            zdo.Set(HeadlampBrightnessKey, brightness);
         }
     }
 

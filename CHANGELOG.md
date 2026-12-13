@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- A pet's head light is now a copy of the helmet's own light, so mods that change that light work on pets too. With Dvergr Headlamp 0.2.0, you can change the brightness of your pet's headlamp, and your companion keeps it from world to world.
+
 ## 0.1.0
 
 First release.

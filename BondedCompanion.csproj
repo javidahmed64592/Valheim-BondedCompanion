@@ -4,7 +4,7 @@
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>BondedCompanion</AssemblyName>
     <Description>Bond with your tames and make them your own: pets that travel between worlds with your character, fight at your side, ride with you, wear gear, take on roles and work at home. Feed, rest and pet them to grow your bond.</Description>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <LangVersion>latest</LangVersion>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>

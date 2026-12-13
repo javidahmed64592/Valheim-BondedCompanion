@@ -52,7 +52,7 @@ Items you haven't come across yet show as "?", as in the crafting menu.
   - **Scout:** shows every creature near it on your minimap (red for enemies, green for animals, and from bond level 5 each creature's trophy, so you know exactly what's there), quickens your pace, and growls when something starts hunting you. At home, it keeps watch: enemies near home show on your minimap, and it rallies your pets there to defend together.
   - **Hauler:** lets you carry more and adds a row to its pouch. At home, it empties your pets' pouches into your chests nearby.
 - **Barding** (workbench, forge and black forge): armour for your pet, one for each biome. Each also resists that biome's danger, so an older barding can be the right choice for where you're heading. Upgrade it at its station, like your own armour.
-- **Head:** any helmet that gives light, such as the Dvergr circlet, makes your pet carry that light.
+- **Head:** any helmet that gives light, such as the Dvergr circlet, makes your pet carry that light. With [Dvergr Headlamp](https://thunderstore.io/c/valheim/p/Aestelwen/DvergrHeadlamp/), look at your pet and press `I` to change its headlamp's brightness; your companion keeps it from world to world.
 - **Charm:** one per pet, so each is a choice for where you're going:
   - **Element charms** (ember, bog, frost and storm) cut fire, poison, frost or lightning damage, for an element your barding doesn't cover.
   - **Strength charm:** more health and damage.

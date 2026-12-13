@@ -4,7 +4,9 @@ namespace BondedCompanion.Gear;
 
 /// <summary>
 /// Shows a pet's trinket: a pet wearing a light, such as the Dvergr circlet, gives that light from its head. Runs on
-/// every client for the pets loaded there, from each pet's network data.
+/// every client for the pets loaded there, from each pet's network data. The light is a copy of the helmet's own light
+/// object, so whatever other mods put on it comes along, such as Dvergr Headlamp's brightness, which it reads from the
+/// pet it's on.
 /// </summary>
 internal static class TrinketLight
 {
@@ -54,17 +56,13 @@ internal static class TrinketLight
             return;
         }
 
-        GameObject child = new(ChildName);
-        child.transform.SetParent(character.transform, false);
+        GameObject child = Object.Instantiate(source.gameObject, character.transform, false);
+        child.name = ChildName;
         child.transform.localPosition = Vector3.up * (character.GetHeight() * 0.9f);
+        child.transform.localRotation = Quaternion.identity;
+        child.transform.localScale = Vector3.one;
+        child.SetActive(true);
         child.AddComponent<TrinketTag>().Prefab = trinket;
-        Light light = child.AddComponent<Light>();
-        light.type = source.type;
-        light.color = source.color;
-        light.intensity = source.intensity;
-        light.range = source.range;
-        light.spotAngle = source.spotAngle;
-        light.shadows = source.shadows;
     }
 
     /// <summary>Which trinket a pet's light was made for.</summary>

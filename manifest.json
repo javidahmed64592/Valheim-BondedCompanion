@@ -1,7 +1,7 @@
 {
   "name": "BondedCompanion",
   "description": "Bond with your tames and make them your own: pets that travel between worlds with your character, fight at your side, ride with you, wear gear, take on roles and work at home. Feed, rest and pet them to grow your bond.",
-  "version_number": "0.1.0",
+  "version_number": "0.1.1",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2360",
     "ValheimModding-Jotunn-2.30.3"
