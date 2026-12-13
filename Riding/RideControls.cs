@@ -26,9 +26,15 @@ internal static class RideControls
     /// <summary>The speed this client last sent to its mount.</summary>
     private static int _lastSpeed;
 
-    /// <summary>Whether the local rider's mount walks on by itself (Q), and whether Q was held last frame.</summary>
-    private static bool _autoWalk;
+    /// <summary>Whether the local rider's mount walks on by itself (Q).</summary>
+    public static bool AutoWalking { get; private set; }
+
+    /// <summary>Whether Q was held last frame.</summary>
     private static bool _autoRunHeld;
+
+
+    /// <summary>Whether the local rider last told their mount to run.</summary>
+    public static bool Running => _lastSpeed == Run;
 
     /// <summary>Whether Shift was held last frame, and with vanilla's toggle-run option, whether auto walk runs.</summary>
     private static bool _runHeld;
@@ -75,15 +81,15 @@ internal static class RideControls
         // Vanilla passes Q while it's held: a press toggles auto walk, and a movement key ends it.
         if (autoRun && !_autoRunHeld)
         {
-            _autoWalk = !_autoWalk;
+            AutoWalking = !AutoWalking;
         }
 
         _autoRunHeld = autoRun;
         if (direction.sqrMagnitude > 0.01f)
         {
-            _autoWalk = false;
+            AutoWalking = false;
         }
-        else if (_autoWalk)
+        else if (AutoWalking)
         {
             direction = forward;
             run = AutoWalkRuns();
@@ -140,16 +146,22 @@ internal static class RideControls
         return ZInput.ToggleRun ? _autoRunning : held;
     }
 
-    /// <summary>When the local player gets on: tells them how jumping and getting off work now.</summary>
+    /// <summary>
+    /// When the local player gets on: auto walk starts off. With a gamepad, which has no riding key hints, a message
+    /// tells them the riding keys.
+    /// </summary>
     public static void AfterMounted(Sadle saddle, bool granted)
     {
         Player player = Player.m_localPlayer;
         if (granted && player != null)
         {
-            _autoWalk = false;
+            AutoWalking = false;
             _autoRunning = false;
-            string hint = Charge.Charges(saddle.m_character) ? "$bondedcompanion_ride_hint_charge" : "$bondedcompanion_ride_hint";
-            player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize(hint));
+            if (ZInput.IsGamepadActive())
+            {
+                string message = Charge.Charges(saddle.m_character) ? "$bondedcompanion_ride_message_charge" : "$bondedcompanion_ride_message";
+                player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize(message));
+            }
         }
     }
 

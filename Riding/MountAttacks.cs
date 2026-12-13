@@ -32,6 +32,45 @@ internal static class MountAttacks
         ["Moose"] = ("moose_hooves", "moose_horns_sweep", "moose_horns"),
     };
 
+    /// <summary>Each attack's name in the key hints.</summary>
+    private static readonly Dictionary<string, string> Labels = new()
+    {
+        ["lox_bite"] = "$bondedcompanion_ride_hint_bite",
+        ["lox_stomp"] = "$bondedcompanion_ride_hint_stomp",
+        ["Asksvin_Bite"] = "$bondedcompanion_ride_hint_bite",
+        ["Asksvin_Headbutt"] = "$bondedcompanion_ride_hint_headbutt",
+        ["Asksvin_Pounce"] = "$bondedcompanion_ride_hint_pounce",
+        ["moose_hooves"] = "$bondedcompanion_ride_hint_hooves",
+        ["moose_horns_sweep"] = "$bondedcompanion_ride_hint_horn_sweep",
+        ["moose_horns"] = "$bondedcompanion_ride_hint_horn_charge",
+    };
+
+    /// <summary>
+    /// The key hint label of the attack a button does on this mount now (a light attack while running is the running
+    /// one, where it has one), or null when it has no attacks.
+    /// </summary>
+    public static string Label(Character mount, bool heavy, bool running)
+    {
+        if (mount == null || !Weapons.TryGetValue(Utils.GetPrefabName(mount.gameObject), out (string Light, string Heavy, string Running) names))
+        {
+            return null;
+        }
+
+        string weapon = heavy ? names.Heavy : names.Light;
+        if (!heavy && running && names.Running != null)
+        {
+            weapon = names.Running;
+        }
+
+        return Labels[weapon];
+    }
+
+    /// <summary>Every attack label, to size the key hints.</summary>
+    public static IEnumerable<string> AllLabels()
+    {
+        return Labels.Values;
+    }
+
     /// <summary>After a saddle wakes: it listens for its rider's attacks.</summary>
     public static void AfterAwake(Sadle saddle)
     {

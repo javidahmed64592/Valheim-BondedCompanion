@@ -112,3 +112,16 @@ internal static class BaseAI_Follow_RidingPatch
         return RideControls.BeforeIdle(__instance);
     }
 }
+
+/// <summary>While riding, the riding keys show at the bottom right in place of vanilla's combat hints.</summary>
+[HarmonyPatch(typeof(KeyHints), "UpdateHints")]
+[Feature(Features.Riding)]
+internal static class KeyHints_UpdateHints_RidingPatch
+{
+    private static void Postfix(KeyHints __instance)
+    {
+        using SlowCalls.Timer timer = SlowCalls.Time("KeyHints_UpdateHints_Riding");
+
+        RideKeyHints.AfterUpdateHints(__instance);
+    }
+}
