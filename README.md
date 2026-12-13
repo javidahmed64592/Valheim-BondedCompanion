@@ -21,6 +21,8 @@ This guide takes you from your first pet through everything the pet screen shows
 
 You can keep up to 5 pets. One at a time is your companion; the others stay at home.
 
+![Bonding with a tame wolf](https://github.com/javidahmed64592/Valheim-BondedCompanion/raw/main/images/first_pet.png)
+
 ## The Pet Screen
 
 ![The pet screen](https://github.com/javidahmed64592/Valheim-BondedCompanion/raw/main/images/pet_menu.png)
@@ -40,6 +42,8 @@ Beside the bars: the damage, damage taken and armour that its bond, gear and car
 Make gear for your pet, then use it from your hotbar while looking at your pet to put it on. Each pet wears one item in each slot; putting on another gives you back the old one. A pet's gear stays with it at home and between worlds.
 
 Each slot has a card showing what your pet wears and what it does at its bond level, with a button to take it off. An empty slot tells you what to do about it. Below are all the items that could go there: hover one for what it does and its recipe. Items you haven't come across yet show as "?", as in the crafting menu.
+
+![A barding's tooltip: what it does, its upgrade and its recipe](https://github.com/javidahmed64592/Valheim-BondedCompanion/raw/main/images/gear_tooltip.png)
 
 - **Collar** (workbench): gives your pet a **role**, how it helps you. Each role works in two places: out **with you**, and **at home** around its bed. The card shows whichever applies now.
   - **Hunter:** hits creatures harder, and its kills drop at your feet. At home, it hunts wild prey and brings the loot back in its pouch.
@@ -81,6 +85,8 @@ If [HomeBubble](https://thunderstore.io/c/valheim/p/Aestelwen/HomeBubble/) is in
 ### Rest
 
 Build a bed with the hammer (Furniture): each kind of animal has its own, made from its biome's materials. Put it under a roof. Press **E** on a free bed to claim it for your character, and again to give it up; anyone can see whose bed it is, and nobody else can claim it.
+
+![A wolf on its claimed bed](https://github.com/javidahmed64592/Valheim-BondedCompanion/raw/main/images/pet_at_home.png)
 
 Type `/companion rest`, or aim Guard (Alt + H) at a bed, to send your companion to lie on it. When you go to bed, your companion goes to a bed within 60 metres too and wakes up rested with you in the morning.
 
