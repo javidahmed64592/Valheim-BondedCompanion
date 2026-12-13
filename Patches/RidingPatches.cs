@@ -51,11 +51,12 @@ internal static class Sadle_ApplyControlls_Patch
 [Feature(Features.Riding)]
 internal static class Player_SetControls_RidingPatch
 {
-    private static void Prefix(Player __instance, ref bool jump)
+    private static void Prefix(Player __instance, ref bool jump, ref bool attack, ref bool attackHold,
+        ref bool secondaryAttack, ref bool secondaryAttackHold)
     {
         using SlowCalls.Timer timer = SlowCalls.Time("Player_SetControls_Riding");
 
-        RideControls.BeforeSetControls(__instance, ref jump);
+        RideControls.BeforeSetControls(__instance, ref jump, ref attack, ref attackHold, ref secondaryAttack, ref secondaryAttackHold);
     }
 }
 
