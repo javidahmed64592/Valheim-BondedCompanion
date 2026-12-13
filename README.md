@@ -65,14 +65,22 @@ Using your companion (E) pets it, which comforts you both (see below).
 
 ## Pet Screen
 
-The pet screen shows one of your pets: its bond and progress to the next level, health, damage, armour, role, orders and care, and the gear it wears with a button to take each piece off. Rename it, open its pouch, or release it from here too. Open it with Alt + U for your companion, or Alt + E on any of your pets, including those at home. Escape or Alt + U closes it.
+The pet screen shows one of your pets, with everything in a fixed place:
+
+- **Health and bond** as bars, with the damage, damage taken and armour they add up to, and its orders.
+- **A card for each gear slot** (collar, barding, light): what it wears and what that does at its bond level (a collar's perks while it's with you, or its job while it's at home), with a button to take it off. An empty slot says what to do about it. Below are all the items that could go there; hover one for what it does and its recipe. Items you haven't come across yet show as "?", as in the crafting menu.
+- **Care:** a bar for well fed, rested and comforted, each saying what to do once it runs out, and a box for each tier of food saying how long it keeps your pet well fed and how much health it adds, with the foods in it (hover a food for where to get it).
+
+Rename it, open its pouch, or release it from here too. Open it with Alt + U for your companion, or Alt + E on any of your pets, including those at home. Escape or Alt + U closes it.
+
+A thin purple bar under the health bar above your pet shows how close its bond is to the next level.
 
 ## Gear
 
 Make gear for your pets and use it on a pet, from your hotbar while looking at it, to put it on. Each pet wears one of each; putting on another gives you back the old one.
 
 - **Collars** (workbench): a hunter's, guardian's or forager's collar gives your pet that role (see Roles below).
-- **Barding** (workbench, forge and black forge): armour for your pet, from leather (6 armour) to gilded (62), one for each biome's metal or hide.
+- **Barding** (workbench, forge and black forge): armour for your pet, from leather (6 armour) to gilded (62), one for each biome's metal or hide. Upgrade it at its station like your own armour, up to quality 4, for 2 more armour each time.
 - **Light:** any helmet with a light, such as the dvergr circlet, makes your pet carry that light.
 
 A pet's gear and pouch stay with it at home and between worlds. Releasing a pet gives its gear and what's in its pouch back to you; a pet that dies for good drops them.
@@ -145,7 +153,7 @@ Like you, your companion gets by without care but is much better with it. Its ca
 
 **Rest.** Build your companion a bed with the hammer (Furniture), one for its kind from its biome's materials (a straw or jute rug in that kind's colour), and put it under a roof. Type `/companion rest` (it picks your nearest bed, or else a free one), or aim Guard at a bed, and after half a minute lying there it's **rested**: it hits harder and takes less damage. Like your own Rested, it lasts longer the more comfortable the room is, and it heals quickly while it lies there. When you go to bed, your companion goes to a bed too if one is within 60 metres, and wakes up rested with you in the morning.
 
-**Petting.** Pet your companion (E) to comfort you both: faster stamina regeneration for you, faster healing for it. It lasts 5 minutes at bond level 1 and 2 minutes longer for each level after (`Petting Minutes` and `Petting Minutes Per Level` under `[Care]`). You can comfort each other again once it wears off.
+**Petting.** Pet your companion (E) to comfort you both: faster stamina regeneration for you, faster healing for it. It lasts 5 minutes at bond level 1 and 2 minutes longer for each level after (`Petting Minutes` and `Petting Minutes Per Level` under `[Care]`). Each pet can be comforted again once its comfort wears off; petting several of your pets keeps your own comfort going as long as the longest.
 
 **Bond.** Your bond grows as you spend time together away from your base, win fights together and look after it. A new bond starts at level 0, where the pet is still getting to know you: its collar's role does nothing yet, out with you or at home. A first adventure together (about 10-15 minutes of travelling, fighting, feeding and petting) brings it to level 1 and switches the role on. After that, each level gives your companion more health and damage, makes petting's comfort stronger, strengthens its role's perks and, every few levels, grows its pouch. The bond belongs to the companion: releasing it starts over.
 

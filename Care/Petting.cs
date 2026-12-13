@@ -13,8 +13,9 @@ using UnityEngine;
 namespace BondedCompanion.Care;
 
 /// <summary>
-/// Petting your own companion comforts you both: you get faster stamina regeneration for a while, and it heals
-/// faster. A new petting buff can only start once the last one has worn off, so it's a habit, not something to spam.
+/// Petting one of your own pets comforts you both: you get faster stamina regeneration for a while, and it heals
+/// faster. Each pet can be comforted again once its comfort has worn off, so it's a habit, not something to spam;
+/// petting several pets keeps your own comfort going as long as the longest of theirs.
 /// </summary>
 internal static class Petting
 {
@@ -47,6 +48,12 @@ internal static class Petting
                 new AcceptableValueRange<float>(0f, 1f), synced));
     }
 
+    /// <summary>How long petting comforts you both at a bond level, in seconds.</summary>
+    public static float ComfortSeconds(int level)
+    {
+        return (_minutes.Value + (_minutesPerLevel.Value * Mathf.Max(0, level - 1))) * 60f;
+    }
+
     /// <summary>Registers the player's status effect. Called from the plugin's Awake.</summary>
     public static void Register()
     {
@@ -62,7 +69,7 @@ internal static class Petting
         _ = ItemManager.Instance.AddStatusEffect(new CustomStatusEffect(effect, fixReference: false));
     }
 
-    /// <summary>When a player pets a companion: if it's theirs and they aren't comforted already, comforts both.</summary>
+    /// <summary>When a player pets one of their pets that isn't comforted already: comforts both.</summary>
     public static void OnPetted(Tameable tameable, Humanoid user)
     {
         ZNetView nview = tameable.m_nview;
@@ -72,19 +79,26 @@ internal static class Petting
         }
 
         ZDO zdo = nview.GetZDO();
-        if (!CompanionZdo.IsCompanion(zdo) || CompanionZdo.Owner(zdo) != player.GetPlayerID()
-            || player.GetSEMan().HaveStatusEffect(EffectHash))
+        if (!CompanionZdo.IsCompanion(zdo) || CompanionZdo.Owner(zdo) != player.GetPlayerID() || CareZdo.IsContent(zdo))
         {
             return;
         }
 
         int level = Bond.Level(zdo);
-        float seconds = (_minutes.Value + (_minutesPerLevel.Value * Mathf.Max(0, level - 1))) * 60f;
-        StatusEffect effect = player.GetSEMan().AddStatusEffect(EffectHash, resetTime: true);
+        float seconds = ComfortSeconds(level);
+        float regen = 1f + (_staminaRegen.Value * Bond.BuffScale(level));
+
+        // Already comforted by another pet: keep whichever lasts longer and the stronger regeneration.
+        StatusEffect current = player.GetSEMan().GetStatusEffect(EffectHash);
+        float left = current != null ? current.GetRemaningTime() : 0f;
+        float oldRegen = current is SE_Stats old ? old.m_staminaRegenMultiplier : 1f;
+        // AddStatusEffect returns null when the effect is already there (after resetting its time), so that one is changed.
+        current?.ResetTime();
+        StatusEffect effect = current ?? player.GetSEMan().AddStatusEffect(EffectHash, resetTime: true);
         if (effect is SE_Stats stats)
         {
-            stats.m_ttl = seconds;
-            stats.m_staminaRegenMultiplier = 1f + (_staminaRegen.Value * Bond.BuffScale(level));
+            stats.m_ttl = Mathf.Max(seconds, left);
+            stats.m_staminaRegenMultiplier = Mathf.Max(regen, oldRegen);
         }
 
         nview.ClaimOwnership();

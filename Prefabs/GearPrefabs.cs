@@ -64,14 +64,62 @@ internal static class GearPrefabs
         return found;
     }
 
-    public static float ArmourOf(string prefab)
+    /// <summary>Barding upgrades like the player's chest armour: up to this quality, each level adding ArmourPerLevel.</summary>
+    public const int BardingMaxQuality = 4;
+
+    public const float ArmourPerLevel = 2f;
+
+    /// <summary>The armour a piece of barding gives at a quality.</summary>
+    public static float ArmourOf(string prefab, int quality = 1)
     {
-        return ByPrefab.TryGetValue(prefab ?? "", out Item item) ? item.Armour : 0f;
+        return ByPrefab.TryGetValue(prefab ?? "", out Item item) && item.Armour > 0f
+            ? item.Armour + (ArmourPerLevel * (Mathf.Clamp(quality, 1, BardingMaxQuality) - 1))
+            : 0f;
     }
 
     public static PetRole RoleOf(string prefab)
     {
         return ByPrefab.TryGetValue(prefab ?? "", out Item item) ? item.Role : PetRole.None;
+    }
+
+    /// <summary>The most lights the pet screen shows; more could come from other mods.</summary>
+    private const int MaxLights = 16;
+
+    private static List<string> _lights;
+
+    /// <summary>
+    /// Everything that can go in a slot, in a fixed order for the pet screen: the collars, the barding from the first
+    /// tier to the last, or the vanilla helmets with a light (found once the game's items are loaded).
+    /// </summary>
+    public static List<string> Options(GearSlot slot)
+    {
+        if (slot != GearSlot.Trinket)
+        {
+            List<string> options = [];
+            foreach (Item item in Items)
+            {
+                if (item.Slot == slot)
+                {
+                    options.Add(item.Prefab);
+                }
+            }
+
+            return options;
+        }
+
+        if (_lights == null && ObjectDB.instance != null && ObjectDB.instance.m_items.Count > 0)
+        {
+            _lights = [];
+            foreach (GameObject item in ObjectDB.instance.m_items)
+            {
+                if (item != null && _lights.Count < MaxLights && IsTrinket(item.name))
+                {
+                    _lights.Add(item.name);
+                }
+            }
+        }
+
+        return _lights ?? [];
     }
 
     /// <summary>Whether an item a player can wear on their head gives light, like the Dvergr circlet.</summary>
@@ -106,7 +154,7 @@ internal static class GearPrefabs
                 Description = token + "_description",
                 CraftingStation = item.Station,
                 MinStationLevel = item.Level,
-                Requirements = item.Requirements,
+                Requirements = item.Slot == GearSlot.Armour ? Upgradable(item.Requirements) : item.Requirements,
             };
 
             CustomItem custom = new(item.Prefab, item.CopyOf, config);
@@ -117,6 +165,11 @@ internal static class GearPrefabs
             }
 
             MakePlain(custom.ItemDrop.m_itemData.m_shared);
+            if (item.Slot == GearSlot.Armour)
+            {
+                custom.ItemDrop.m_itemData.m_shared.m_maxQuality = BardingMaxQuality;
+            }
+
             if (item.Colour is Color colour)
             {
                 ItemDrop.ItemData.SharedData shared = custom.ItemDrop.m_itemData.m_shared;
@@ -142,6 +195,19 @@ internal static class GearPrefabs
     {
         return new Item("bondedcompanion_barding_" + tier, copyOf, GearSlot.Armour, PetRole.None, armour, station, level,
             null, requirements);
+    }
+
+    /// <summary>Barding's materials with half as much again for each upgrade, as the player's armour has.</summary>
+    private static RequirementConfig[] Upgradable(RequirementConfig[] requirements)
+    {
+        RequirementConfig[] upgradable = new RequirementConfig[requirements.Length];
+        for (int i = 0; i < requirements.Length; i++)
+        {
+            RequirementConfig requirement = requirements[i];
+            upgradable[i] = new RequirementConfig(requirement.Item, requirement.Amount, Mathf.Max(1, requirement.Amount / 2), true);
+        }
+
+        return upgradable;
     }
 
     /// <summary>

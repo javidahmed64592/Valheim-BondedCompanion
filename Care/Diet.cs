@@ -62,6 +62,28 @@ internal static class Diet
         return Foods(species).TryGetValue((food ?? "").ToLowerInvariant(), out int tier) ? tier : 0;
     }
 
+    /// <summary>The foods in a kind of companion's diet with their tiers, lowest tier first, for the pet screen.</summary>
+    public static List<(GameObject Prefab, int Tier)> Menu(string species)
+    {
+        List<(GameObject Prefab, int Tier)> menu = [];
+        if (ObjectDB.instance == null)
+        {
+            return menu;
+        }
+
+        foreach (KeyValuePair<string, int> food in Foods(species))
+        {
+            GameObject prefab = ItemPrefab(food.Key);
+            if (prefab != null && prefab.GetComponent<ItemDrop>() != null)
+            {
+                menu.Add((prefab, food.Value));
+            }
+        }
+
+        menu.Sort((a, b) => a.Tier.CompareTo(b.Tier));
+        return menu;
+    }
+
     /// <summary>Whether the companion eats this item, from its diet or vanilla's list.</summary>
     public static bool Eats(MonsterAI ai, string species, ItemDrop.ItemData item)
     {

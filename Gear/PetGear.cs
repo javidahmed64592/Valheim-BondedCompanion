@@ -30,7 +30,8 @@ internal enum PetRole
 }
 
 /// <summary>
-/// A pet's gear, kept in its network data so every client sees it: one item per slot, by prefab name. Its owner puts
+/// A pet's gear, kept in its network data so every client sees it: one item per slot, by prefab name, with its
+/// quality. Its owner puts
 /// gear on by using the item on it, like a saddle, and takes it off from the pet screen; whatever comes off goes back
 /// to their inventory.
 /// </summary>
@@ -45,20 +46,37 @@ internal static class PetGear
         "bondedcompanion_gear_trinket".GetStableHashCode(),
     ];
 
+    private static readonly int[] QualityKeys =
+    [
+        "bondedcompanion_gear_collar_quality".GetStableHashCode(),
+        "bondedcompanion_gear_armour_quality".GetStableHashCode(),
+        "bondedcompanion_gear_trinket_quality".GetStableHashCode(),
+    ];
+
+    /// <summary>The suffix of a slot's quality in saved gear, as in "ArmourQuality".</summary>
+    private const string QualitySuffix = "Quality";
+
     public static string Get(ZDO zdo, GearSlot slot)
     {
         return zdo.GetString(Keys[(int)slot]);
     }
 
+    /// <summary>The quality of the gear in a slot, 1 for gear from before qualities were kept.</summary>
+    public static int Quality(ZDO zdo, GearSlot slot)
+    {
+        return Mathf.Max(1, zdo.GetInt(QualityKeys[(int)slot], 1));
+    }
+
     /// <summary>Puts <paramref name="prefab"/> in the slot, or empties it with "". The caller owns the ZDO.</summary>
-    public static void Set(ZDO zdo, GearSlot slot, string prefab)
+    public static void Set(ZDO zdo, GearSlot slot, string prefab, int quality = 1)
     {
         zdo.Set(Keys[(int)slot], prefab ?? "");
+        zdo.Set(QualityKeys[(int)slot], Mathf.Max(1, quality));
     }
 
     public static float Armour(ZDO zdo)
     {
-        return GearPrefabs.ArmourOf(Get(zdo, GearSlot.Armour));
+        return GearPrefabs.ArmourOf(Get(zdo, GearSlot.Armour), Quality(zdo, GearSlot.Armour));
     }
 
     public static PetRole Role(ZDO zdo)
@@ -101,8 +119,9 @@ internal static class PetGear
 
         nview.ClaimOwnership();
         string old = Get(zdo, slot);
-        Set(zdo, slot, prefab);
-        Give(player, old);
+        int oldQuality = Quality(zdo, slot);
+        Set(zdo, slot, prefab, item.m_quality);
+        Give(player, old, oldQuality);
         player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$bondedcompanion_gear_on",
             CompanionText.Name(zdo, null), item.m_shared.m_name));
         return true;
@@ -118,8 +137,9 @@ internal static class PetGear
         }
 
         CompanionKeeper.TakeOwnership(zdo);
+        int quality = Quality(zdo, slot);
         Set(zdo, slot, "");
-        Give(player, old);
+        Give(player, old, quality);
     }
 
     /// <summary>Takes all its gear off and gives it to the player, when they release it.</summary>
@@ -136,10 +156,10 @@ internal static class PetGear
     {
         foreach (GearSlot slot in Slots)
         {
-            GameObject prefab = ItemPrefab(Get(zdo, slot));
-            if (prefab != null)
+            ItemDrop.ItemData item = Item(Get(zdo, slot), Quality(zdo, slot));
+            if (item != null)
             {
-                _ = Object.Instantiate(prefab, position + Vector3.up, Quaternion.identity);
+                _ = ItemDrop.DropItem(item, 1, position + Vector3.up, Quaternion.identity);
             }
         }
     }
@@ -154,6 +174,11 @@ internal static class PetGear
             if (prefab.Length > 0)
             {
                 gear[slot.ToString()] = prefab;
+                int quality = Quality(zdo, slot);
+                if (quality > 1)
+                {
+                    gear[slot + QualitySuffix] = quality.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
             }
         }
 
@@ -165,7 +190,12 @@ internal static class PetGear
     {
         foreach (GearSlot slot in Slots)
         {
-            Set(zdo, slot, gear != null && gear.TryGetValue(slot.ToString(), out string prefab) ? prefab : "");
+            string prefab = gear != null && gear.TryGetValue(slot.ToString(), out string saved) ? saved : "";
+            int quality = gear != null && gear.TryGetValue(slot + QualitySuffix, out string text)
+                && int.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int value)
+                ? value
+                : 1;
+            Set(zdo, slot, prefab, quality);
         }
     }
 
@@ -174,18 +204,35 @@ internal static class PetGear
         return string.IsNullOrEmpty(prefab) || ObjectDB.instance == null ? null : ObjectDB.instance.GetItemPrefab(prefab);
     }
 
-    private static void Give(Player player, string prefab)
+    /// <summary>One of an item at a quality, ready to give or drop, or null if there's no such item.</summary>
+    private static ItemDrop.ItemData Item(string prefab, int quality)
     {
-        GameObject item = ItemPrefab(prefab);
+        GameObject itemPrefab = ItemPrefab(prefab);
+        if (itemPrefab == null || !itemPrefab.TryGetComponent(out ItemDrop drop))
+        {
+            return null;
+        }
+
+        ItemDrop.ItemData item = drop.m_itemData.Clone();
+        item.m_dropPrefab = itemPrefab;
+        item.m_stack = 1;
+        item.m_quality = Mathf.Clamp(quality, 1, Mathf.Max(1, item.m_shared.m_maxQuality));
+        item.m_durability = item.GetMaxDurability();
+        return item;
+    }
+
+    private static void Give(Player player, string prefab, int quality)
+    {
+        ItemDrop.ItemData item = Item(prefab, quality);
         if (item == null)
         {
             return;
         }
 
-        if (!player.GetInventory().AddItem(item, 1))
+        if (!player.GetInventory().AddItem(item))
         {
             // No room: it lands at their feet.
-            _ = Object.Instantiate(item, player.transform.position + Vector3.up, Quaternion.identity);
+            _ = ItemDrop.DropItem(item, 1, player.transform.position + Vector3.up, Quaternion.identity);
         }
     }
 }

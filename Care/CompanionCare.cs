@@ -114,7 +114,7 @@ internal static class CompanionCare
     /// <summary>Inside a HomeBubble that pauses timers, the companion's care wears off no faster than the player's.</summary>
     private static void HoldTimers(ZDO zdo, float seconds)
     {
-        long ticks = System.TimeSpan.FromSeconds(seconds).Ticks;
+        long ticks = CareZdo.Hold(zdo, seconds);
         int tier = CareZdo.WellFedTier(zdo);
         if (tier > 0)
         {
