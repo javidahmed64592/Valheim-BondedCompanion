@@ -6,9 +6,11 @@ namespace BondedCompanion.Riding;
 
 /// <summary>
 /// Riding, the attack button (left click) makes the mount do its light attack and the secondary attack button (middle
-/// click) its heavy one, toward where you look: a lox bites or stomps, an asksvin bites or headbutts, a moose gores
-/// or sweeps with its horns. Each costs the mount's stamina, a heavy attack more. The attacks are the animal's own,
-/// so they hit as hard as when it fights on its own, bond and rest included.
+/// click) its heavy one, toward where you look: a lox bites or stomps, an asksvin bites or headbutts, a moose rears
+/// and stamps or sweeps with its horns. While running, the light attack of the agile mounts becomes a running one: an asksvin
+/// pounces, a moose charges with its horns. A lox has none: too heavy to fight on the move, it stops to attack.
+/// Each costs the mount's stamina, a heavy or running attack more. The attacks are the animal's own, so they hit as
+/// hard as when it fights on its own, bond and rest included.
 /// </summary>
 internal static class MountAttacks
 {
@@ -16,14 +18,18 @@ internal static class MountAttacks
 
     /// <summary>Mount stamina an attack costs, out of 100.</summary>
     private const float LightStamina = 8f;
+    private const float RunningStamina = 15f;
     private const float HeavyStamina = 18f;
 
-    /// <summary>Each mount's light and heavy attack: the item names of its natural weapons.</summary>
-    private static readonly Dictionary<string, (string Light, string Heavy)> Weapons = new()
+    /// <summary>Vanilla's Sadle.Speed for running.</summary>
+    private const int Run = 2;
+
+    /// <summary>Each mount's light, heavy and running attack: the item names of its natural weapons; a lox has no running one.</summary>
+    private static readonly Dictionary<string, (string Light, string Heavy, string Running)> Weapons = new()
     {
-        ["Lox"] = ("lox_bite", "lox_stomp"),
-        ["Asksvin"] = ("Asksvin_Bite", "Asksvin_Headbutt"),
-        ["Moose"] = ("moose_horns", "moose_horns_sweep"),
+        ["Lox"] = ("lox_bite", "lox_stomp", null),
+        ["Asksvin"] = ("Asksvin_Bite", "Asksvin_Headbutt", "Asksvin_Pounce"),
+        ["Moose"] = ("moose_hooves", "moose_horns_sweep", "moose_horns"),
     };
 
     /// <summary>After a saddle wakes: it listens for its rider's attacks.</summary>
@@ -50,18 +56,27 @@ internal static class MountAttacks
         secondaryAttackHold = false;
     }
 
-    /// <summary>On the mount's owner: it turns to where its rider looks and attacks, if it isn't already and has the stamina.</summary>
+    /// <summary>
+    /// On the mount's owner: it turns to where its rider looks and attacks, if it isn't already and has the stamina; a
+    /// light attack while running is the running one, where the mount has one.
+    /// </summary>
     private static void Attack(Sadle saddle, bool heavy, Vector3 look)
     {
         Character mount = saddle.m_character;
         if (!saddle.m_nview.IsOwner() || mount is not Humanoid humanoid || mount.IsDead() || mount.InAttack()
-            || !Weapons.TryGetValue(Utils.GetPrefabName(mount.gameObject), out (string Light, string Heavy) names))
+            || !Weapons.TryGetValue(Utils.GetPrefabName(mount.gameObject), out (string Light, string Heavy, string Running) names))
         {
             return;
         }
 
-        float stamina = heavy ? HeavyStamina : LightStamina;
-        ItemDrop.ItemData weapon = Find(humanoid, heavy ? names.Heavy : names.Light);
+        bool running = !heavy && names.Running != null && (int)saddle.m_speed == Run && saddle.m_controlDir != Vector3.zero;
+        (string name, float stamina) = (heavy, running) switch
+        {
+            (true, _) => (names.Heavy, HeavyStamina),
+            (_, true) => (names.Running, RunningStamina),
+            _ => (names.Light, LightStamina),
+        };
+        ItemDrop.ItemData weapon = Find(humanoid, name);
         if (weapon == null || !saddle.HaveStamina(stamina))
         {
             return;

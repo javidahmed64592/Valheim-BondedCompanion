@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- **Mounted attacks:** riding a lox, asksvin or moose, left click makes it attack where you look and middle click does its heavy attack (lox bite / stomp, asksvin bite / headbutt, moose horns / horn sweep), for 8 and 18 of its stamina. Your own attack buttons no longer do anything while you ride.
+- **Mounted attacks:** riding a lox, asksvin or moose, left click makes it attack where you look and middle click does its heavy attack (lox bite / stomp, asksvin bite / headbutt, moose hooves / horn sweep), for 8 and 18 of its stamina. Your own attack buttons no longer do anything while you ride.
+  - While running, left click is a running attack on the agile mounts: the asksvin pounces, the moose charges with its horns (15 stamina). A lox stops while it attacks.
+  - Q (auto run) makes your mount walk on toward where you look, running while you hold Shift, until you press a movement key or Q again.
 - **New roles:** two new collars, and the guardian becomes the healer. All five collars are made at the workbench from 4 leather scraps and one more item: bone fragments (hunter), raspberries (healer), dandelions (forager), feathers (scout) or deer hide (hauler). Numbers go from bond level 1 to 10; settings under `[Roles]`.
   - **Healer** (was the guardian; guardian's collars you have become healer's collars): still takes a share of the damage aimed at you and charges what's after you first, and now heals you 1 to 3 health a second while you're hurt and it's within 10 to 19 m. At home, it heals your hurt pets around its bed and their injuries heal twice as fast, instead of fighting. `Guardian Damage Share` and `Guardian Range` are now `Healer Damage Share` and `Healer Range`.
   - **Scout:** every wild creature within 60 to 96 m of it shows on your minimap, calm or not, you move 5% to 10% faster while it's within 30 m, and it growls when something starts hunting you (the guardian's warning). At home, it keeps watch for 40 to 76 m around its bed: enemies there show on your minimap, it growls when a new one comes near, and it rallies your pets at home to defend together.

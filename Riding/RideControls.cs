@@ -8,8 +8,10 @@ namespace BondedCompanion.Riding;
 /// Riding any saddled animal (lox, asksvin, moose) the way you walk. Vanilla latches its speed: W starts it walking
 /// and it keeps going, S stops it, Shift sets it running, A and D do nothing, and Space throws you off. Here the
 /// mount goes where you hold the keys, relative to the camera, turning to face that way: W, A, S and D like on foot,
-/// Shift to run while held, and nothing held stops it. Space makes it jump, or a lox charge, and the attack buttons
-/// make it attack (<see cref="MountAttacks"/>); E gets you off, as in vanilla. Blocking
+/// Shift to run while held, and nothing held stops it. Q (auto run) toggles walking on toward where you look, and
+/// Shift still runs; a movement key or Q again takes back over. Space makes it jump, or a lox charge, and the attack
+/// buttons make it attack (<see cref="MountAttacks"/>); a lox stands still while it attacks. E gets you off, as in
+/// vanilla. Blocking
 /// while still turns it to face where you look, as in vanilla.
 /// <para>
 /// A pet is only ridden by its owner, and only as their follower: getting on a pet at home takes it along, as H does,
@@ -23,6 +25,14 @@ internal static class RideControls
 
     /// <summary>The speed this client last sent to its mount.</summary>
     private static int _lastSpeed;
+
+    /// <summary>Whether the local rider's mount walks on by itself (Q), and whether Q was held last frame.</summary>
+    private static bool _autoWalk;
+    private static bool _autoRunHeld;
+
+    /// <summary>Whether Shift was held last frame, and with vanilla's toggle-run option, whether auto walk runs.</summary>
+    private static bool _runHeld;
+    private static bool _autoRunning;
 
     /// <summary>Mount stamina a jump costs, out of 100.</summary>
     private const float JumpStamina = 10f;
@@ -47,7 +57,7 @@ internal static class RideControls
     /// In place of vanilla's controls, on the rider's client: sends where to go, whether to run, and the rider's skill
     /// to the mount's owner, through vanilla's own RPC. Returns false to skip vanilla.
     /// </summary>
-    public static bool ApplyControls(Sadle saddle, Vector3 moveDir, Vector3 lookDir, bool run, bool block)
+    public static bool ApplyControls(Sadle saddle, Vector3 moveDir, Vector3 lookDir, bool run, bool autoRun, bool block)
     {
         Player player = Player.m_localPlayer;
         if (player == null || !saddle.m_nview.IsValid())
@@ -62,8 +72,31 @@ internal static class RideControls
         Vector3 direction = (forward * moveDir.z) + (right * moveDir.x);
         direction.y = 0f;
 
-        int speed;
+        // Vanilla passes Q while it's held: a press toggles auto walk, and a movement key ends it.
+        if (autoRun && !_autoRunHeld)
+        {
+            _autoWalk = !_autoWalk;
+        }
+
+        _autoRunHeld = autoRun;
         if (direction.sqrMagnitude > 0.01f)
+        {
+            _autoWalk = false;
+        }
+        else if (_autoWalk)
+        {
+            direction = forward;
+            run = AutoWalkRuns();
+        }
+
+        int speed;
+        if (Charge.Charges(saddle.m_character) && saddle.m_character.InAttack())
+        {
+            // A lox is too heavy to fight on the move: it stands its ground while it bites or stomps.
+            direction = forward;
+            speed = Stop;
+        }
+        else if (direction.sqrMagnitude > 0.01f)
         {
             direction.Normalize();
             speed = run ? Run : Walk;
@@ -91,12 +124,30 @@ internal static class RideControls
         return false;
     }
 
+    /// <summary>
+    /// Whether auto walk runs: Shift held, or toggled with vanilla's toggle-run option. Vanilla's controller drops run
+    /// while no movement key is held (it only keeps it for the player's own auto run), so it's read here.
+    /// </summary>
+    private static bool AutoWalkRuns()
+    {
+        bool held = ZInput.GetButton("Run") || ZInput.GetButton("JoyRun");
+        if (held && !_runHeld)
+        {
+            _autoRunning = !_autoRunning;
+        }
+
+        _runHeld = held;
+        return ZInput.ToggleRun ? _autoRunning : held;
+    }
+
     /// <summary>When the local player gets on: tells them how jumping and getting off work now.</summary>
     public static void AfterMounted(Sadle saddle, bool granted)
     {
         Player player = Player.m_localPlayer;
         if (granted && player != null)
         {
+            _autoWalk = false;
+            _autoRunning = false;
             string hint = Charge.Charges(saddle.m_character) ? "$bondedcompanion_ride_hint_charge" : "$bondedcompanion_ride_hint";
             player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize(hint));
         }
