@@ -6,6 +6,7 @@
   - Elements, for those your barding doesn't cover, 40% less of that damage: ember (fire), bog (poison), frost and storm (lightning).
   - Strength charm (+10% health and damage), bond charm (bond grows 25% faster) and saddlebags (one more pouch row).
   - Your own vanilla trinkets (health, stamina, resist and swim): the pet's adrenaline fills as it fights and the trinket's burst starts on it, as for a player. `Charm Adrenaline Per Hit` under `[Gear]`.
+  - Item tooltips (inventory, crafting and the pet screen) say who wears an item: "Worn by: your pets" or "you and your pets".
 - **Biome barding:** each barding resists the danger of its biome: leather slash, bronze blunt, iron poison, silver frost and padded pierce (20% off), then two types for the last three: carapace pierce and blunt against seekers and soldiers (25%), flametal pierce and fire for the Ashlands (30%), gilded frost and blunt for the Deep North (35%). Each upgrade adds 10%. The barding card and tooltips show it.
 - **Petting several pets:** each of your pets can be comforted on its own. Before, being comforted by one pet stopped petting any other from comforting it (or giving bond experience) until it wore off.
 - **Barding upgrades:** barding upgrades at its station like your own armour, up to quality 4, for 2 more armour each time. Gear on a pet keeps its quality, so a Dvergr circlet comes back at the quality it went on.

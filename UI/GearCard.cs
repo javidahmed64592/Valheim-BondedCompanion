@@ -263,7 +263,8 @@ internal sealed class GearCard
             text += "\n\n" + recipe;
         }
 
-        return text + "\n\n<color=" + ScreenParts.Hex(ScreenParts.Dim) + ">" + Localization.instance.Localize("$bondedcompanion_screen_use_hint") + "</color>";
+        return text + "\n\n" + WhoWears.LineFor(prefab) + "\n<color=" + ScreenParts.Hex(ScreenParts.Dim) + ">"
+            + Localization.instance.Localize("$bondedcompanion_screen_use_hint") + "</color>";
     }
 
     private static ItemDrop Drop(string prefab)

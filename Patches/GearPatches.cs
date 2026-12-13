@@ -68,3 +68,23 @@ internal static class Menu_Update_Patch
         return !PetScreen.HoldsEscape;
     }
 }
+
+/// <summary>Item tooltips say who can wear pet gear, your trinkets and helmets with a light: your pets, or you and your pets.</summary>
+[HarmonyPatch(
+    typeof(ItemDrop.ItemData),
+    nameof(ItemDrop.ItemData.GetTooltip),
+    [typeof(ItemDrop.ItemData), typeof(int), typeof(bool), typeof(float), typeof(int), typeof(bool)])]
+[Feature(Features.Gear)]
+internal static class ItemData_GetTooltip_WhoWearsPatch
+{
+    private static void Postfix(ItemDrop.ItemData item, ref string __result)
+    {
+        using SlowCalls.Timer timer = SlowCalls.Time("ItemData_GetTooltip_WhoWears");
+
+        string line = WhoWears.Line(item);
+        if (line.Length > 0)
+        {
+            __result = __result.TrimEnd('\n') + "\n\n" + line;
+        }
+    }
+}
