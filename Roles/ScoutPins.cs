@@ -6,7 +6,7 @@ namespace BondedCompanion.Roles;
 
 /// <summary>
 /// The minimap pins a scout shows: a red dot for each enemy and a green one for each animal, or, from a set bond level,
-/// the creature's own trophy, so you can tell exactly what's nearby. A creature without a trophy keeps its dot.
+/// the creature's own trophy at double size, so you can tell exactly what's nearby. A creature without a trophy keeps its dot.
 /// </summary>
 internal static class ScoutPins
 {
@@ -49,12 +49,11 @@ internal static class ScoutPins
             Sprite icon = Icon(player, creature, entry.Value);
             if (pin.m_icon != icon)
             {
-                // The minimap sets the icon's sprite when it makes the pin's element, and tints it white every frame.
+                // The minimap only sets the sprite and size when it makes the pin's marker (and tints it white every
+                // frame), so the marker is dropped for the next update to make again. Trophies show at double size.
                 pin.m_icon = icon;
-                if (pin.m_iconElement != null)
-                {
-                    pin.m_iconElement.sprite = icon;
-                }
+                pin.m_doubleSize = icon != _enemyDot && icon != _animalDot;
+                minimap.DestroyPinMarker(pin);
             }
         }
 
