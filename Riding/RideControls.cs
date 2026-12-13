@@ -8,7 +8,8 @@ namespace BondedCompanion.Riding;
 /// Riding any saddled animal (lox, asksvin, moose) the way you walk. Vanilla latches its speed: W starts it walking
 /// and it keeps going, S stops it, Shift sets it running, A and D do nothing, and Space throws you off. Here the
 /// mount goes where you hold the keys, relative to the camera, turning to face that way: W, A, S and D like on foot,
-/// Shift to run while held, and nothing held stops it. Space makes it jump, or a lox charge; E gets you off, as in vanilla. Blocking
+/// Shift to run while held, and nothing held stops it. Space makes it jump, or a lox charge, and the attack buttons
+/// make it attack (<see cref="MountAttacks"/>); E gets you off, as in vanilla. Blocking
 /// while still turns it to face where you look, as in vanilla.
 /// <para>
 /// A pet is only ridden by its owner, and only as their follower: getting on a pet at home takes it along, as H does,
@@ -39,6 +40,7 @@ internal static class RideControls
     public static void AfterAwake(Sadle saddle)
     {
         saddle.m_nview.Register(JumpRpc, _ => Jump(saddle));
+        MountAttacks.AfterAwake(saddle);
     }
 
     /// <summary>
@@ -100,14 +102,25 @@ internal static class RideControls
         }
     }
 
-    /// <summary>Before the local player's controls apply: riding, Space makes the mount jump instead of throwing you off.</summary>
-    public static void BeforeSetControls(Player player, ref bool jump)
+    /// <summary>
+    /// Before the local player's controls apply: riding, Space makes the mount jump instead of throwing you off, and the
+    /// attack buttons make it attack (see <see cref="MountAttacks"/>).
+    /// </summary>
+    public static void BeforeSetControls(Player player, ref bool jump, ref bool attack, ref bool attackHold,
+        ref bool secondaryAttack, ref bool secondaryAttackHold)
     {
-        if (jump && player.GetDoodadController() is Sadle saddle && saddle.IsValid())
+        if (player.GetDoodadController() is not Sadle saddle || !saddle.IsValid())
+        {
+            return;
+        }
+
+        if (jump)
         {
             jump = false;
             saddle.m_nview.InvokeRPC(JumpRpc);
         }
+
+        MountAttacks.BeforeSetControls(player, saddle, ref attack, ref attackHold, ref secondaryAttack, ref secondaryAttackHold);
     }
 
     /// <summary>
