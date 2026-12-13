@@ -79,8 +79,17 @@ internal static class Pouch
         return Mathf.Clamp(BaseRows(species) + extra, 1, MaxRows);
     }
 
-    /// <summary>The rows this pet's pouch has now: from its species and bond, and never fewer than it had before.</summary>
+    /// <summary>
+    /// The rows this pet's pouch has now: from its species and bond, never fewer than it had before, and one more while
+    /// it wears saddlebags.
+    /// </summary>
     public static int Rows(ZDO zdo)
+    {
+        return Mathf.Min(MaxRows, BaseRows(zdo) + PetCharms.ExtraRows(zdo));
+    }
+
+    /// <summary>Its rows without saddlebags, which is what's remembered on the pet.</summary>
+    private static int BaseRows(ZDO zdo)
     {
         GameObject prefab = zdo != null && ZNetScene.instance != null ? ZNetScene.instance.GetPrefab(zdo.GetPrefab()) : null;
         int rows = prefab != null ? Rows(prefab.name, Bond.Level(zdo)) : 1;
@@ -119,17 +128,32 @@ internal static class Pouch
     {
         Inventory inventory = container.GetInventory();
         int rows = Rows(zdo);
-        if (zdo.IsOwner() && zdo.GetInt(RowsKey) < rows)
+        int baseRows = BaseRows(zdo);
+        if (zdo.IsOwner() && zdo.GetInt(RowsKey) < baseRows)
         {
-            zdo.Set(RowsKey, rows);
+            zdo.Set(RowsKey, baseRows);
         }
 
-        if (inventory != null && inventory.m_height < rows)
+        // Grows with the bond or saddlebags; shrinks only when saddlebags come off, which needs their row empty.
+        if (inventory != null && (inventory.m_height < rows || (inventory.m_height > rows && Fits(inventory, rows))))
         {
             container.m_height = rows;
             inventory.m_height = rows;
             inventory.Changed();
         }
+    }
+
+    private static bool Fits(Inventory inventory, int rows)
+    {
+        foreach (ItemDrop.ItemData item in inventory.GetAllItems())
+        {
+            if (item.m_gridPos.y >= rows)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>The companion's pouch, made if it hasn't one yet.</summary>
@@ -173,12 +197,42 @@ internal static class Pouch
         return Items(zdo).Count > 0;
     }
 
+    /// <summary>
+    /// The pouch's saved items: a container keeps them as a byte array in its network data, or as text from before the
+    /// game changed that. Null when it's empty.
+    /// </summary>
+    private static byte[] Data(ZDO zdo)
+    {
+        if (zdo == null)
+        {
+            return null;
+        }
+
+        byte[] data = zdo.GetByteArray(ZDOVars.s_items);
+        if (data is { Length: > 0 })
+        {
+            return data;
+        }
+
+        string text = zdo.GetString(ZDOVars.s_items);
+        return text.Length > 0 ? new ZPackage(text).GetArray() : null;
+    }
+
+    /// <summary>Saves an inventory as the pouch's items, as a container does.</summary>
+    private static void SetData(ZDO zdo, Inventory inventory)
+    {
+        ZPackage package = new();
+        inventory.Save(package);
+        zdo.Set(ZDOVars.s_items, package.GetArray());
+        zdo.Set(ZDOVars.s_items, "");
+    }
+
     /// <summary>The items in the pouch, read from the network data.</summary>
     public static List<ItemDrop.ItemData> Items(ZDO zdo)
     {
-        string data = zdo != null ? zdo.GetString(ZDOVars.s_items) : "";
+        byte[] data = Data(zdo);
         Inventory inventory = new("", null, Width, Rows(zdo));
-        if (data.Length > 0)
+        if (data != null)
         {
             inventory.Load(new ZPackage(data));
         }
@@ -186,9 +240,11 @@ internal static class Pouch
         return inventory.GetAllItems();
     }
 
+    /// <summary>The pouch's items as text, for saving the pet with its owner's character.</summary>
     public static string Save(ZDO zdo)
     {
-        return zdo.GetString(ZDOVars.s_items);
+        byte[] data = Data(zdo);
+        return data != null ? new ZPackage(data).GetBase64() : "";
     }
 
     /// <summary>Puts saved items back in the pouch, keeping at least as many rows as they fill.</summary>
@@ -201,18 +257,19 @@ internal static class Pouch
 
         Inventory inventory = new("", null, Width, MaxRows);
         inventory.Load(new ZPackage(data));
+        SetData(zdo, inventory);
         int used = 0;
         foreach (ItemDrop.ItemData item in inventory.GetAllItems())
         {
             used = Mathf.Max(used, item.m_gridPos.y + 1);
         }
 
+        // Saddlebags were put back on first; their row isn't remembered as the pouch's own.
+        used -= PetCharms.ExtraRows(zdo);
         if (used > zdo.GetInt(RowsKey))
         {
             zdo.Set(RowsKey, used);
         }
-
-        zdo.Set(ZDOVars.s_items, data);
     }
 
     /// <summary>Opens the pouch for the local player.</summary>
@@ -233,7 +290,7 @@ internal static class Pouch
             return;
         }
 
-        zdo.Set(ZDOVars.s_items, "");
+        SetData(zdo, new Inventory("", null, Width, 1));
         ZNetView view = ZNetScene.instance.FindInstance(zdo);
         Container container = view != null ? view.transform.Find(ChildName)?.GetComponent<Container>() : null;
         container?.GetInventory()?.RemoveAll();

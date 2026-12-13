@@ -21,19 +21,19 @@ namespace BondedCompanion.UI;
 /// </summary>
 internal static class PetScreen
 {
-    private const float Width = 920f;
-    private const float Height = 750f;
+    private const float Width = 1140f;
+    private const float Height = 730f;
 
-    /// <summary>The space between boxes, and the width of each of the three columns the boxes line up on.</summary>
+    /// <summary>The space between boxes, and the width of each of the four columns the gear cards and stats line up on.</summary>
     private const float Gap = 10f;
-    private const float Column = (Width - (2 * Padding) - (2 * Gap)) / 3f;
+    private const float Column = (Width - (2 * Padding) - (3 * Gap)) / 4f;
 
     /// <summary>The care box's own padding, and the width of the columns inside it.</summary>
     private const int CarePadding = 10;
     private const float CareColumn = (Width - (2 * Padding) - (2 * CarePadding) - (2 * Gap)) / 3f;
     private const int Padding = 20;
     private const float StatsHeight = 106f;
-    private const float CareHeight = 164f;
+    private const float CareHeight = 146f;
     private const float FoodSize = 28f;
     private const int FoodsPerTier = 8;
     private const float RefreshInterval = 0.5f;
@@ -436,9 +436,9 @@ internal static class PetScreen
         ScreenParts.Size(stats, height: StatsHeight);
         stats.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
 
-        // The bars span the first two columns and the numbers the third, lining up with the gear cards below.
+        // The bars span the first three columns and the numbers the fourth, lining up with the gear cards below.
         GameObject bars = ScreenParts.Group(stats.transform, "Bars", vertical: true, spacing: 8f, box: true, padding: 10);
-        ScreenParts.Size(bars, width: (2 * Column) + Gap, height: StatsHeight);
+        ScreenParts.Size(bars, width: (3 * Column) + (2 * Gap), height: StatsHeight);
         // Health above the bond, as the bars over its head are.
         _health = new ScreenParts.Bar(bars.transform, ScreenParts.HealthColour, 26f, 16);
         _bond = new ScreenParts.Bar(bars.transform, ScreenParts.BondColour, 26f, 16);
@@ -476,15 +476,21 @@ internal static class PetScreen
         // A box per tier of food: its name, what it does, and the foods in it.
         GameObject diet = ScreenParts.Group(care.transform, "Diet", vertical: false, spacing: Gap);
         diet.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
-        ScreenParts.Size(diet, height: 80f);
+        ScreenParts.Size(diet, height: 62f);
         for (int tier = 1; tier <= 3; tier++)
         {
             GameObject group = ScreenParts.Group(diet.transform, "Tier" + tier, vertical: true, spacing: 3f, box: true, padding: 6);
-            ScreenParts.Size(group, width: CareColumn, height: 80f);
-            Text label = ScreenParts.Label(group.transform, "", 15, ScreenParts.Dim, TextAnchor.MiddleLeft, bold: true);
-            ScreenParts.Size(label.gameObject, height: 18f);
-            Text effect = ScreenParts.Label(group.transform, "", 13, ScreenParts.Dim, TextAnchor.MiddleLeft);
-            ScreenParts.Size(effect.gameObject, height: 16f);
+            ScreenParts.Size(group, width: CareColumn, height: 62f);
+
+            // The tier's name, and on the same line how long it keeps the pet well fed and its health bonus.
+            GameObject heading = ScreenParts.Group(group.transform, "Heading", vertical: false, spacing: 6f);
+            ScreenParts.Size(heading, height: 18f);
+            Text label = ScreenParts.Label(heading.transform, "", 15, ScreenParts.Dim, TextAnchor.MiddleLeft, bold: true);
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            ScreenParts.Size(label.gameObject, flexibleWidth: 1f);
+            Text effect = ScreenParts.Label(heading.transform, "", 13, ScreenParts.Dim, TextAnchor.MiddleRight);
+            effect.horizontalOverflow = HorizontalWrapMode.Overflow;
+            ScreenParts.Size(effect.gameObject, width: 130f);
             GameObject row = ScreenParts.Group(group.transform, "Foods", vertical: false, spacing: 3f);
             ScreenParts.Size(row, height: FoodSize);
             ScreenParts.ItemIcon[] icons = new ScreenParts.ItemIcon[FoodsPerTier];

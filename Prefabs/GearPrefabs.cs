@@ -12,14 +12,15 @@ using UnityEngine.Rendering;
 namespace BondedCompanion.Prefabs;
 
 /// <summary>
-/// The pet gear: a collar for each role and barding for each biome's armour tier, crafted at the usual stations. Each
-/// is a clone of a vanilla item for its look and icon, made into a plain item so a player can't wear it. Trinkets are
-/// vanilla items with a light, such as the Dvergr circlet.
+/// The pet gear: a collar for each role, barding for each biome's armour tier and charms, crafted at the usual
+/// stations. Each is a clone of a vanilla item for its look and icon, made into a plain item so a player can't wear
+/// it. A pet can also wear the player's own vanilla trinkets as its charm, and helmets with a light, such as the
+/// Dvergr circlet.
 /// </summary>
 internal static class GearPrefabs
 {
     private readonly struct Item(string prefab, string copyOf, GearSlot slot, PetRole role, float armour, HitData.DamageType resists,
-        float resistance, string station, int level, Color? colour, RequirementConfig[] requirements)
+        float resistance, string station, int level, Color? colour, RequirementConfig[] requirements, PetCharm charm = PetCharm.None)
     {
         public string Prefab { get; } = prefab;
         public string CopyOf { get; } = copyOf;
@@ -40,6 +41,9 @@ internal static class GearPrefabs
         public Color? Colour { get; } = colour;
 
         public RequirementConfig[] Requirements { get; } = requirements;
+
+        /// <summary>For a charm, which one it is.</summary>
+        public PetCharm Charm { get; } = charm;
     }
 
     private const string Workbench = "piece_workbench";
@@ -61,7 +65,55 @@ internal static class GearPrefabs
         Barding("carapace", "ArmorCarapaceChest", 46f, HitData.DamageType.Pierce | HitData.DamageType.Blunt, 0.25f, BlackForge, 1, new("Carapace", 12), new("ScaleHide", 4)),
         Barding("flametal", "ArmorFlametalChest", 54f, HitData.DamageType.Pierce | HitData.DamageType.Fire, 0.3f, BlackForge, 3, new("FlametalNew", 8), new("AskHide", 4)),
         Barding("gold", "ArmorDeepNorthHeavyChest", 62f, HitData.DamageType.Frost | HitData.DamageType.Blunt, 0.35f, BlackForge, 4, new("Gold", 10), new("SealHide", 4)),
+
+        // Charms: an element its barding may lack, or a specialty. A pet wears one, so each is a choice.
+        Charm(PetCharm.Ember, HitData.DamageType.Fire, new Color(1f, 0.45f, 0.15f), Forge, 1, new("SurtlingCore", 2), new("Bronze", 2)),
+        Charm(PetCharm.Bog, HitData.DamageType.Poison, new Color(0.45f, 0.75f, 0.25f), Workbench, 2, new("Bloodbag", 3), new("Guck", 2)),
+        Charm(PetCharm.Frost, HitData.DamageType.Frost, new Color(0.55f, 0.85f, 1f), Workbench, 3, new("FreezeGland", 3), new("WolfPelt", 2)),
+        Charm(PetCharm.Storm, HitData.DamageType.Lightning, new Color(1f, 0.9f, 0.3f), Forge, 3, new("Thunderstone", 1), new("Silver", 4)),
+        Charm(PetCharm.Strength, 0, new Color(0.85f, 0.2f, 0.2f), Forge, 2, new("TrollHide", 4), new("Iron", 4)),
+        Charm(PetCharm.Bond, 0, new Color(0.72f, 0.5f, 1f), Workbench, 2, new("Honey", 4), new("LeatherScraps", 2)),
+        new("bondedcompanion_charm_saddlebags", "SaddleLox", GearSlot.Charm, PetRole.None, 0f, 0, 0f, Workbench, 2, null,
+            [new("LeatherScraps", 10), new("DeerHide", 4), new("BronzeNails", 10)], PetCharm.Saddlebags),
     ];
+
+    /// <summary>
+    /// The player's trinkets a pet can wear as its charm, firing their burst when its adrenaline fills in a fight. Not
+    /// the eitr ones (pets have none), nor those that add damage, which the strength charm covers.
+    /// </summary>
+    private static readonly string[] VanillaCharms =
+    [
+        "TrinketBronzeHealth", "TrinketIronHealth", "TrinketBloodGoldHealth", "TrinketFlametalStaminaHealth",
+        "TrinketSilverResist", "TrinketChitinSwim", "TrinketBronzeStamina", "TrinketIronStamina", "TrinketBloodGoldStamina",
+    ];
+
+    /// <summary>What a charm resists, and how much.</summary>
+    public const float CharmResistance = 0.4f;
+
+    /// <summary>The strength charm's extra health and damage, and the bond charm's extra bond experience.</summary>
+    public const float StrengthBonus = 0.1f;
+
+    public const float BondBonus = 0.25f;
+
+    /// <summary>Whether a prefab is a vanilla trinket a pet can wear as its charm.</summary>
+    public static bool IsVanillaCharm(string prefab)
+    {
+        return System.Array.IndexOf(VanillaCharms, prefab) >= 0;
+    }
+
+    /// <summary>Which of our charms a prefab is, or None.</summary>
+    public static PetCharm CharmOf(string prefab)
+    {
+        return ByPrefab.TryGetValue(prefab ?? "", out Item item) ? item.Charm : PetCharm.None;
+    }
+
+    /// <summary>The element a charm resists (0 for none) and the share taken away.</summary>
+    public static (HitData.DamageType Type, float Share) CharmResistanceOf(string prefab)
+    {
+        return ByPrefab.TryGetValue(prefab ?? "", out Item item) && item.Charm != PetCharm.None && item.Resists != 0
+            ? (item.Resists, CharmResistance)
+            : (0, 0f);
+    }
 
     private static readonly Dictionary<string, Item> ByPrefab = [];
     private static readonly Dictionary<string, bool> Trinkets = [];
@@ -92,7 +144,7 @@ internal static class GearPrefabs
     /// <summary>The damage a piece of barding resists (flags, 0 for none) and the share of each taken away at a quality.</summary>
     public static (HitData.DamageType Type, float Share) ResistanceOf(string prefab, int quality = 1)
     {
-        return ByPrefab.TryGetValue(prefab ?? "", out Item item) && item.Resists != 0
+        return ByPrefab.TryGetValue(prefab ?? "", out Item item) && item.Slot == GearSlot.Armour && item.Resists != 0
             ? (item.Resists, item.Resistance + (ResistancePerLevel * (Mathf.Clamp(quality, 1, BardingMaxQuality) - 1)))
             : (0, 0f);
     }
@@ -121,6 +173,17 @@ internal static class GearPrefabs
                 if (item.Slot == slot)
                 {
                     options.Add(item.Prefab);
+                }
+            }
+
+            if (slot == GearSlot.Charm && ObjectDB.instance != null)
+            {
+                foreach (string charm in VanillaCharms)
+                {
+                    if (ObjectDB.instance.GetItemPrefab(charm) != null)
+                    {
+                        options.Add(charm);
+                    }
                 }
             }
 
@@ -208,6 +271,13 @@ internal static class GearPrefabs
     {
         return new Item("bondedcompanion_collar_" + role.ToString().ToLowerInvariant(), "BeltStrength", GearSlot.Collar,
             role, 0f, 0, 0f, Workbench, 1, colour, [new RequirementConfig("LeatherScraps", 4), extra]);
+    }
+
+    private static Item Charm(PetCharm charm, HitData.DamageType resists, Color colour, string station, int level,
+        params RequirementConfig[] requirements)
+    {
+        return new Item("bondedcompanion_charm_" + charm.ToString().ToLowerInvariant(), "TrinketBronzeHealth", GearSlot.Charm,
+            PetRole.None, 0f, resists, resists != 0 ? CharmResistance : 0f, station, level, colour, requirements, charm);
     }
 
     private static Item Barding(string tier, string copyOf, float armour, HitData.DamageType resists, float resistance, string station,

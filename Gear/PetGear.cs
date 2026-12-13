@@ -16,8 +16,24 @@ internal enum GearSlot
     /// <summary>Barding: protects it.</summary>
     Armour = 1,
 
-    /// <summary>Something it wears for its effect, such as a light.</summary>
+    /// <summary>On its head: a helmet with a light. (Named Trinket in saves from before charms.)</summary>
     Trinket = 2,
+
+    /// <summary>One charm: an element its barding lacks, a specialty, or one of the player's own trinkets.</summary>
+    Charm = 3,
+}
+
+/// <summary>Our own charms.</summary>
+internal enum PetCharm
+{
+    None = 0,
+    Ember = 1,
+    Bog = 2,
+    Frost = 3,
+    Storm = 4,
+    Strength = 5,
+    Bond = 6,
+    Saddlebags = 7,
 }
 
 /// <summary>What a pet's collar makes it good at.</summary>
@@ -37,13 +53,14 @@ internal enum PetRole
 /// </summary>
 internal static class PetGear
 {
-    public static readonly GearSlot[] Slots = [GearSlot.Collar, GearSlot.Armour, GearSlot.Trinket];
+    public static readonly GearSlot[] Slots = [GearSlot.Collar, GearSlot.Armour, GearSlot.Trinket, GearSlot.Charm];
 
     private static readonly int[] Keys =
     [
         "bondedcompanion_gear_collar".GetStableHashCode(),
         "bondedcompanion_gear_armour".GetStableHashCode(),
         "bondedcompanion_gear_trinket".GetStableHashCode(),
+        "bondedcompanion_gear_charm".GetStableHashCode(),
     ];
 
     private static readonly int[] QualityKeys =
@@ -51,6 +68,7 @@ internal static class PetGear
         "bondedcompanion_gear_collar_quality".GetStableHashCode(),
         "bondedcompanion_gear_armour_quality".GetStableHashCode(),
         "bondedcompanion_gear_trinket_quality".GetStableHashCode(),
+        "bondedcompanion_gear_charm_quality".GetStableHashCode(),
     ];
 
     /// <summary>The suffix of a slot's quality in saved gear, as in "ArmourQuality".</summary>
@@ -92,10 +110,16 @@ internal static class PetGear
         HitData.DamageType.Frost, HitData.DamageType.Lightning, HitData.DamageType.Poison, HitData.DamageType.Spirit,
     ];
 
-    /// <summary>Takes its barding's resistances off a hit, before its armour as vanilla resists before armour.</summary>
+    /// <summary>Takes its barding's resistances off a hit, then its charm's, before its armour as vanilla resists before armour.</summary>
     public static void Resist(ZDO zdo, HitData hit)
     {
-        (HitData.DamageType types, float share) = Resistance(zdo);
+        Resist(hit, Resistance(zdo));
+        Resist(hit, PetCharms.Resistance(zdo));
+    }
+
+    private static void Resist(HitData hit, (HitData.DamageType Types, float Share) resistance)
+    {
+        (HitData.DamageType types, float share) = resistance;
         if (types == 0)
         {
             return;
@@ -178,6 +202,12 @@ internal static class PetGear
             return true;
         }
 
+        if (GearPrefabs.IsVanillaCharm(prefab))
+        {
+            slot = GearSlot.Charm;
+            return true;
+        }
+
         slot = GearSlot.Trinket;
         return GearPrefabs.IsTrinket(prefab);
     }
@@ -197,8 +227,18 @@ internal static class PetGear
         }
 
         ZDO zdo = nview.GetZDO();
-        if (!CompanionZdo.IsCompanion(zdo) || CompanionZdo.Owner(zdo) != player.GetPlayerID()
-            || !player.GetInventory().RemoveOneItem(item))
+        if (!CompanionZdo.IsCompanion(zdo) || CompanionZdo.Owner(zdo) != player.GetPlayerID())
+        {
+            return false;
+        }
+
+        // Swapping its saddlebags for another charm needs their row of the pouch empty first.
+        if (slot == GearSlot.Charm && !PetCharms.CanTakeOff(player, zdo))
+        {
+            return true;
+        }
+
+        if (!player.GetInventory().RemoveOneItem(item))
         {
             return false;
         }
@@ -217,7 +257,8 @@ internal static class PetGear
     public static void Unequip(Player player, ZDO zdo, GearSlot slot)
     {
         string old = Get(zdo, slot);
-        if (old.Length == 0 || CompanionZdo.Owner(zdo) != player.GetPlayerID())
+        if (old.Length == 0 || CompanionZdo.Owner(zdo) != player.GetPlayerID()
+            || (slot == GearSlot.Charm && !PetCharms.CanTakeOff(player, zdo)))
         {
             return;
         }
