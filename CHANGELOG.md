@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **New roles:** two new collars, and the guardian becomes the healer. All five collars are made at the workbench from 4 leather scraps and one more item: bone fragments (hunter), raspberries (healer), dandelions (forager), feathers (scout) or deer hide (hauler). Numbers go from bond level 1 to 10; settings under `[Roles]`.
+  - **Healer** (was the guardian; guardian's collars you have become healer's collars): still takes a share of the damage aimed at you and charges what's after you first, and now heals you 1 to 3 health a second while you're hurt and it's within 10 to 19 m. At home, it heals your hurt pets around its bed and their injuries heal twice as fast, instead of fighting. `Guardian Damage Share` and `Guardian Range` are now `Healer Damage Share` and `Healer Range`.
+  - **Scout:** enemies within 30 to 52 m of it show on your minimap, you move 5% to 10% faster while it's within 30 m, and it growls when something starts hunting you (the guardian's warning). At home, it keeps your map explored for 150 to 330 m around its bed.
+  - **Hauler:** you carry 25 to 70 more weight while it's within 20 m, and its pouch has one more row (with saddlebags, two). At home, by day, it puts what's in your pets' pouches around its bed into chests there that you can open, every 30 seconds.
 - **Charms:** a fourth gear slot, so the pet screen now has Collar, Barding, Head (lights) and Charm cards. One charm per pet:
   - Elements, for those your barding doesn't cover, 40% less of that damage: ember (fire), bog (poison), frost and storm (lightning).
   - Strength charm (+10% health and damage), bond charm (bond grows 25% faster) and saddlebags (one more pouch row).

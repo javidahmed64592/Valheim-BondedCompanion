@@ -16,10 +16,13 @@ namespace BondedCompanion.Roles;
 /// (pets at home only exist then). It works within a range of its home bed that grows with the bond:
 /// <list type="bullet">
 /// <item>Hunter: by day, hunts wild prey animals and carries what they drop into its pouch.</item>
-/// <item>Guardian: day and night, fights enemies that come near its home.</item>
+/// <item>Healer: day and night, heals its owner's hurt pets at home, and their injuries heal twice as fast.</item>
 /// <item>Forager: by day, gathers wild plants that grow back into its pouch.</item>
+/// <item>Scout: day and night, keeps the map around its home explored for its owner.</item>
+/// <item>Hauler: by day, moves what's in its owner's pets' pouches at home into their chests nearby.</item>
 /// </list>
-/// With a full pouch, a hunter or forager stops working and lazes around its bed.
+/// With a full pouch, a hunter or forager stops working and lazes around its bed. The healer, scout and hauler work
+/// from their owner's client (see <see cref="Work"/>), which owns pets at home.
 /// </summary>
 internal static class HomeJobs
 {
@@ -35,9 +38,14 @@ internal static class HomeJobs
 
     private const float SearchInterval = 1f;
 
+    /// <summary>How often a scout at home explores the map, and a hauler empties the pouches.</summary>
+    private const float ExploreInterval = 10f;
+    private const float HaulInterval = 30f;
+
     private const string DefaultPrey = "Deer, Hare, Neck, Boar, Chicken";
 
     private static BondScaled _range;
+    private static BondScaled _exploreRange;
     private static ConfigEntry<string> _prey;
     private static string _parsedPrey;
     private static HashSet<string> _preyNames = [];
@@ -49,6 +57,10 @@ internal static class HomeJobs
     private static readonly Dictionary<ZDOID, ItemDrop> Fetching = [];
     private static readonly Dictionary<ZDOID, float> NextSearch = [];
 
+    /// <summary>When each scout or hauler at home next explores or hauls.</summary>
+    private static readonly Dictionary<ZDOID, float> NextWork = [];
+    private static float _nextTick;
+
     /// <summary>Items a hunter couldn't fit in its pouch, left for its owner.</summary>
     private static readonly HashSet<ItemDrop> Skipped = [];
 
@@ -58,7 +70,9 @@ internal static class HomeJobs
     public static void BindConfig(ConfigFile config)
     {
         _range = new BondScaled(config, "Roles", "Home Job Range",
-            "How far from its bed, in metres, a pet at home hunts, guards or gathers", 20f, 2.2f, 100f);
+            "How far from its bed, in metres, a pet at home hunts, heals, gathers or hauls", 20f, 2.2f, 100f);
+        _exploreRange = new BondScaled(config, "Roles", "Scout Home Map Range",
+            "How far around its home, in metres, a scout at home keeps your map explored", 150f, 20f, 1000f);
         ConfigurationManagerAttributes synced = new() { IsAdminOnly = true };
         _prey = config.Bind("Roles", "Hunter Prey", DefaultPrey,
             new ConfigDescription(
@@ -69,6 +83,11 @@ internal static class HomeJobs
     public static float Range(ZDO zdo)
     {
         return _range.At(zdo);
+    }
+
+    public static float ExploreRange(ZDO zdo)
+    {
+        return _exploreRange.At(zdo);
     }
 
     /// <summary>The pet's job: its role when it's at home and not injured, otherwise none.</summary>
@@ -86,47 +105,40 @@ internal static class HomeJobs
     }
 
     /// <summary>
-    /// A working pet's target: a hunter's prey near home, or an enemy near home for a guardian. It keeps the one it has
+    /// A working pet's target: a hunter's prey near home. It keeps the one it has
     /// while that's still wanted and not too far from home. Null when it isn't working or finds nothing, so its
     /// combat mode decides instead and it still defends itself.
     /// </summary>
     public static Character JobTarget(MonsterAI ai, ZDO zdo, Character current)
     {
         PetRole job = Job(zdo);
-        bool working = job == PetRole.Guardian
-            || (job == PetRole.Hunter && !HomeLife.IsNight && ai.TryGetComponent(out Character pet) && Pouch.HasEmptySlot(pet));
-        if (!working)
+        if (job != PetRole.Hunter || HomeLife.IsNight || !ai.TryGetComponent(out Character pet) || !Pouch.HasEmptySlot(pet))
         {
             return null;
         }
 
         Vector3 home = Home(zdo);
         float range = Range(zdo);
-        return current != null && Wanted(job, ai, current)
+        return current != null && Wanted(ai, current)
             && Vector3.Distance(current.transform.position, home) <= range + LeashMargin
             ? current
-            : Nearest(job, ai, home, range);
+            : Nearest(ai, home, range);
     }
 
-    /// <summary>Whether a hunter would hunt this, or a guardian fight it.</summary>
-    private static bool Wanted(PetRole job, MonsterAI ai, Character other)
+    /// <summary>Whether a hunter would hunt this.</summary>
+    private static bool Wanted(MonsterAI ai, Character other)
     {
-        if (other == null || other.IsDead() || other.IsPlayer() || other.IsTamed() || !BaseAI.IsEnemy(ai.m_character, other))
-        {
-            return false;
-        }
-
-        bool prey = IsPrey(other);
-        return job == PetRole.Hunter ? prey : !prey && other.GetFaction() != Character.Faction.AnimalsVeg;
+        return other != null && !other.IsDead() && !other.IsPlayer() && !other.IsTamed()
+            && BaseAI.IsEnemy(ai.m_character, other) && IsPrey(other);
     }
 
-    private static Character Nearest(PetRole job, MonsterAI ai, Vector3 home, float range)
+    private static Character Nearest(MonsterAI ai, Vector3 home, float range)
     {
         Character nearest = null;
         float best = float.MaxValue;
         foreach (Character other in Character.GetAllCharacters())
         {
-            if (Vector3.Distance(other.transform.position, home) > range || !Wanted(job, ai, other))
+            if (Vector3.Distance(other.transform.position, home) > range || !Wanted(ai, other))
             {
                 continue;
             }
@@ -294,5 +306,199 @@ internal static class HomeJobs
         }
 
         return null;
+    }
+
+    /// <summary>Whether the healer, scout and hauler at home work this frame: once a second.</summary>
+    public static bool ShouldWork()
+    {
+        if (Time.time < _nextTick)
+        {
+            return false;
+        }
+
+        _nextTick = Time.time + 1f;
+        return true;
+    }
+
+    /// <summary>
+    /// Once a second on its owner's client, for each of their pets at home: a healer heals, a scout explores the map
+    /// around home, and a hauler empties pouches into chests.
+    /// </summary>
+    public static void Work(Player player, ZDO zdo)
+    {
+        PetRole job = Job(zdo);
+        if (job is not (PetRole.Healer or PetRole.Scout or PetRole.Hauler) || (job == PetRole.Hauler && HomeLife.IsNight)
+            || !Due(zdo, job))
+        {
+            return;
+        }
+
+        switch (job)
+        {
+            case PetRole.Healer:
+                Heal(player, zdo);
+                break;
+            case PetRole.Scout:
+                Minimap.instance?.Explore(Home(zdo), ExploreRange(zdo));
+                break;
+            default:
+                Haul(player, zdo);
+                break;
+        }
+    }
+
+    /// <summary>Whether a scout or hauler is due to work again; the healer works every second.</summary>
+    private static bool Due(ZDO zdo, PetRole job)
+    {
+        if (job == PetRole.Healer)
+        {
+            return true;
+        }
+
+        if (NextWork.TryGetValue(zdo.m_uid, out float next) && Time.time < next)
+        {
+            return false;
+        }
+
+        NextWork[zdo.m_uid] = Time.time + (job == PetRole.Scout ? ExploreInterval : HaulInterval);
+        return true;
+    }
+
+    /// <summary>The owner's pets at home within the pet's work range of its home, loaded here, itself included.</summary>
+    private static List<Character> PetsNearHome(Player player, ZDO zdo)
+    {
+        Vector3 home = Home(zdo);
+        float range = Range(zdo);
+        List<Character> pets = [];
+        foreach (Character character in Character.GetAllCharacters())
+        {
+            ZNetView nview = character.m_nview;
+            ZDO other = !character.IsPlayer() && nview != null && nview.IsValid() ? nview.GetZDO() : null;
+            if (other != null && CompanionZdo.IsCompanion(other) && CompanionZdo.IsHome(other)
+                && CompanionZdo.Owner(other) == player.GetPlayerID() && !character.IsDead()
+                && Vector3.Distance(character.transform.position, home) <= range)
+            {
+                pets.Add(character);
+            }
+        }
+
+        return pets;
+    }
+
+    /// <summary>A healer heals the hurt pets near home, and takes a second more off each injured one's recovery.</summary>
+    private static void Heal(Player player, ZDO zdo)
+    {
+        float health = RolePerks.HealerHeal(zdo);
+        foreach (Character pet in PetsNearHome(player, zdo))
+        {
+            if (pet.GetHealth() < pet.GetMaxHealth())
+            {
+                pet.Heal(health, showText: false);
+            }
+
+            ZDO other = pet.m_nview.GetZDO();
+            long until = CompanionZdo.InjuredUntil(other);
+            if (until != 0L && other.IsOwner())
+            {
+                CompanionZdo.SetInjuredUntil(other, until - System.TimeSpan.TicksPerSecond);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A hauler moves what's in the pouches of the pets near home into chests near home that its owner may open:
+    /// each item into a chest that already holds some first, then any with room. Whatever finds no room stays.
+    /// </summary>
+    private static void Haul(Player player, ZDO zdo)
+    {
+        List<Container> chests = Chests(player, Home(zdo), Range(zdo));
+        if (chests.Count == 0)
+        {
+            return;
+        }
+
+        int moved = 0;
+        foreach (Character pet in PetsNearHome(player, zdo))
+        {
+            Container pouch = Pouch.Of(pet);
+            Inventory from = pouch.GetInventory();
+            if (from == null || pouch.IsInUse() || !pet.m_nview.IsOwner())
+            {
+                continue;
+            }
+
+            foreach (ItemDrop.ItemData item in new List<ItemDrop.ItemData>(from.GetAllItems()))
+            {
+                Inventory to = ChestFor(chests, item);
+                if (to != null)
+                {
+                    moved += item.m_stack;
+                    _ = to.AddItem(item.Clone());
+                    _ = from.RemoveItem(item);
+                }
+            }
+        }
+
+        if (moved > 0)
+        {
+            player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize("$bondedcompanion_hauler_stored",
+                CompanionText.Name(zdo, null), moved.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+    }
+
+    /// <summary>The chest for an item: one with the same item and room for it all, otherwise any with room.</summary>
+    private static Inventory ChestFor(List<Container> chests, ItemDrop.ItemData item)
+    {
+        Inventory any = null;
+        foreach (Container chest in chests)
+        {
+            Inventory inventory = chest.GetInventory();
+            if (!inventory.CanAddItem(item))
+            {
+                continue;
+            }
+
+            if (inventory.ContainsItemByName(item.m_shared.m_name))
+            {
+                return inventory;
+            }
+
+            any ??= inventory;
+        }
+
+        return any;
+    }
+
+    /// <summary>
+    /// Built chests near home that the player may open and no one has open, made ours so their changes are saved.
+    /// Carts and ships' holds aren't chests.
+    /// </summary>
+    private static List<Container> Chests(Player player, Vector3 home, float range)
+    {
+        List<Piece> pieces = [];
+        Piece.GetAllPiecesInRadius(home, range, pieces);
+        List<Container> chests = [];
+        foreach (Piece piece in pieces)
+        {
+            if (!piece.TryGetComponent(out Container chest) || chest.m_wagon != null || chest.m_nview == null
+                || !chest.m_nview.IsValid() || chest.GetComponentInParent<Ship>() != null || chest.GetInventory() == null
+                || !chest.CheckAccess(player.GetPlayerID())
+                || !PrivateArea.CheckAccess(chest.transform.position, 0f, flash: false)
+                || chest.IsInUse() || chest.m_nview.GetZDO().GetInt(ZDOVars.s_inUse) == 1)
+            {
+                continue;
+            }
+
+            if (!chest.m_nview.IsOwner())
+            {
+                chest.m_nview.ClaimOwnership();
+            }
+
+            // Catches up with any change its last owner made.
+            _ = chest.Load();
+            chests.Add(chest);
+        }
+
+        return chests;
     }
 }

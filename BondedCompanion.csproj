@@ -49,6 +49,10 @@
       <HintPath>$(ManagedDir)/SoftReferenceableAssets.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Splatform">
+      <HintPath>$(ManagedDir)/Splatform.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="assembly_valheim">
       <HintPath>$(ManagedDir)/assembly_valheim.dll</HintPath>
       <Private>false</Private>

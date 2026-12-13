@@ -53,8 +53,11 @@ internal static class GearPrefabs
     private static readonly Item[] Items =
     [
         Collar(PetRole.Hunter, new Color(0.85f, 0.28f, 0.2f), new RequirementConfig("BoneFragments", 4)),
-        Collar(PetRole.Guardian, new Color(0.3f, 0.5f, 0.95f), new RequirementConfig("Flint", 4)),
+        // The healer took the guardian's place and keeps its prefab name, so collars already made still work.
+        Collar(PetRole.Healer, new Color(0.3f, 0.5f, 0.95f), new RequirementConfig("Raspberry", 4), "guardian"),
         Collar(PetRole.Forager, new Color(0.45f, 0.8f, 0.3f), new RequirementConfig("Dandelion", 4)),
+        Collar(PetRole.Scout, new Color(0.95f, 0.8f, 0.25f), new RequirementConfig("Feathers", 4)),
+        Collar(PetRole.Hauler, new Color(0.6f, 0.4f, 0.25f), new RequirementConfig("DeerHide", 2)),
         // Each barding resists the danger of the biome its materials come from: the first five one type, the last three
         // two, and each later one a little more, so flametal beats carapace against the Ashlands' piercing.
         Barding("leather", "ArmorLeatherChest", 6f, HitData.DamageType.Slash, 0.2f, Workbench, 2, new("LeatherScraps", 10), new("DeerHide", 4)),
@@ -152,6 +155,20 @@ internal static class GearPrefabs
     public static PetRole RoleOf(string prefab)
     {
         return ByPrefab.TryGetValue(prefab ?? "", out Item item) ? item.Role : PetRole.None;
+    }
+
+    /// <summary>The prefab name of a role's collar.</summary>
+    public static string CollarPrefab(PetRole role)
+    {
+        foreach (Item item in Items)
+        {
+            if (item.Slot == GearSlot.Collar && item.Role == role)
+            {
+                return item.Prefab;
+            }
+        }
+
+        return "";
     }
 
     /// <summary>The most lights the pet screen shows; more could come from other mods.</summary>
@@ -267,9 +284,9 @@ internal static class GearPrefabs
         }
     }
 
-    private static Item Collar(PetRole role, Color colour, RequirementConfig extra)
+    private static Item Collar(PetRole role, Color colour, RequirementConfig extra, string id = null)
     {
-        return new Item("bondedcompanion_collar_" + role.ToString().ToLowerInvariant(), "BeltStrength", GearSlot.Collar,
+        return new Item("bondedcompanion_collar_" + (id ?? role.ToString().ToLowerInvariant()), "BeltStrength", GearSlot.Collar,
             role, 0f, 0, 0f, Workbench, 1, colour, [new RequirementConfig("LeatherScraps", 4), extra]);
     }
 

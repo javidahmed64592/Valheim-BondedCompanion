@@ -20,9 +20,9 @@ namespace BondedCompanion.Behaviour;
 /// <item>Passive: nothing else. Defensive: also anything that hit or is going for its owner or another companion.
 /// Offensive: also any enemy it senses near its owner or post, except harmless animals.</item>
 /// <item>Hunter: seeks enemies further out, prey included, and chases them further.</item>
-/// <item>Guardian: stays close to its owner, goes first for anything after them, and switches to it from anything
+/// <item>Healer: stays close to its owner, goes first for anything after them, and switches to it from anything
 /// else.</item>
-/// <item>At home, a hunter's or guardian's job picks its target first.</item>
+/// <item>At home, a hunter's job picks its target first.</item>
 /// </list>
 /// Ridden, it goes where its rider steers it. When the rider stops steering it fights from where it stands, as if
 /// unridden but never further than <see cref="MountedRange"/> from that spot, so moving again always gets you away.
@@ -251,7 +251,7 @@ internal static class CompanionCombat
     }
 
     /// <summary>
-    /// A new target, or the current one kept. A companion sticks with what it's fighting; only a guardian turns from
+    /// A new target, or the current one kept. A companion sticks with what it's fighting; only a healer turns from
     /// something else to a threat to its owner.
     /// </summary>
     private static Character Choose(MonsterAI ai, ZDO zdo, State state, Character current, Vector3 anchor, PetRole role,
@@ -263,7 +263,7 @@ internal static class CompanionCombat
             return job;
         }
 
-        if (current != null && !(role == PetRole.Guardian && !CombatModes.IsThreat(current)))
+        if (current != null && !(role == PetRole.Healer && !CombatModes.IsThreat(current)))
         {
             return current;
         }
@@ -288,7 +288,7 @@ internal static class CompanionCombat
         float range = role switch
         {
             PetRole.Hunter => HunterEngageRange,
-            PetRole.Guardian => RolePerks.GuardianRange(zdo),
+            PetRole.Healer => RolePerks.HealerRange(zdo),
             _ => EngageRange,
         };
         return Nearest(ai, state, Character.GetAllCharacters(), anchor, Mathf.Min(cap, range),
@@ -393,7 +393,7 @@ internal static class CompanionCombat
             : role switch
             {
                 PetRole.Hunter => HunterEngageRange + ChaseMargin,
-                PetRole.Guardian => RolePerks.GuardianRange(zdo) + ChaseMargin,
+                PetRole.Healer => RolePerks.HealerRange(zdo) + ChaseMargin,
                 _ => mode == CombatMode.Offensive ? EngageRange + ChaseMargin : DefendRange,
             };
     }

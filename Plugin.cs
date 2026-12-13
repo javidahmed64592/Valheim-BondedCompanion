@@ -55,6 +55,7 @@ public class BondedCompanionPlugin : BaseUnityPlugin
         Gear.PetCharms.BindConfig(Config);
         Translations.Load();
         Petting.Register();
+        Roles.RolePerks.Register();
         PrefabManager.OnVanillaPrefabsAvailable += BedPrefabs.Register;
         PrefabManager.OnVanillaPrefabsAvailable += GearPrefabs.Register;
 

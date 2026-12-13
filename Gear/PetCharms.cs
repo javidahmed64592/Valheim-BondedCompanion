@@ -56,30 +56,6 @@ internal static class PetCharms
         return zdo != null && Kind(zdo) == PetCharm.Saddlebags ? 1 : 0;
     }
 
-    /// <summary>
-    /// Whether its charm can come off: saddlebags only while their row of the pouch is empty, so nothing in it is lost.
-    /// Tells the player when it can't.
-    /// </summary>
-    public static bool CanTakeOff(Player player, ZDO zdo)
-    {
-        if (ExtraRows(zdo) == 0)
-        {
-            return true;
-        }
-
-        int lastRow = Roles.Pouch.Rows(zdo) - 1;
-        foreach (ItemDrop.ItemData item in Roles.Pouch.Items(zdo))
-        {
-            if (item.m_gridPos.y >= lastRow)
-            {
-                player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$bondedcompanion_charm_saddlebags_full"));
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     /// <summary>The vanilla trinket it wears as its charm, or null.</summary>
     public static ItemDrop.ItemData.SharedData Trinket(ZDO zdo)
     {
