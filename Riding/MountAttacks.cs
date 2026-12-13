@@ -6,9 +6,9 @@ namespace BondedCompanion.Riding;
 
 /// <summary>
 /// Riding, the attack button (left click) makes the mount do its light attack and the secondary attack button (middle
-/// click) its heavy one, toward where you look: a lox bites or stomps, an asksvin bites or headbutts, a moose gores
-/// or sweeps with its horns. While running, the light attack of the agile mounts becomes a running one: an asksvin
-/// pounces, a moose strikes with its hooves. A lox has none: too heavy to fight on the move, it stops to attack.
+/// click) its heavy one, toward where you look: a lox bites or stomps, an asksvin bites or headbutts, a moose rears
+/// and stamps or sweeps with its horns. While running, the light attack of the agile mounts becomes a running one: an asksvin
+/// pounces, a moose charges with its horns. A lox has none: too heavy to fight on the move, it stops to attack.
 /// Each costs the mount's stamina, a heavy or running attack more. The attacks are the animal's own, so they hit as
 /// hard as when it fights on its own, bond and rest included.
 /// </summary>
@@ -29,7 +29,7 @@ internal static class MountAttacks
     {
         ["Lox"] = ("lox_bite", "lox_stomp", null),
         ["Asksvin"] = ("Asksvin_Bite", "Asksvin_Headbutt", "Asksvin_Pounce"),
-        ["Moose"] = ("moose_horns", "moose_horns_sweep", "moose_hooves"),
+        ["Moose"] = ("moose_hooves", "moose_horns_sweep", "moose_horns"),
     };
 
     /// <summary>After a saddle wakes: it listens for its rider's attacks.</summary>

@@ -30,6 +30,10 @@ internal static class RideControls
     private static bool _autoWalk;
     private static bool _autoRunHeld;
 
+    /// <summary>Whether Shift was held last frame, and with vanilla's toggle-run option, whether auto walk runs.</summary>
+    private static bool _runHeld;
+    private static bool _autoRunning;
+
     /// <summary>Mount stamina a jump costs, out of 100.</summary>
     private const float JumpStamina = 10f;
 
@@ -82,6 +86,7 @@ internal static class RideControls
         else if (_autoWalk)
         {
             direction = forward;
+            run = AutoWalkRuns();
         }
 
         int speed;
@@ -119,6 +124,22 @@ internal static class RideControls
         return false;
     }
 
+    /// <summary>
+    /// Whether auto walk runs: Shift held, or toggled with vanilla's toggle-run option. Vanilla's controller drops run
+    /// while no movement key is held (it only keeps it for the player's own auto run), so it's read here.
+    /// </summary>
+    private static bool AutoWalkRuns()
+    {
+        bool held = ZInput.GetButton("Run") || ZInput.GetButton("JoyRun");
+        if (held && !_runHeld)
+        {
+            _autoRunning = !_autoRunning;
+        }
+
+        _runHeld = held;
+        return ZInput.ToggleRun ? _autoRunning : held;
+    }
+
     /// <summary>When the local player gets on: tells them how jumping and getting off work now.</summary>
     public static void AfterMounted(Sadle saddle, bool granted)
     {
@@ -126,6 +147,7 @@ internal static class RideControls
         if (granted && player != null)
         {
             _autoWalk = false;
+            _autoRunning = false;
             string hint = Charge.Charges(saddle.m_character) ? "$bondedcompanion_ride_hint_charge" : "$bondedcompanion_ride_hint";
             player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize(hint));
         }
