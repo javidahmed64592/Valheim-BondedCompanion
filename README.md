@@ -49,7 +49,7 @@ Items you haven't come across yet show as "?", as in the crafting menu.
   - **Hunter:** hits creatures harder, and loot from its kills drop at your feet. At home, it hunts wild prey and brings the loot back in its pouch.
   - **Healer:** takes part of the damage aimed at you and heals you while you're hurt, staying close. At home, it heals your other pets.
   - **Forager:** gathers wild plants, mushrooms, flint and stones near you, and sometimes finds one more of what you pick. At home, it gathers around its bed.
-  - **Scout:** shows every creature near it on your minimap, quickens your pace, and growls when something starts hunting you. At home, it keeps watch: enemies near home show on your minimap, and it rallies your pets there to defend together.
+  - **Scout:** shows every creature near it on your minimap (red for enemies, green for animals, and from bond level 5 each creature's trophy, so you know exactly what's there), quickens your pace, and growls when something starts hunting you. At home, it keeps watch: enemies near home show on your minimap, and it rallies your pets there to defend together.
   - **Hauler:** lets you carry more and adds a row to its pouch. At home, it empties your pets' pouches into your chests nearby.
 - **Barding** (workbench, forge and black forge): armour for your pet, one for each biome. Each also resists that biome's danger, so an older barding can be the right choice for where you're heading. Upgrade it at its station, like your own armour.
 - **Head:** any helmet that gives light, such as the Dvergr circlet, makes your pet carry that light.

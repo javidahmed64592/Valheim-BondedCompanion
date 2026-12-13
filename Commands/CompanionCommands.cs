@@ -175,6 +175,29 @@ internal static class CompanionCommands
         const string help = "[follow|stay|guard|rest|passive|defensive|offensive|status|bond|release|screen|find] commands your companion";
         _ = new Terminal.ConsoleCommand("companion", help, Run, optionsFetcher: () => Options);
         _ = new Terminal.ConsoleCommand("pet", help, Run, optionsFetcher: () => Options);
+        _ = new Terminal.ConsoleCommand("companion_bond", "[level] Sets your companion's bond level, for testing. Needs devcommands.",
+            SetBond, isCheat: true);
+    }
+
+    /// <summary>Testing aid: sets the companion's bond to the start of a level.</summary>
+    private static void SetBond(Terminal.ConsoleEventArgs args)
+    {
+        ZDO zdo = CompanionKeeper.Current();
+        if (zdo == null)
+        {
+            args.Context.AddString("You have no companion with you.");
+            return;
+        }
+
+        if (args.Length < 2 || !int.TryParse(args[1], out int level) || level < 0)
+        {
+            args.Context.AddString($"Bond level {Bond.Level(zdo)}. Usage: companion_bond <level>");
+            return;
+        }
+
+        CompanionKeeper.TakeOwnership(zdo);
+        CareZdo.SetBondXp(zdo, Bond.XpForLevel(level));
+        args.Context.AddString($"Bond level {Bond.Level(zdo)}.");
     }
 
     private static void Run(Terminal.ConsoleEventArgs args)

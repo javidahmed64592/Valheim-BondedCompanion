@@ -20,8 +20,8 @@ internal static class ScoutLookout
     /// <summary>The least time between two growls about enemies near home.</summary>
     private const float WarnInterval = 30f;
 
-    /// <summary>The enemies spotted around home, and when last.</summary>
-    private static readonly Dictionary<Character, float> Seen = [];
+    /// <summary>The enemies spotted around home, when last, and whether a scout that shows trophies saw them.</summary>
+    private static readonly Dictionary<Character, (float Time, bool Trophies)> Seen = [];
 
     /// <summary>The enemies each scout at home saw at its last look, so it only growls about new ones.</summary>
     private static readonly Dictionary<ZDOID, HashSet<ZDOID>> Known = [];
@@ -35,6 +35,7 @@ internal static class ScoutLookout
     public static void Watch(Player player, ZDO scout, Vector3 home, float range)
     {
         bool newEnemy = false;
+        bool trophies = RolePerks.ShowsTrophies(scout);
         _ = Known.TryGetValue(scout.m_uid, out HashSet<ZDOID> known);
         HashSet<ZDOID> now = [];
         foreach (Character other in Character.GetAllCharacters())
@@ -44,7 +45,7 @@ internal static class ScoutLookout
                 continue;
             }
 
-            Seen[other] = Time.time;
+            Seen[other] = (Time.time, trophies || (Seen.TryGetValue(other, out (float Time, bool Trophies) seen) && seen.Trophies && Time.time - seen.Time <= SpottedFor));
             CombatModes.Alert(other);
             ZDOID id = other.GetZDOID();
             _ = now.Add(id);
@@ -60,13 +61,16 @@ internal static class ScoutLookout
         }
     }
 
-    /// <summary>The enemies a scout at home spotted within the last moment and still alive, for the minimap.</summary>
-    public static IEnumerable<Character> Spotted()
+    /// <summary>
+    /// The enemies a scout at home spotted within the last moment and still alive, for the minimap, and whether their
+    /// pins show trophies.
+    /// </summary>
+    public static IEnumerable<(Character Creature, bool Trophies)> Spotted()
     {
         List<Character> stale = null;
-        foreach (KeyValuePair<Character, float> entry in Seen)
+        foreach (KeyValuePair<Character, (float Time, bool Trophies)> entry in Seen)
         {
-            if (entry.Key == null || entry.Key.IsDead() || Time.time - entry.Value > SpottedFor)
+            if (entry.Key == null || entry.Key.IsDead() || Time.time - entry.Value.Time > SpottedFor)
             {
                 (stale ??= []).Add(entry.Key);
             }
@@ -80,7 +84,13 @@ internal static class ScoutLookout
             }
         }
 
-        return Seen.Keys;
+        List<(Character, bool)> spotted = [];
+        foreach (KeyValuePair<Character, (float Time, bool Trophies)> entry in Seen)
+        {
+            spotted.Add((entry.Key, entry.Value.Trophies));
+        }
+
+        return spotted;
     }
 
     /// <summary>A wild creature hostile to the player: not animals that only run, nobody's tame, no player.</summary>
