@@ -125,12 +125,12 @@ internal sealed class GearCard
         }
     }
 
-    /// <summary>A line such as "Frost: -20%" for barding's resistance, or "" for none.</summary>
+    /// <summary>A line such as "Frost: -20%" or "Pierce, Blunt: -25%" for barding's resistance, or "" for none.</summary>
     private static string Resists((HitData.DamageType Type, float Share) resistance)
     {
         return resistance.Type == 0
             ? ""
-            : "\n" + Localization.instance.Localize("$bondedcompanion_screen_resist_effect", Localization.instance.Localize(PetGear.DamageName(resistance.Type)),
+            : "\n" + Localization.instance.Localize("$bondedcompanion_screen_resist_effect", PetGear.DamageNames(resistance.Type),
                 ScreenParts.Whole(resistance.Share * 100f));
     }
 

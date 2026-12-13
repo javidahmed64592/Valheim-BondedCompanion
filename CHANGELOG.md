@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Biome barding:** each barding resists the danger of its biome: leather slash, bronze blunt, iron poison, silver frost, padded pierce, carapace lightning, flametal fire, gilded frost. It takes 20% off that damage, and 10% more with each upgrade, up to 50% at quality 4. The barding card and tooltips show it.
+- **Biome barding:** each barding resists the danger of its biome: leather slash, bronze blunt, iron poison, silver frost and padded pierce (20% off), then two types for the last three: carapace pierce and blunt against seekers and soldiers (25%), flametal pierce and fire for the Ashlands (30%), gilded frost and blunt for the Deep North (35%). Each upgrade adds 10%. The barding card and tooltips show it.
 - **Petting several pets:** each of your pets can be comforted on its own. Before, being comforted by one pet stopped petting any other from comforting it (or giving bond experience) until it wore off.
 - **Barding upgrades:** barding upgrades at its station like your own armour, up to quality 4, for 2 more armour each time. Gear on a pet keeps its quality, so a Dvergr circlet comes back at the quality it went on.
 - **Care timers in a HomeBubble** now stay still on the pet screen, instead of flickering between two minutes.
