@@ -197,12 +197,42 @@ internal static class Pouch
         return Items(zdo).Count > 0;
     }
 
+    /// <summary>
+    /// The pouch's saved items: a container keeps them as a byte array in its network data, or as text from before the
+    /// game changed that. Null when it's empty.
+    /// </summary>
+    private static byte[] Data(ZDO zdo)
+    {
+        if (zdo == null)
+        {
+            return null;
+        }
+
+        byte[] data = zdo.GetByteArray(ZDOVars.s_items);
+        if (data is { Length: > 0 })
+        {
+            return data;
+        }
+
+        string text = zdo.GetString(ZDOVars.s_items);
+        return text.Length > 0 ? new ZPackage(text).GetArray() : null;
+    }
+
+    /// <summary>Saves an inventory as the pouch's items, as a container does.</summary>
+    private static void SetData(ZDO zdo, Inventory inventory)
+    {
+        ZPackage package = new();
+        inventory.Save(package);
+        zdo.Set(ZDOVars.s_items, package.GetArray());
+        zdo.Set(ZDOVars.s_items, "");
+    }
+
     /// <summary>The items in the pouch, read from the network data.</summary>
     public static List<ItemDrop.ItemData> Items(ZDO zdo)
     {
-        string data = zdo != null ? zdo.GetString(ZDOVars.s_items) : "";
+        byte[] data = Data(zdo);
         Inventory inventory = new("", null, Width, Rows(zdo));
-        if (data.Length > 0)
+        if (data != null)
         {
             inventory.Load(new ZPackage(data));
         }
@@ -210,9 +240,11 @@ internal static class Pouch
         return inventory.GetAllItems();
     }
 
+    /// <summary>The pouch's items as text, for saving the pet with its owner's character.</summary>
     public static string Save(ZDO zdo)
     {
-        return zdo.GetString(ZDOVars.s_items);
+        byte[] data = Data(zdo);
+        return data != null ? new ZPackage(data).GetBase64() : "";
     }
 
     /// <summary>Puts saved items back in the pouch, keeping at least as many rows as they fill.</summary>
@@ -225,6 +257,7 @@ internal static class Pouch
 
         Inventory inventory = new("", null, Width, MaxRows);
         inventory.Load(new ZPackage(data));
+        SetData(zdo, inventory);
         int used = 0;
         foreach (ItemDrop.ItemData item in inventory.GetAllItems())
         {
@@ -237,8 +270,6 @@ internal static class Pouch
         {
             zdo.Set(RowsKey, used);
         }
-
-        zdo.Set(ZDOVars.s_items, data);
     }
 
     /// <summary>Opens the pouch for the local player.</summary>
@@ -259,7 +290,7 @@ internal static class Pouch
             return;
         }
 
-        zdo.Set(ZDOVars.s_items, "");
+        SetData(zdo, new Inventory("", null, Width, 1));
         ZNetView view = ZNetScene.instance.FindInstance(zdo);
         Container container = view != null ? view.transform.Find(ChildName)?.GetComponent<Container>() : null;
         container?.GetInventory()?.RemoveAll();
