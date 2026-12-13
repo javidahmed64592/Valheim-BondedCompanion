@@ -114,6 +114,7 @@ internal sealed class GearCard
                 return Locked(zdo) + (CompanionZdo.IsHome(zdo) ? AtHome(zdo, role) : WithYou(zdo, role));
             case GearSlot.Armour:
                 return Localization.instance.Localize("$bondedcompanion_screen_armour_effect", ScreenParts.Whole(PetGear.Armour(zdo)))
+                    + Resists(PetGear.Resistance(zdo))
                     + "\n" + Localization.instance.Localize("$item_quality") + ": "
                     + PetGear.Quality(zdo, GearSlot.Armour).ToString(CultureInfo.InvariantCulture) + " / "
                     + GearPrefabs.BardingMaxQuality.ToString(CultureInfo.InvariantCulture);
@@ -122,6 +123,15 @@ internal sealed class GearCard
             default:
                 return "";
         }
+    }
+
+    /// <summary>A line such as "Frost: -20%" for barding's resistance, or "" for none.</summary>
+    private static string Resists((HitData.DamageType Type, float Share) resistance)
+    {
+        return resistance.Type == 0
+            ? ""
+            : "\n" + Localization.instance.Localize("$bondedcompanion_screen_resist_effect", Localization.instance.Localize(PetGear.DamageName(resistance.Type)),
+                ScreenParts.Whole(resistance.Share * 100f));
     }
 
     /// <summary>Before the bond level that turns roles on, a line saying when the role starts working; otherwise nothing.</summary>
@@ -188,8 +198,10 @@ internal sealed class GearCard
                 break;
             case GearSlot.Armour:
                 does = Localization.instance.Localize("$bondedcompanion_screen_armour_effect", ScreenParts.Whole(GearPrefabs.ArmourOf(prefab)))
+                    + Resists(GearPrefabs.ResistanceOf(prefab))
                     + "\n" + Localization.instance.Localize("$bondedcompanion_screen_armour_upgrades",
-                        ScreenParts.Whole(GearPrefabs.ArmourOf(prefab, GearPrefabs.BardingMaxQuality)));
+                        ScreenParts.Whole(GearPrefabs.ArmourOf(prefab, GearPrefabs.BardingMaxQuality)),
+                        ScreenParts.Whole(GearPrefabs.ResistanceOf(prefab, GearPrefabs.BardingMaxQuality).Share * 100f));
                 break;
             default:
                 does = Localization.instance.Localize("$bondedcompanion_screen_light_effect", CompanionText.Name(zdo, null));

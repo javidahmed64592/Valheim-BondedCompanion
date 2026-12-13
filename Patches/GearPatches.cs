@@ -7,8 +7,8 @@ using HarmonyLib;
 namespace BondedCompanion.Patches;
 
 /// <summary>
-/// A pet's barding is its armour. Vanilla only applies body armour to players, so it's applied here, after resistances
-/// as vanilla does.
+/// A pet's barding is its armour, and resists its biome's damage. Vanilla only applies body armour to players, so
+/// both are applied here, the resistance first as vanilla does.
 /// </summary>
 [HarmonyPatch(typeof(Character), nameof(Character.ApplyDamage))]
 [Feature(Features.Gear)]
@@ -21,6 +21,7 @@ internal static class Character_ApplyDamage_GearPatch
         ZNetView nview = __instance.m_nview;
         if (!__instance.IsPlayer() && nview != null && nview.IsValid())
         {
+            PetGear.Resist(nview.GetZDO(), hit);
             float armour = PetGear.Armour(nview.GetZDO());
             if (armour > 0f)
             {

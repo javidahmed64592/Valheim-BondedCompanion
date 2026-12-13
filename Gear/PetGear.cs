@@ -79,6 +79,52 @@ internal static class PetGear
         return GearPrefabs.ArmourOf(Get(zdo, GearSlot.Armour), Quality(zdo, GearSlot.Armour));
     }
 
+    /// <summary>The damage its barding resists (0 for none) and the share of it taken away.</summary>
+    public static (HitData.DamageType Type, float Share) Resistance(ZDO zdo)
+    {
+        return GearPrefabs.ResistanceOf(Get(zdo, GearSlot.Armour), Quality(zdo, GearSlot.Armour));
+    }
+
+    /// <summary>Takes its barding's resistance off a hit, before its armour as vanilla resists before armour.</summary>
+    public static void Resist(ZDO zdo, HitData hit)
+    {
+        (HitData.DamageType type, float share) = Resistance(zdo);
+        float keep = 1f - share;
+        switch (type)
+        {
+            case HitData.DamageType.Blunt:
+                hit.m_damage.m_blunt *= keep;
+                break;
+            case HitData.DamageType.Slash:
+                hit.m_damage.m_slash *= keep;
+                break;
+            case HitData.DamageType.Pierce:
+                hit.m_damage.m_pierce *= keep;
+                break;
+            case HitData.DamageType.Fire:
+                hit.m_damage.m_fire *= keep;
+                break;
+            case HitData.DamageType.Frost:
+                hit.m_damage.m_frost *= keep;
+                break;
+            case HitData.DamageType.Lightning:
+                hit.m_damage.m_lightning *= keep;
+                break;
+            case HitData.DamageType.Poison:
+                hit.m_damage.m_poison *= keep;
+                break;
+            case HitData.DamageType.Spirit:
+                hit.m_damage.m_spirit *= keep;
+                break;
+        }
+    }
+
+    /// <summary>The vanilla token for a damage type's name, such as "$inventory_frost".</summary>
+    public static string DamageName(HitData.DamageType type)
+    {
+        return "$inventory_" + type.ToString().ToLowerInvariant();
+    }
+
     public static PetRole Role(ZDO zdo)
     {
         return GearPrefabs.RoleOf(Get(zdo, GearSlot.Collar));
