@@ -18,14 +18,21 @@ namespace BondedCompanion.Prefabs;
 /// </summary>
 internal static class GearPrefabs
 {
-    private readonly struct Item(string prefab, string copyOf, GearSlot slot, PetRole role, float armour, string station,
-        int level, Color? colour, RequirementConfig[] requirements)
+    private readonly struct Item(string prefab, string copyOf, GearSlot slot, PetRole role, float armour, HitData.DamageType resists,
+        float resistance, string station, int level, Color? colour, RequirementConfig[] requirements)
     {
         public string Prefab { get; } = prefab;
         public string CopyOf { get; } = copyOf;
         public GearSlot Slot { get; } = slot;
         public PetRole Role { get; } = role;
         public float Armour { get; } = armour;
+
+        /// <summary>The damage of its biome that barding resists (one or two types, as flags), or 0 for none.</summary>
+        public HitData.DamageType Resists { get; } = resists;
+
+        /// <summary>The share of that damage it takes away at quality 1; later barding resists more.</summary>
+        public float Resistance { get; } = resistance;
+
         public string Station { get; } = station;
         public int Level { get; } = level;
 
@@ -44,14 +51,16 @@ internal static class GearPrefabs
         Collar(PetRole.Hunter, new Color(0.85f, 0.28f, 0.2f), new RequirementConfig("BoneFragments", 4)),
         Collar(PetRole.Guardian, new Color(0.3f, 0.5f, 0.95f), new RequirementConfig("Flint", 4)),
         Collar(PetRole.Forager, new Color(0.45f, 0.8f, 0.3f), new RequirementConfig("Dandelion", 4)),
-        Barding("leather", "ArmorLeatherChest", 6f, Workbench, 2, new("LeatherScraps", 10), new("DeerHide", 4)),
-        Barding("bronze", "ArmorBronzeChest", 14f, Forge, 1, new("Bronze", 6), new("DeerHide", 4)),
-        Barding("iron", "ArmorIronChest", 22f, Forge, 2, new("Iron", 8), new("LeatherScraps", 6)),
-        Barding("silver", "ArmorWolfChest", 30f, Forge, 2, new("Silver", 8), new("LeatherScraps", 6)),
-        Barding("padded", "ArmorPaddedCuirass", 38f, Forge, 2, new("BlackMetal", 8), new("LinenThread", 8)),
-        Barding("carapace", "ArmorCarapaceChest", 46f, BlackForge, 1, new("Carapace", 12), new("ScaleHide", 4)),
-        Barding("flametal", "ArmorFlametalChest", 54f, BlackForge, 3, new("FlametalNew", 8), new("AskHide", 4)),
-        Barding("gold", "ArmorDeepNorthHeavyChest", 62f, BlackForge, 4, new("Gold", 10), new("SealHide", 4)),
+        // Each barding resists the danger of the biome its materials come from: the first five one type, the last three
+        // two, and each later one a little more, so flametal beats carapace against the Ashlands' piercing.
+        Barding("leather", "ArmorLeatherChest", 6f, HitData.DamageType.Slash, 0.2f, Workbench, 2, new("LeatherScraps", 10), new("DeerHide", 4)),
+        Barding("bronze", "ArmorBronzeChest", 14f, HitData.DamageType.Blunt, 0.2f, Forge, 1, new("Bronze", 6), new("DeerHide", 4)),
+        Barding("iron", "ArmorIronChest", 22f, HitData.DamageType.Poison, 0.2f, Forge, 2, new("Iron", 8), new("LeatherScraps", 6)),
+        Barding("silver", "ArmorWolfChest", 30f, HitData.DamageType.Frost, 0.2f, Forge, 2, new("Silver", 8), new("LeatherScraps", 6)),
+        Barding("padded", "ArmorPaddedCuirass", 38f, HitData.DamageType.Pierce, 0.2f, Forge, 2, new("BlackMetal", 8), new("LinenThread", 8)),
+        Barding("carapace", "ArmorCarapaceChest", 46f, HitData.DamageType.Pierce | HitData.DamageType.Blunt, 0.25f, BlackForge, 1, new("Carapace", 12), new("ScaleHide", 4)),
+        Barding("flametal", "ArmorFlametalChest", 54f, HitData.DamageType.Pierce | HitData.DamageType.Fire, 0.3f, BlackForge, 3, new("FlametalNew", 8), new("AskHide", 4)),
+        Barding("gold", "ArmorDeepNorthHeavyChest", 62f, HitData.DamageType.Frost | HitData.DamageType.Blunt, 0.35f, BlackForge, 4, new("Gold", 10), new("SealHide", 4)),
     ];
 
     private static readonly Dictionary<string, Item> ByPrefab = [];
@@ -75,6 +84,17 @@ internal static class GearPrefabs
         return ByPrefab.TryGetValue(prefab ?? "", out Item item) && item.Armour > 0f
             ? item.Armour + (ArmourPerLevel * (Mathf.Clamp(quality, 1, BardingMaxQuality) - 1))
             : 0f;
+    }
+
+    /// <summary>How much more of its biome's damage barding takes away with each upgrade.</summary>
+    private const float ResistancePerLevel = 0.1f;
+
+    /// <summary>The damage a piece of barding resists (flags, 0 for none) and the share of each taken away at a quality.</summary>
+    public static (HitData.DamageType Type, float Share) ResistanceOf(string prefab, int quality = 1)
+    {
+        return ByPrefab.TryGetValue(prefab ?? "", out Item item) && item.Resists != 0
+            ? (item.Resists, item.Resistance + (ResistancePerLevel * (Mathf.Clamp(quality, 1, BardingMaxQuality) - 1)))
+            : (0, 0f);
     }
 
     public static PetRole RoleOf(string prefab)
@@ -187,13 +207,13 @@ internal static class GearPrefabs
     private static Item Collar(PetRole role, Color colour, RequirementConfig extra)
     {
         return new Item("bondedcompanion_collar_" + role.ToString().ToLowerInvariant(), "BeltStrength", GearSlot.Collar,
-            role, 0f, Workbench, 1, colour, [new RequirementConfig("LeatherScraps", 4), extra]);
+            role, 0f, 0, 0f, Workbench, 1, colour, [new RequirementConfig("LeatherScraps", 4), extra]);
     }
 
-    private static Item Barding(string tier, string copyOf, float armour, string station, int level,
-        params RequirementConfig[] requirements)
+    private static Item Barding(string tier, string copyOf, float armour, HitData.DamageType resists, float resistance, string station,
+        int level, params RequirementConfig[] requirements)
     {
-        return new Item("bondedcompanion_barding_" + tier, copyOf, GearSlot.Armour, PetRole.None, armour, station, level,
+        return new Item("bondedcompanion_barding_" + tier, copyOf, GearSlot.Armour, PetRole.None, armour, resists, resistance, station, level,
             null, requirements);
     }
 

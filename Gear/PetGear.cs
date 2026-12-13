@@ -79,6 +79,92 @@ internal static class PetGear
         return GearPrefabs.ArmourOf(Get(zdo, GearSlot.Armour), Quality(zdo, GearSlot.Armour));
     }
 
+    /// <summary>The damage its barding resists (flags, 0 for none) and the share of each taken away.</summary>
+    public static (HitData.DamageType Type, float Share) Resistance(ZDO zdo)
+    {
+        return GearPrefabs.ResistanceOf(Get(zdo, GearSlot.Armour), Quality(zdo, GearSlot.Armour));
+    }
+
+    /// <summary>The damage types barding can resist, in the order they're named.</summary>
+    public static readonly HitData.DamageType[] ResistTypes =
+    [
+        HitData.DamageType.Blunt, HitData.DamageType.Slash, HitData.DamageType.Pierce, HitData.DamageType.Fire,
+        HitData.DamageType.Frost, HitData.DamageType.Lightning, HitData.DamageType.Poison, HitData.DamageType.Spirit,
+    ];
+
+    /// <summary>Takes its barding's resistances off a hit, before its armour as vanilla resists before armour.</summary>
+    public static void Resist(ZDO zdo, HitData hit)
+    {
+        (HitData.DamageType types, float share) = Resistance(zdo);
+        if (types == 0)
+        {
+            return;
+        }
+
+        float keep = 1f - share;
+        ref HitData.DamageTypes damage = ref hit.m_damage;
+        if ((types & HitData.DamageType.Blunt) != 0)
+        {
+            damage.m_blunt *= keep;
+        }
+
+        if ((types & HitData.DamageType.Slash) != 0)
+        {
+            damage.m_slash *= keep;
+        }
+
+        if ((types & HitData.DamageType.Pierce) != 0)
+        {
+            damage.m_pierce *= keep;
+        }
+
+        if ((types & HitData.DamageType.Fire) != 0)
+        {
+            damage.m_fire *= keep;
+        }
+
+        if ((types & HitData.DamageType.Frost) != 0)
+        {
+            damage.m_frost *= keep;
+        }
+
+        if ((types & HitData.DamageType.Lightning) != 0)
+        {
+            damage.m_lightning *= keep;
+        }
+
+        if ((types & HitData.DamageType.Poison) != 0)
+        {
+            damage.m_poison *= keep;
+        }
+
+        if ((types & HitData.DamageType.Spirit) != 0)
+        {
+            damage.m_spirit *= keep;
+        }
+    }
+
+    /// <summary>The localised names of the damage types in <paramref name="types"/>, as "Pierce, Blunt".</summary>
+    public static string DamageNames(HitData.DamageType types)
+    {
+        List<string> names = [];
+        foreach (HitData.DamageType type in ResistTypes)
+        {
+            if ((types & type) != 0)
+            {
+                names.Add(Localization.instance.Localize(DamageName(type)));
+            }
+        }
+
+        return string.Join(", ", names);
+    }
+
+    /// <summary>The vanilla token for a damage type's name, such as "$inventory_frost".</summary>
+    public static string DamageName(HitData.DamageType type)
+    {
+        return "$inventory_" + type.ToString().ToLowerInvariant();
+    }
+
     public static PetRole Role(ZDO zdo)
     {
         return GearPrefabs.RoleOf(Get(zdo, GearSlot.Collar));

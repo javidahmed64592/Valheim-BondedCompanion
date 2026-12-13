@@ -80,7 +80,7 @@ A thin purple bar under the health bar above your pet shows how close its bond i
 Make gear for your pets and use it on a pet, from your hotbar while looking at it, to put it on. Each pet wears one of each; putting on another gives you back the old one.
 
 - **Collars** (workbench): a hunter's, guardian's or forager's collar gives your pet that role (see Roles below).
-- **Barding** (workbench, forge and black forge): armour for your pet, from leather (6 armour) to gilded (62), one for each biome's metal or hide. Upgrade it at its station like your own armour, up to quality 4, for 2 more armour each time.
+- **Barding** (workbench, forge and black forge): armour for your pet, from leather (6 armour) to gilded (62), one for each biome's metal or hide. Each also resists the danger of its biome: leather slash, bronze blunt, iron poison, silver frost and padded pierce (20% off that damage), then carapace pierce and blunt (25%), flametal pierce and fire (30%) and gilded frost and blunt (35%). Upgrade it at its station like your own armour, up to quality 4, for 2 more armour and 10% more resistance each time. An older barding can still be the right choice for the biome you're heading to.
 - **Light:** any helmet with a light, such as the dvergr circlet, makes your pet carry that light.
 
 A pet's gear and pouch stay with it at home and between worlds. Releasing a pet gives its gear and what's in its pouch back to you; a pet that dies for good drops them.
