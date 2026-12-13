@@ -208,7 +208,7 @@ internal sealed class GearCard
         return role == PetRole.None
             ? ""
             : Section("$bondedcompanion_screen_at_home", Localization.instance.Localize("$bondedcompanion_job_" + role.ToString().ToLowerInvariant(),
-                ScreenParts.Whole(Roles.HomeJobs.Range(zdo)), ScreenParts.Whole(Roles.HomeJobs.ExploreRange(zdo))));
+                ScreenParts.Whole(Roles.HomeJobs.Range(zdo)), ScreenParts.Whole(Roles.HomeJobs.LookoutRange(zdo))));
     }
 
     /// <summary>"Heading:" and a bullet for each line of <paramref name="lines"/>, or "" when there are none.</summary>

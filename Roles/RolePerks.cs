@@ -18,11 +18,12 @@ namespace BondedCompanion.Roles;
 /// <item>Hunter: more damage to creatures, and what it kills drops at its owner's feet.</item>
 /// <item>Healer: takes a share of the damage aimed at its owner, and heals them while they're hurt.</item>
 /// <item>Forager: a chance of one more of whatever its owner picks nearby.</item>
-/// <item>Scout: shows enemies near it on the minimap, quickens its owner's pace, and growls when something starts
-/// hunting them.</item>
+/// <item>Scout: shows the wild creatures near it on the minimap, calm or not, quickens its owner's pace, and growls
+/// when something starts hunting them.</item>
 /// <item>Hauler: lets its owner carry more.</item>
 /// </list>
-/// Every perk grows with the bond: weak at level 1, strong at the top level.
+/// Every perk grows with the bond: weak at level 1, strong at the top level. While a perk can work (its pet near
+/// enough), its owner wears a status effect named after the role, so the role in use is always easy to see.
 /// </summary>
 internal static class RolePerks
 {
@@ -42,10 +43,15 @@ internal static class RolePerks
     /// <summary>How often a scout's enemy pins follow the enemies.</summary>
     private const float PinInterval = 0.5f;
 
-    private const string ScoutEffectName = "BondedCompanion_Scouted";
-    private const string HaulerEffectName = "BondedCompanion_Hauling";
-    private static readonly int ScoutEffectHash = ScoutEffectName.GetStableHashCode();
-    private static readonly int HaulerEffectHash = HaulerEffectName.GetStableHashCode();
+    /// <summary>Each role's status effect on its owner, by name.</summary>
+    private static readonly (PetRole Role, string Name)[] EffectNames =
+    [
+        (PetRole.Hunter, "BondedCompanion_Hunting"),
+        (PetRole.Healer, "BondedCompanion_Healing"),
+        (PetRole.Forager, "BondedCompanion_Foraging"),
+        (PetRole.Scout, "BondedCompanion_Scouted"),
+        (PetRole.Hauler, "BondedCompanion_Hauling"),
+    ];
 
     /// <summary>The least time between two warnings.</summary>
     private const float WarnInterval = 20f;
@@ -65,7 +71,7 @@ internal static class RolePerks
 
     private static readonly HashSet<ZDOID> Warned = [];
 
-    /// <summary>The minimap pin a scout shows for each enemy near it.</summary>
+    /// <summary>The minimap pin a scout shows for each creature near it, and a scout at home for each enemy there.</summary>
     private static readonly Dictionary<Character, Minimap.PinData> Pins = [];
     private static float _nextCheck;
     private static float _nextPins;
@@ -87,17 +93,17 @@ internal static class RolePerks
         _foragerRange = new BondScaled(config, "Roles", "Forager Range",
             "How far from you, in metres, a forager gathers wild plants, and finds more of what you pick", 12f, 1f, 50f);
         _scoutRange = new BondScaled(config, "Roles", "Scout Range",
-            "How far from a scout, in metres, enemies show on your minimap", 30f, 2.5f, 200f);
+            "How far from a scout, in metres, wild creatures show on your minimap", 60f, 4f, 200f);
         _scoutSpeed = new BondScaled(config, "Roles", "Scout Speed Bonus",
             "How much faster, in percent, you move with a scout nearby", 5f, 0.55f, 100f);
         _haulerCarry = new BondScaled(config, "Roles", "Hauler Carry Weight",
             "How much more weight you can carry with a hauler nearby", 25f, 5f, 1000f);
     }
 
-    /// <summary>Registers the scout's and hauler's status effects on their owner. Called from the plugin's Awake.</summary>
+    /// <summary>Registers each role's status effect on its owner. Called from the plugin's Awake.</summary>
     public static void Register()
     {
-        foreach ((string name, PetRole role) in new[] { (ScoutEffectName, PetRole.Scout), (HaulerEffectName, PetRole.Hauler) })
+        foreach ((PetRole role, string name) in EffectNames)
         {
             SE_Stats effect = ScriptableObject.CreateInstance<SE_Stats>();
             effect.name = name;
@@ -129,7 +135,7 @@ internal static class RolePerks
         return _healerHeal.At(zdo);
     }
 
-    /// <summary>How far from a scout enemies show on the minimap, in metres.</summary>
+    /// <summary>How far from a scout wild creatures show on the minimap, in metres.</summary>
     public static float ScoutRange(ZDO zdo)
     {
         return _scoutRange.At(zdo);
@@ -331,8 +337,9 @@ internal static class RolePerks
     }
 
     /// <summary>
-    /// Each frame for the local player, once a second: a healer heals them, a scout quickens their pace and growls when
-    /// an enemy starts hunting them, and a hauler lets them carry more. A scout's enemy pins move more often.
+    /// Each frame for the local player, once a second: each role's status effect goes on or off, a healer heals them, a
+    /// scout quickens their pace and growls when an enemy starts hunting them, and a hauler lets them carry more. The
+    /// scouts' pins move more often.
     /// </summary>
     public static void Update(Player player)
     {
@@ -355,7 +362,7 @@ internal static class RolePerks
         if (pins)
         {
             _nextPins = Time.time + PinInterval;
-            UpdatePins(role == PetRole.Scout ? pet : null, player, zdo);
+            UpdatePins(role == PetRole.Scout ? pet : null, zdo);
         }
 
         if (!check)
@@ -365,10 +372,11 @@ internal static class RolePerks
 
         _nextCheck = Time.time + 1f;
         float distance = role != PetRole.None ? Vector3.Distance(pet.transform.position, player.transform.position) : float.MaxValue;
-        SetEffect(player, ScoutEffectHash, PetRole.Scout, role == PetRole.Scout && distance <= ScoutPaceRange,
-            stats => stats.m_speedModifier = ScoutSpeed(zdo) / 100f);
-        SetEffect(player, HaulerEffectHash, PetRole.Hauler, role == PetRole.Hauler && distance <= HaulerRange,
-            stats => stats.m_addMaxCarryWeight = HaulerCarry(zdo));
+        foreach ((PetRole effectRole, string name) in EffectNames)
+        {
+            SetEffect(player, name.GetStableHashCode(), effectRole, role == effectRole && distance <= PerkRange(role, zdo),
+                stats => SetStats(stats, effectRole, zdo));
+        }
 
         if (role == PetRole.Healer && distance <= HealerRange(zdo) && player.GetHealth() < player.GetMaxHealth())
         {
@@ -382,6 +390,32 @@ internal static class RolePerks
         else
         {
             Warned.Clear();
+        }
+    }
+
+    /// <summary>How close the pet must be for its role's perk to work, and its status effect to show.</summary>
+    private static float PerkRange(PetRole role, ZDO zdo)
+    {
+        return role switch
+        {
+            PetRole.Hunter => HunterBringRange,
+            PetRole.Healer => HealerRange(zdo),
+            PetRole.Forager => ForagerRange(zdo),
+            PetRole.Scout => ScoutPaceRange,
+            _ => HaulerRange,
+        };
+    }
+
+    /// <summary>The numbers of a role's status effect: the scout's pace and the hauler's carry weight; none for the rest.</summary>
+    private static void SetStats(SE_Stats stats, PetRole role, ZDO zdo)
+    {
+        if (role == PetRole.Scout)
+        {
+            stats.m_speedModifier = ScoutSpeed(zdo) / 100f;
+        }
+        else if (role == PetRole.Hauler)
+        {
+            stats.m_addMaxCarryWeight = HaulerCarry(zdo);
         }
     }
 
@@ -419,8 +453,11 @@ internal static class RolePerks
         }
     }
 
-    /// <summary>Shows a pin on the minimap for each enemy near the scout, where it is now; none without a scout.</summary>
-    private static void UpdatePins(Character scout, Player player, ZDO zdo)
+    /// <summary>
+    /// Shows a pin on the minimap where each creature near the scout is now, calm or alerted, and each enemy a scout at
+    /// home spotted around its home; none without either.
+    /// </summary>
+    private static void UpdatePins(Character scout, ZDO zdo)
     {
         Minimap minimap = Minimap.instance;
         if (minimap == null)
@@ -434,23 +471,25 @@ internal static class RolePerks
             float range = ScoutRange(zdo);
             foreach (BaseAI ai in BaseAI.m_instances)
             {
-                Character enemy = ai.m_character;
-                if (enemy == null || enemy.IsDead() || enemy.IsTamed() || !BaseAI.IsEnemy(player, enemy)
-                    || enemy.GetFaction() == Character.Faction.AnimalsVeg
-                    || Vector3.Distance(enemy.transform.position, scout.transform.position) > range)
+                Character creature = ai.m_character;
+                if (creature != null && !creature.IsDead() && !creature.IsPlayer() && !creature.IsTamed()
+                    && Vector3.Distance(creature.transform.position, scout.transform.position) <= range)
                 {
-                    continue;
+                    _ = seen.Add(creature);
                 }
+            }
+        }
 
-                _ = seen.Add(enemy);
-                if (Pins.TryGetValue(enemy, out Minimap.PinData pin))
-                {
-                    pin.m_pos = enemy.transform.position;
-                }
-                else
-                {
-                    Pins[enemy] = minimap.AddPin(enemy.transform.position, Minimap.PinType.Icon3, "", save: false, isChecked: false);
-                }
+        seen.UnionWith(ScoutLookout.Spotted());
+        foreach (Character creature in seen)
+        {
+            if (Pins.TryGetValue(creature, out Minimap.PinData pin))
+            {
+                pin.m_pos = creature.transform.position;
+            }
+            else
+            {
+                Pins[creature] = minimap.AddPin(creature.transform.position, Minimap.PinType.Icon3, "", save: false, isChecked: false);
             }
         }
 
@@ -459,12 +498,12 @@ internal static class RolePerks
             return;
         }
 
-        foreach (Character enemy in new List<Character>(Pins.Keys))
+        foreach (Character creature in new List<Character>(Pins.Keys))
         {
-            if (!seen.Contains(enemy))
+            if (!seen.Contains(creature))
             {
-                minimap.RemovePin(Pins[enemy]);
-                _ = Pins.Remove(enemy);
+                minimap.RemovePin(Pins[creature]);
+                _ = Pins.Remove(creature);
             }
         }
     }

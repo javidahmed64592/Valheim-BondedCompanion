@@ -98,17 +98,17 @@ Combat modes decide when your companion fights; its collar's role decides how it
 - **Hunter:** does 10% to 28% more damage to creatures, and what it kills drops at your feet if you're within 50 metres. In Offensive mode it seeks out prey and enemies up to 30 metres from you.
 - **Healer:** takes 10% to 32% of the damage aimed at you while within 10 to 19 metres, until it's down to 30% health, and in that range heals you 1 to 3 health a second while you're hurt. It stays within that range of you, charging what's after you first.
 - **Forager:** gathers the wild plants, mushrooms, flint and stones that grow back within 12 to 21 metres of you into its pouch, and tells you when the pouch is full. Open the pouch from the pet screen. In that range, it also gives a 15% to 42% chance of one more of what you pick yourself.
-- **Scout:** enemies within 30 to 52 metres of it show on your minimap, and while it's within 30 metres you move 5% to 10% faster. It growls when something starts hunting you.
+- **Scout:** every wild creature within 60 to 96 metres of it shows on your minimap, calm or not, and while it's within 30 metres you move 5% to 10% faster. It growls when something starts hunting you.
 - **Hauler:** while it's within 20 metres you can carry 25 to 70 more weight, and its pouch has one more row (empty that row before swapping the collar).
 
-The pet screen shows each perk's numbers at your pet's level. The amounts are settings under `[Roles]`.
+While a perk is working, you get a status effect named after the role (its collar is the icon), so you can always see which role your pet has. The pet screen shows each perk's numbers at your pet's level. The amounts are settings under `[Roles]`.
 
 **Jobs at home:** a pet you leave at home works around its bed, within 20 metres at bond level 1 and up to 40 at level 10:
 
 - **Hunter:** by day, hunts wild deer, hares, necks, boars and chickens (`Hunter Prey`; never tames) and carries what they drop into its pouch.
 - **Healer:** day and night, heals your hurt pets at home around its bed, and their injuries heal twice as fast.
 - **Forager:** by day, gathers wild plants, mushrooms, flint and stones that grow back into its pouch.
-- **Scout:** keeps your map explored for 150 to 330 metres around its bed (`Scout Home Map Range`).
+- **Scout:** day and night, keeps watch for 40 to 76 metres around its bed (`Scout Lookout Range`): enemies there show on your minimap, it growls when a new one comes near, and it rallies your pets at home, which defend against them together.
 - **Hauler:** by day, every 30 seconds, puts what's in the pouches of your pets at home around its bed into chests there that you can open, a chest that already holds the same item first. With a hauler, a hunter or forager there rarely stops with a full pouch.
 
 Empty the pouch from the pet screen (Alt + E on the pet). When it's full, a hunter or forager stops working and lazes around its bed. Pets at home are only in the world while you are, so they only work while you're there. Kills they make on their own don't grow the bond.

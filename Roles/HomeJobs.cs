@@ -18,7 +18,8 @@ namespace BondedCompanion.Roles;
 /// <item>Hunter: by day, hunts wild prey animals and carries what they drop into its pouch.</item>
 /// <item>Healer: day and night, heals its owner's hurt pets at home, and their injuries heal twice as fast.</item>
 /// <item>Forager: by day, gathers wild plants that grow back into its pouch.</item>
-/// <item>Scout: day and night, keeps the map around its home explored for its owner.</item>
+/// <item>Scout: day and night, keeps watch: enemies near home show on its owner's minimap, and it rallies their pets
+/// at home against them (see <see cref="ScoutLookout"/>).</item>
 /// <item>Hauler: by day, moves what's in its owner's pets' pouches at home into their chests nearby.</item>
 /// </list>
 /// With a full pouch, a hunter or forager stops working and lazes around its bed. The healer, scout and hauler work
@@ -38,14 +39,13 @@ internal static class HomeJobs
 
     private const float SearchInterval = 1f;
 
-    /// <summary>How often a scout at home explores the map, and a hauler empties the pouches.</summary>
-    private const float ExploreInterval = 10f;
+    /// <summary>How often a hauler empties the pouches.</summary>
     private const float HaulInterval = 30f;
 
     private const string DefaultPrey = "Deer, Hare, Neck, Boar, Chicken";
 
     private static BondScaled _range;
-    private static BondScaled _exploreRange;
+    private static BondScaled _lookoutRange;
     private static ConfigEntry<string> _prey;
     private static string _parsedPrey;
     private static HashSet<string> _preyNames = [];
@@ -57,7 +57,7 @@ internal static class HomeJobs
     private static readonly Dictionary<ZDOID, ItemDrop> Fetching = [];
     private static readonly Dictionary<ZDOID, float> NextSearch = [];
 
-    /// <summary>When each scout or hauler at home next explores or hauls.</summary>
+    /// <summary>When each hauler at home next hauls.</summary>
     private static readonly Dictionary<ZDOID, float> NextWork = [];
     private static float _nextTick;
 
@@ -71,8 +71,8 @@ internal static class HomeJobs
     {
         _range = new BondScaled(config, "Roles", "Home Job Range",
             "How far from its bed, in metres, a pet at home hunts, heals, gathers or hauls", 20f, 2.2f, 100f);
-        _exploreRange = new BondScaled(config, "Roles", "Scout Home Map Range",
-            "How far around its home, in metres, a scout at home keeps your map explored", 150f, 20f, 1000f);
+        _lookoutRange = new BondScaled(config, "Roles", "Scout Lookout Range",
+            "How far around its home, in metres, a scout at home spots enemies, shows them on your minimap and rallies your pets there", 40f, 4f, 200f);
         ConfigurationManagerAttributes synced = new() { IsAdminOnly = true };
         _prey = config.Bind("Roles", "Hunter Prey", DefaultPrey,
             new ConfigDescription(
@@ -85,9 +85,9 @@ internal static class HomeJobs
         return _range.At(zdo);
     }
 
-    public static float ExploreRange(ZDO zdo)
+    public static float LookoutRange(ZDO zdo)
     {
-        return _exploreRange.At(zdo);
+        return _lookoutRange.At(zdo);
     }
 
     /// <summary>The pet's job: its role when it's at home and not injured, otherwise none.</summary>
@@ -321,8 +321,8 @@ internal static class HomeJobs
     }
 
     /// <summary>
-    /// Once a second on its owner's client, for each of their pets at home: a healer heals, a scout explores the map
-    /// around home, and a hauler empties pouches into chests.
+    /// Once a second on its owner's client, for each of their pets at home: a healer heals, a scout keeps watch around
+    /// home, and a hauler empties pouches into chests.
     /// </summary>
     public static void Work(Player player, ZDO zdo)
     {
@@ -339,7 +339,7 @@ internal static class HomeJobs
                 Heal(player, zdo);
                 break;
             case PetRole.Scout:
-                Minimap.instance?.Explore(Home(zdo), ExploreRange(zdo));
+                ScoutLookout.Watch(player, zdo, Home(zdo), LookoutRange(zdo));
                 break;
             default:
                 Haul(player, zdo);
@@ -347,10 +347,10 @@ internal static class HomeJobs
         }
     }
 
-    /// <summary>Whether a scout or hauler is due to work again; the healer works every second.</summary>
+    /// <summary>Whether a hauler is due to work again; the healer and scout work every second.</summary>
     private static bool Due(ZDO zdo, PetRole job)
     {
-        if (job == PetRole.Healer)
+        if (job != PetRole.Hauler)
         {
             return true;
         }
@@ -360,7 +360,7 @@ internal static class HomeJobs
             return false;
         }
 
-        NextWork[zdo.m_uid] = Time.time + (job == PetRole.Scout ? ExploreInterval : HaulInterval);
+        NextWork[zdo.m_uid] = Time.time + HaulInterval;
         return true;
     }
 
