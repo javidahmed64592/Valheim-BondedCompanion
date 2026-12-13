@@ -38,11 +38,11 @@ internal static class Sadle_RPC_RequestRespons_Patch
 [Feature(Features.Riding)]
 internal static class Sadle_ApplyControlls_Patch
 {
-    private static bool Prefix(Sadle __instance, Vector3 moveDir, Vector3 lookDir, bool run, bool block)
+    private static bool Prefix(Sadle __instance, Vector3 moveDir, Vector3 lookDir, bool run, bool autoRun, bool block)
     {
         using SlowCalls.Timer timer = SlowCalls.Time("Sadle_ApplyControlls");
 
-        return RideControls.ApplyControls(__instance, moveDir, lookDir, run, block);
+        return RideControls.ApplyControls(__instance, moveDir, lookDir, run, autoRun, block);
     }
 }
 
