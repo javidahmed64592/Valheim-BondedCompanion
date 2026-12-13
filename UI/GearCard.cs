@@ -53,13 +53,7 @@ internal sealed class GearCard
         _effect = ScreenParts.Label(card.transform, "", 14, Jotunn.Managers.GUIManager.Instance.ValheimBeige, TextAnchor.UpperLeft);
         ScreenParts.Size(_effect.gameObject, height: 96f);
 
-        string optionsLabel = slot switch
-        {
-            GearSlot.Trinket => "$bondedcompanion_screen_can_wear",
-            GearSlot.Charm => "$bondedcompanion_screen_can_charm",
-            _ => "$bondedcompanion_screen_can_make",
-        };
-        Text options = ScreenParts.Label(card.transform, optionsLabel, 13, ScreenParts.Dim, TextAnchor.LowerLeft);
+        Text options = ScreenParts.Label(card.transform, "$bondedcompanion_screen_gear", 13, ScreenParts.Dim, TextAnchor.LowerLeft);
         ScreenParts.Size(options.gameObject, height: 18f);
 
         GameObject optionRow = new("Options", typeof(RectTransform), typeof(GridLayoutGroup));
