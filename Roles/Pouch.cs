@@ -6,6 +6,7 @@ using BepInEx.Configuration;
 using BondedCompanion.Care;
 using BondedCompanion.Companion;
 using BondedCompanion.Gear;
+using BondedCompanion.Prefabs;
 
 using UnityEngine;
 
@@ -80,12 +81,55 @@ internal static class Pouch
     }
 
     /// <summary>
-    /// The rows this pet's pouch has now: from its species and bond, never fewer than it had before, and one more while
-    /// it wears saddlebags.
+    /// The rows this pet's pouch has now: from its species and bond, never fewer than it had before, and one more for
+    /// each of saddlebags and a hauler's collar.
     /// </summary>
     public static int Rows(ZDO zdo)
     {
-        return Mathf.Min(MaxRows, BaseRows(zdo) + PetCharms.ExtraRows(zdo));
+        return Mathf.Min(MaxRows, BaseRows(zdo) + ExtraRows(zdo));
+    }
+
+    /// <summary>The rows its gear adds: saddlebags and a hauler's collar give one each.</summary>
+    private static int ExtraRows(ZDO zdo)
+    {
+        return zdo == null ? 0 : ExtraRows(GearSlot.Collar, PetGear.Get(zdo, GearSlot.Collar))
+            + ExtraRows(GearSlot.Charm, PetGear.Get(zdo, GearSlot.Charm));
+    }
+
+    /// <summary>The rows one piece of gear adds in a slot.</summary>
+    private static int ExtraRows(GearSlot slot, string prefab)
+    {
+        return slot switch
+        {
+            GearSlot.Collar => GearPrefabs.RoleOf(prefab) == PetRole.Hauler ? 1 : 0,
+            GearSlot.Charm => GearPrefabs.CharmOf(prefab) == PetCharm.Saddlebags ? 1 : 0,
+            _ => 0,
+        };
+    }
+
+    /// <summary>
+    /// Whether the gear in a slot can be swapped for <paramref name="prefab"/> (empty to take it off): when that leaves
+    /// the pouch smaller, only while the rows it loses are empty, so nothing in them is lost. Tells the player when not.
+    /// </summary>
+    public static bool CanSwap(Player player, ZDO zdo, GearSlot slot, string prefab)
+    {
+        int lost = ExtraRows(slot, PetGear.Get(zdo, slot)) - ExtraRows(slot, prefab);
+        if (lost <= 0)
+        {
+            return true;
+        }
+
+        int rows = Mathf.Min(MaxRows, BaseRows(zdo) + ExtraRows(zdo) - lost);
+        foreach (ItemDrop.ItemData item in Items(zdo))
+        {
+            if (item.m_gridPos.y >= rows)
+            {
+                player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$bondedcompanion_pouch_row_full"));
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Its rows without saddlebags, which is what's remembered on the pet.</summary>
@@ -134,7 +178,7 @@ internal static class Pouch
             zdo.Set(RowsKey, baseRows);
         }
 
-        // Grows with the bond or saddlebags; shrinks only when saddlebags come off, which needs their row empty.
+        // Grows with the bond or gear; shrinks only when that gear comes off, which needs its row empty.
         if (inventory != null && (inventory.m_height < rows || (inventory.m_height > rows && Fits(inventory, rows))))
         {
             container.m_height = rows;
@@ -264,8 +308,8 @@ internal static class Pouch
             used = Mathf.Max(used, item.m_gridPos.y + 1);
         }
 
-        // Saddlebags were put back on first; their row isn't remembered as the pouch's own.
-        used -= PetCharms.ExtraRows(zdo);
+        // Its gear was put back on first; the rows it adds aren't remembered as the pouch's own.
+        used -= ExtraRows(zdo);
         if (used > zdo.GetInt(RowsKey))
         {
             zdo.Set(RowsKey, used);
@@ -339,10 +383,13 @@ internal static class Pouch
         return inventory != null && inventory.CanAddItem(prefab, 1);
     }
 
-    /// <summary>The pouch can be opened when the pet is a forager or hunter, or when something is still in it.</summary>
+    /// <summary>
+    /// The pouch can be opened when the pet fills it (a forager or hunter), carries things (a hauler, or saddlebags),
+    /// or when something is still in it.
+    /// </summary>
     public static bool CanOpen(ZDO zdo)
     {
         PetRole role = PetGear.Role(zdo);
-        return role is PetRole.Forager or PetRole.Hunter || HasItems(zdo);
+        return role is PetRole.Forager or PetRole.Hunter or PetRole.Hauler || ExtraRows(zdo) > 0 || HasItems(zdo);
     }
 }

@@ -95,6 +95,12 @@ internal static class ScreenParts
         return Mathf.RoundToInt(value).ToString(CultureInfo.InvariantCulture);
     }
 
+    /// <summary>"2.5", or "3" when it's whole.</summary>
+    public static string OneDecimal(float value)
+    {
+        return (Mathf.Round(value * 10f) / 10f).ToString("0.#", CultureInfo.InvariantCulture);
+    }
+
     /// <summary>"12 min", or "40 s" under a minute.</summary>
     public static string Duration(float seconds)
     {

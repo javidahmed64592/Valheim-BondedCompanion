@@ -41,8 +41,12 @@ internal enum PetRole
 {
     None = 0,
     Hunter = 1,
-    Guardian = 2,
+
+    /// <summary>Was the guardian: its collars keep their prefab name, so old ones become healer's collars.</summary>
+    Healer = 2,
     Forager = 3,
+    Scout = 4,
+    Hauler = 5,
 }
 
 /// <summary>
@@ -232,8 +236,8 @@ internal static class PetGear
             return false;
         }
 
-        // Swapping its saddlebags for another charm needs their row of the pouch empty first.
-        if (slot == GearSlot.Charm && !PetCharms.CanTakeOff(player, zdo))
+        // Swapping its saddlebags or hauler's collar for something else needs their row of the pouch empty first.
+        if (!Roles.Pouch.CanSwap(player, zdo, slot, prefab))
         {
             return true;
         }
@@ -258,7 +262,7 @@ internal static class PetGear
     {
         string old = Get(zdo, slot);
         if (old.Length == 0 || CompanionZdo.Owner(zdo) != player.GetPlayerID()
-            || (slot == GearSlot.Charm && !PetCharms.CanTakeOff(player, zdo)))
+            || !Roles.Pouch.CanSwap(player, zdo, slot, ""))
         {
             return;
         }

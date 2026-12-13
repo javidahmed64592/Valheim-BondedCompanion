@@ -78,6 +78,12 @@ internal static class CombatModes
         }
     }
 
+    /// <summary>A scout at home spotted this near home: it counts as a threat, so the pets there defend against it.</summary>
+    public static void Alert(Character threat)
+    {
+        Remember(threat);
+    }
+
     private static void Remember(Character threat)
     {
         Threats[threat] = Time.time;

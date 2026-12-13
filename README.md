@@ -79,14 +79,14 @@ A thin purple bar under the health bar above your pet shows how close its bond i
 
 Make gear for your pets and use it on a pet, from your hotbar while looking at it, to put it on. Each pet wears one of each; putting on another gives you back the old one. Every item's tooltip says who wears it: "Worn by: your pets" for pet gear, or "you and your pets" for your trinkets and helmets with a light.
 
-- **Collars** (workbench): a hunter's, guardian's or forager's collar gives your pet that role (see Roles below).
+- **Collars** (workbench): a hunter's, healer's, forager's, scout's or hauler's collar gives your pet that role (see Roles below).
 - **Barding** (workbench, forge and black forge): armour for your pet, from leather (6 armour) to gilded (62), one for each biome's metal or hide. Each also resists the danger of its biome: leather slash, bronze blunt, iron poison, silver frost and padded pierce (20% off that damage), then carapace pierce and blunt (25%), flametal pierce and fire (30%) and gilded frost and blunt (35%). Upgrade it at its station like your own armour, up to quality 4, for 2 more armour and 10% more resistance each time. An older barding can still be the right choice for the biome you're heading to.
 - **Head:** any helmet with a light, such as the dvergr circlet, makes your pet carry that light.
 - **Charm:** one charm per pet, so each is a choice for where you're going:
   - **Elements** (40% less of that damage), for one your barding doesn't cover: **ember** (fire; forge), **bog** (poison; workbench), **frost** (workbench) and **storm** (lightning; forge). With barding that resists the same element, the two stack.
   - **Strength charm** (forge): 10% more health and damage.
   - **Bond charm** (workbench): your bond grows 25% faster.
-  - **Saddlebags** (workbench): one more row in its pouch. Empty that row before taking them off.
+  - **Saddlebags** (workbench): one more row in its pouch, on top of a hauler's. Empty that row before taking them off.
   - **Your own trinkets:** the health, stamina, resist and swim trinkets. The pet fills with adrenaline as it hits and is hit (`Charm Adrenaline Per Hit` under `[Gear]`), and when full the trinket's burst starts on it, as it does for you. The pet screen shows how full it is. Stamina bursts refill and speed up a mount's stamina. Eitr and damage trinkets don't work on pets.
 
 A pet's gear and pouch stay with it at home and between worlds. Releasing a pet gives its gear and what's in its pouch back to you; a pet that dies for good drops them.
@@ -96,16 +96,20 @@ A pet's gear and pouch stay with it at home and between worlds. Releasing a pet 
 Combat modes decide when your companion fights; its collar's role decides how it helps while it's out with you (not at home, and not injured). Roles start working at bond level 1, and every perk grows with your bond; the numbers below go from bond level 1 to level 10:
 
 - **Hunter:** does 10% to 28% more damage to creatures, and what it kills drops at your feet if you're within 50 metres. In Offensive mode it seeks out prey and enemies up to 30 metres from you.
-- **Guardian:** takes 10% to 32% of the damage aimed at you while within 10 to 19 metres, until it's down to 30% health. It growls when something starts hunting you, and stays within that range of you, charging what's after you first.
+- **Healer:** takes 10% to 32% of the damage aimed at you while within 10 to 19 metres, until it's down to 30% health, and in that range heals you 1 to 3 health a second while you're hurt. It stays within that range of you, charging what's after you first.
 - **Forager:** gathers the wild plants, mushrooms, flint and stones that grow back within 12 to 21 metres of you into its pouch, and tells you when the pouch is full. Open the pouch from the pet screen. In that range, it also gives a 15% to 42% chance of one more of what you pick yourself.
+- **Scout:** every wild creature within 60 to 96 metres of it shows on your minimap, calm or not, and while it's within 30 metres you move 5% to 10% faster. It growls when something starts hunting you.
+- **Hauler:** while it's within 20 metres you can carry 25 to 70 more weight, and its pouch has one more row (empty that row before swapping the collar).
 
-The pet screen shows each perk's numbers at your pet's level. The amounts are settings under `[Roles]`.
+While a perk is working, you get a status effect named after the role (its collar is the icon), so you can always see which role your pet has. The pet screen shows each perk's numbers at your pet's level. The amounts are settings under `[Roles]`.
 
 **Jobs at home:** a pet you leave at home works around its bed, within 20 metres at bond level 1 and up to 40 at level 10:
 
 - **Hunter:** by day, hunts wild deer, hares, necks, boars and chickens (`Hunter Prey`; never tames) and carries what they drop into its pouch.
-- **Guardian:** day and night, fights enemies that come near its home.
+- **Healer:** day and night, heals your hurt pets at home around its bed, and their injuries heal twice as fast.
 - **Forager:** by day, gathers wild plants, mushrooms, flint and stones that grow back into its pouch.
+- **Scout:** day and night, keeps watch for 40 to 76 metres around its bed (`Scout Lookout Range`): enemies there show on your minimap, it growls when a new one comes near, and it rallies your pets at home, which defend against them together.
+- **Hauler:** by day, every 30 seconds, puts what's in the pouches of your pets at home around its bed into chests there that you can open, a chest that already holds the same item first. With a hauler, a hunter or forager there rarely stops with a full pouch.
 
 Empty the pouch from the pet screen (Alt + E on the pet). When it's full, a hunter or forager stops working and lazes around its bed. Pets at home are only in the world while you are, so they only work while you're there. Kills they make on their own don't grow the bond.
 
@@ -117,7 +121,7 @@ Empty the pouch from the pet screen (Alt + E on the pet). When it's full, a hunt
 - **Defensive** (the default): also fights what attacks you or another of your pets, or is coming for you.
 - **Offensive:** also goes after any enemy it notices within 20 metres of you, leaving harmless animals like deer and hares alone.
 
-Whatever its mode, a companion picks one target and stays on it until it's dead, it loses it for a few seconds, or it would have to go too far from you (or the spot it's guarding). A hunter looks up to 30 metres out, prey included, and chases further; a guardian stays within its guarding range of you and drops anything else for what's coming for you.
+Whatever its mode, a companion picks one target and stays on it until it's dead, it loses it for a few seconds, or it would have to go too far from you (or the spot it's guarding). A hunter looks up to 30 metres out, prey included, and chases further; a healer stays within its healing range of you and drops anything else for what's coming for you.
 
 ## Health
 

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace BondedCompanion.Patches;
 
-/// <summary>A hunter hits creatures harder; a guardian takes a share of the hits on its owner.</summary>
+/// <summary>A hunter hits creatures harder; a healer takes a share of the hits on its owner.</summary>
 [HarmonyPatch(typeof(Character), nameof(Character.ApplyDamage))]
 [Feature(Features.Roles)]
 internal static class Character_ApplyDamage_RolePatch

@@ -189,10 +189,14 @@ internal sealed class GearCard
         string perks = role switch
         {
             PetRole.Hunter => Localization.instance.Localize("$bondedcompanion_perks_hunter", ScreenParts.Whole(Roles.RolePerks.HunterDamage(zdo))),
-            PetRole.Guardian => Localization.instance.Localize("$bondedcompanion_perks_guardian",
-                ScreenParts.Whole(Roles.RolePerks.GuardianShare(zdo)), ScreenParts.Whole(Roles.RolePerks.GuardianRange(zdo))),
+            PetRole.Healer => Localization.instance.Localize("$bondedcompanion_perks_healer",
+                ScreenParts.Whole(Roles.RolePerks.HealerShare(zdo)), ScreenParts.Whole(Roles.RolePerks.HealerRange(zdo)),
+                ScreenParts.OneDecimal(Roles.RolePerks.HealerHeal(zdo))),
             PetRole.Forager => Localization.instance.Localize("$bondedcompanion_perks_forager",
                 ScreenParts.Whole(Roles.RolePerks.ForagerRange(zdo)), ScreenParts.Whole(Roles.RolePerks.ForagerChance(zdo))),
+            PetRole.Scout => Localization.instance.Localize("$bondedcompanion_perks_scout",
+                ScreenParts.Whole(Roles.RolePerks.ScoutRange(zdo)), ScreenParts.Whole(Roles.RolePerks.ScoutSpeed(zdo))),
+            PetRole.Hauler => Localization.instance.Localize("$bondedcompanion_perks_hauler", ScreenParts.Whole(Roles.RolePerks.HaulerCarry(zdo))),
             _ => "",
         };
         return Section("$bondedcompanion_screen_with_you", perks);
@@ -204,7 +208,7 @@ internal sealed class GearCard
         return role == PetRole.None
             ? ""
             : Section("$bondedcompanion_screen_at_home", Localization.instance.Localize("$bondedcompanion_job_" + role.ToString().ToLowerInvariant(),
-                ScreenParts.Whole(Roles.HomeJobs.Range(zdo))));
+                ScreenParts.Whole(Roles.HomeJobs.Range(zdo)), ScreenParts.Whole(Roles.HomeJobs.LookoutRange(zdo))));
     }
 
     /// <summary>"Heading:" and a bullet for each line of <paramref name="lines"/>, or "" when there are none.</summary>

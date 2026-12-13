@@ -36,6 +36,7 @@ internal static class HomeKeeper
             _nextSnapshot = Time.time + SnapshotInterval;
         }
 
+        bool work = Roles.HomeJobs.ShouldWork();
         bool changed = false;
         foreach (CompanionRecord record in PetRoster.Pets(player))
         {
@@ -60,6 +61,11 @@ internal static class HomeKeeper
             {
                 CompanionKeeper.TakeOwnership(zdo);
                 CompanionZdo.SetOwnerCharacter(zdo, player);
+            }
+
+            if (work)
+            {
+                Roles.HomeJobs.Work(player, zdo);
             }
 
             if (snapshot)
