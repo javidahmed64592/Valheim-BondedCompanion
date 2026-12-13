@@ -79,8 +79,17 @@ internal static class Pouch
         return Mathf.Clamp(BaseRows(species) + extra, 1, MaxRows);
     }
 
-    /// <summary>The rows this pet's pouch has now: from its species and bond, and never fewer than it had before.</summary>
+    /// <summary>
+    /// The rows this pet's pouch has now: from its species and bond, never fewer than it had before, and one more while
+    /// it wears saddlebags.
+    /// </summary>
     public static int Rows(ZDO zdo)
+    {
+        return Mathf.Min(MaxRows, BaseRows(zdo) + PetCharms.ExtraRows(zdo));
+    }
+
+    /// <summary>Its rows without saddlebags, which is what's remembered on the pet.</summary>
+    private static int BaseRows(ZDO zdo)
     {
         GameObject prefab = zdo != null && ZNetScene.instance != null ? ZNetScene.instance.GetPrefab(zdo.GetPrefab()) : null;
         int rows = prefab != null ? Rows(prefab.name, Bond.Level(zdo)) : 1;
@@ -119,17 +128,32 @@ internal static class Pouch
     {
         Inventory inventory = container.GetInventory();
         int rows = Rows(zdo);
-        if (zdo.IsOwner() && zdo.GetInt(RowsKey) < rows)
+        int baseRows = BaseRows(zdo);
+        if (zdo.IsOwner() && zdo.GetInt(RowsKey) < baseRows)
         {
-            zdo.Set(RowsKey, rows);
+            zdo.Set(RowsKey, baseRows);
         }
 
-        if (inventory != null && inventory.m_height < rows)
+        // Grows with the bond or saddlebags; shrinks only when saddlebags come off, which needs their row empty.
+        if (inventory != null && (inventory.m_height < rows || (inventory.m_height > rows && Fits(inventory, rows))))
         {
             container.m_height = rows;
             inventory.m_height = rows;
             inventory.Changed();
         }
+    }
+
+    private static bool Fits(Inventory inventory, int rows)
+    {
+        foreach (ItemDrop.ItemData item in inventory.GetAllItems())
+        {
+            if (item.m_gridPos.y >= rows)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>The companion's pouch, made if it hasn't one yet.</summary>
@@ -207,6 +231,8 @@ internal static class Pouch
             used = Mathf.Max(used, item.m_gridPos.y + 1);
         }
 
+        // Saddlebags were put back on first; their row isn't remembered as the pouch's own.
+        used -= PetCharms.ExtraRows(zdo);
         if (used > zdo.GetInt(RowsKey))
         {
             zdo.Set(RowsKey, used);

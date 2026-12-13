@@ -21,12 +21,12 @@ namespace BondedCompanion.UI;
 /// </summary>
 internal static class PetScreen
 {
-    private const float Width = 920f;
+    private const float Width = 1140f;
     private const float Height = 750f;
 
-    /// <summary>The space between boxes, and the width of each of the three columns the boxes line up on.</summary>
+    /// <summary>The space between boxes, and the width of each of the four columns the gear cards and stats line up on.</summary>
     private const float Gap = 10f;
-    private const float Column = (Width - (2 * Padding) - (2 * Gap)) / 3f;
+    private const float Column = (Width - (2 * Padding) - (3 * Gap)) / 4f;
 
     /// <summary>The care box's own padding, and the width of the columns inside it.</summary>
     private const int CarePadding = 10;
@@ -436,9 +436,9 @@ internal static class PetScreen
         ScreenParts.Size(stats, height: StatsHeight);
         stats.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
 
-        // The bars span the first two columns and the numbers the third, lining up with the gear cards below.
+        // The bars span the first three columns and the numbers the fourth, lining up with the gear cards below.
         GameObject bars = ScreenParts.Group(stats.transform, "Bars", vertical: true, spacing: 8f, box: true, padding: 10);
-        ScreenParts.Size(bars, width: (2 * Column) + Gap, height: StatsHeight);
+        ScreenParts.Size(bars, width: (3 * Column) + (2 * Gap), height: StatsHeight);
         // Health above the bond, as the bars over its head are.
         _health = new ScreenParts.Bar(bars.transform, ScreenParts.HealthColour, 26f, 16);
         _bond = new ScreenParts.Bar(bars.transform, ScreenParts.BondColour, 26f, 16);

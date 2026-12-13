@@ -21,7 +21,7 @@ internal sealed class GearCard
 {
     /// <summary>Room for two rows of options, so more gear can come without the card changing shape.</summary>
     public const float CardHeight = 296f;
-    private const float OptionSize = 30f;
+    private const float OptionSize = 28f;
     private const float OptionGap = 3f;
     private const int OptionsPerRow = 8;
     private const int MaxOptions = OptionsPerRow * 2;
@@ -44,17 +44,22 @@ internal sealed class GearCard
         ScreenParts.Size(title.gameObject, height: 24f);
 
         GameObject row = ScreenParts.Group(card.transform, "Worn", vertical: false, spacing: 8f);
-        ScreenParts.Size(row, height: 44f);
-        _worn = new ScreenParts.ItemIcon(row.transform, 44f);
+        ScreenParts.Size(row, height: 40f);
+        _worn = new ScreenParts.ItemIcon(row.transform, 40f);
         _name = ScreenParts.Label(row.transform, "", 16, Jotunn.Managers.GUIManager.Instance.ValheimBeige, TextAnchor.MiddleLeft);
         ScreenParts.Size(_name.gameObject, flexibleWidth: 1f);
-        _unequip = ScreenParts.Button(row.transform, "$bondedcompanion_screen_unequip", unequip, width: 92f, height: 30f);
+        _unequip = ScreenParts.Button(row.transform, "$bondedcompanion_screen_unequip", unequip, width: 84f, height: 30f);
 
         _effect = ScreenParts.Label(card.transform, "", 14, Jotunn.Managers.GUIManager.Instance.ValheimBeige, TextAnchor.UpperLeft);
-        ScreenParts.Size(_effect.gameObject, height: 92f);
+        ScreenParts.Size(_effect.gameObject, height: 96f);
 
-        Text options = ScreenParts.Label(card.transform, slot == GearSlot.Trinket ? "$bondedcompanion_screen_can_wear" : "$bondedcompanion_screen_can_make",
-            13, ScreenParts.Dim, TextAnchor.LowerLeft);
+        string optionsLabel = slot switch
+        {
+            GearSlot.Trinket => "$bondedcompanion_screen_can_wear",
+            GearSlot.Charm => "$bondedcompanion_screen_can_charm",
+            _ => "$bondedcompanion_screen_can_make",
+        };
+        Text options = ScreenParts.Label(card.transform, optionsLabel, 13, ScreenParts.Dim, TextAnchor.LowerLeft);
         ScreenParts.Size(options.gameObject, height: 18f);
 
         GameObject optionRow = new("Options", typeof(RectTransform), typeof(GridLayoutGroup));
@@ -120,9 +125,49 @@ internal sealed class GearCard
                     + GearPrefabs.BardingMaxQuality.ToString(CultureInfo.InvariantCulture);
             case GearSlot.Trinket:
                 return Localization.instance.Localize("$bondedcompanion_screen_light_effect", name);
+            case GearSlot.Charm:
+                return CharmText(zdo, PetGear.Get(zdo, GearSlot.Charm), worn: true);
             default:
                 return "";
         }
+    }
+
+    /// <summary>
+    /// What a charm does: its resistance or specialty, or for one of the player's trinkets, its burst and (while worn)
+    /// how full the pet's adrenaline is.
+    /// </summary>
+    private static string CharmText(ZDO zdo, string prefab, bool worn)
+    {
+        switch (GearPrefabs.CharmOf(prefab))
+        {
+            case PetCharm.Strength:
+                return Localization.instance.Localize("$bondedcompanion_charm_strength_effect", ScreenParts.Whole(GearPrefabs.StrengthBonus * 100f));
+            case PetCharm.Bond:
+                return Localization.instance.Localize("$bondedcompanion_charm_bond_effect", ScreenParts.Whole(GearPrefabs.BondBonus * 100f));
+            case PetCharm.Saddlebags:
+                return Localization.instance.Localize("$bondedcompanion_charm_saddlebags_effect");
+            case PetCharm.None:
+                break;
+            default:
+                return Resists(GearPrefabs.CharmResistanceOf(prefab)).TrimStart('\n');
+        }
+
+        GameObject item = PetGear.ItemPrefab(prefab);
+        ItemDrop.ItemData.SharedData trinket = item != null && item.TryGetComponent(out ItemDrop drop) ? drop.m_itemData.m_shared : null;
+        if (trinket?.m_fullAdrenalineSE == null)
+        {
+            return "";
+        }
+
+        string max = Mathf.RoundToInt(trinket.m_maxAdrenaline).ToString(CultureInfo.InvariantCulture);
+        StringBuilder text = new();
+        _ = text.Append(worn
+            ? Localization.instance.Localize("$bondedcompanion_charm_adrenaline") + ": "
+                + Mathf.FloorToInt(PetCharms.Adrenaline(zdo)).ToString(CultureInfo.InvariantCulture) + " / " + max
+            : Localization.instance.Localize("$bondedcompanion_charm_adrenaline_hint", max)).Append('\n');
+        _ = text.Append(Localization.instance.Localize("$bondedcompanion_charm_burst_label")).Append(":\n")
+            .Append(Localization.instance.Localize(trinket.m_fullAdrenalineSE.GetTooltipString()).Trim());
+        return text.ToString();
     }
 
     /// <summary>A line such as "Frost: -20%" or "Pierce, Blunt: -25%" for barding's resistance, or "" for none.</summary>
@@ -202,6 +247,9 @@ internal sealed class GearCard
                     + "\n" + Localization.instance.Localize("$bondedcompanion_screen_armour_upgrades",
                         ScreenParts.Whole(GearPrefabs.ArmourOf(prefab, GearPrefabs.BardingMaxQuality)),
                         ScreenParts.Whole(GearPrefabs.ResistanceOf(prefab, GearPrefabs.BardingMaxQuality).Share * 100f));
+                break;
+            case GearSlot.Charm:
+                does = CharmText(zdo, prefab, worn: false);
                 break;
             default:
                 does = Localization.instance.Localize("$bondedcompanion_screen_light_effect", CompanionText.Name(zdo, null));

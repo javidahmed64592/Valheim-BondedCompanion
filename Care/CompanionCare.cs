@@ -50,18 +50,19 @@ internal static class CompanionCare
         Regenerate(ai.m_character, zdo, seconds, resting);
         RefreshMaxHealth(ai.m_character, zdo);
         Bond.AddTimeTogether(ai, zdo, seconds);
+        Gear.PetCharms.RegenerateMountStamina(ai.m_character, seconds);
     }
 
     /// <summary>The companion's maximum health compared with an ordinary tame of its kind and level.</summary>
     public static float MaxHealthFactor(Character character, ZDO zdo)
     {
         return Toughness.HealthFactor(character) * Bond.HealthFactor(Bond.Level(zdo))
-            * Feeding.HealthFactor(CareZdo.WellFedTier(zdo));
+            * Feeding.HealthFactor(CareZdo.WellFedTier(zdo)) * Gear.PetCharms.StrengthFactor(zdo);
     }
 
     public static float DamageFactor(ZDO zdo)
     {
-        return Bond.DamageFactor(Bond.Level(zdo)) * Resting.DamageFactor(CareZdo.IsRested(zdo));
+        return Bond.DamageFactor(Bond.Level(zdo)) * Resting.DamageFactor(CareZdo.IsRested(zdo)) * Gear.PetCharms.StrengthFactor(zdo);
     }
 
     public static float DamageTakenFactor(ZDO zdo)
@@ -101,7 +102,8 @@ internal static class CompanionCare
     /// </summary>
     private static void Regenerate(Character character, ZDO zdo, float seconds, bool resting)
     {
-        float rate = (1f + CareZdo.WellFedTier(zdo)) * (CareZdo.IsContent(zdo) ? 2f : 1f) * (resting ? RestingRegen : 1f);
+        float rate = (1f + CareZdo.WellFedTier(zdo)) * (CareZdo.IsContent(zdo) ? 2f : 1f) * (resting ? RestingRegen : 1f)
+            * Gear.PetCharms.HealthRegen(character);
         if (rate <= 1f || CompanionZdo.IsInjured(zdo) || character.GetHealth() >= character.GetMaxHealth())
         {
             return;

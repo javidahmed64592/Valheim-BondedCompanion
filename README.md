@@ -68,7 +68,7 @@ Using your companion (E) pets it, which comforts you both (see below).
 The pet screen shows one of your pets, with everything in a fixed place:
 
 - **Health and bond** as bars, with the damage, damage taken and armour they add up to, and its orders.
-- **A card for each gear slot** (collar, barding, light): what it wears and what that does at its bond level (a collar's perks while it's with you, or its job while it's at home), with a button to take it off. An empty slot says what to do about it. Below are all the items that could go there; hover one for what it does and its recipe. Items you haven't come across yet show as "?", as in the crafting menu.
+- **A card for each gear slot** (collar, barding, head, charm): what it wears and what that does at its bond level (a collar's perks while it's with you, or its job while it's at home), with a button to take it off. An empty slot says what to do about it. Below are all the items that could go there; hover one for what it does and its recipe. Items you haven't come across yet show as "?", as in the crafting menu.
 - **Care:** a bar for well fed, rested and comforted, each saying what to do once it runs out, and a box for each tier of food saying how long it keeps your pet well fed and how much health it adds, with the foods in it (hover a food for where to get it).
 
 Rename it, open its pouch, or release it from here too. Open it with Alt + U for your companion, or Alt + E on any of your pets, including those at home. Escape or Alt + U closes it.
@@ -81,7 +81,13 @@ Make gear for your pets and use it on a pet, from your hotbar while looking at i
 
 - **Collars** (workbench): a hunter's, guardian's or forager's collar gives your pet that role (see Roles below).
 - **Barding** (workbench, forge and black forge): armour for your pet, from leather (6 armour) to gilded (62), one for each biome's metal or hide. Each also resists the danger of its biome: leather slash, bronze blunt, iron poison, silver frost and padded pierce (20% off that damage), then carapace pierce and blunt (25%), flametal pierce and fire (30%) and gilded frost and blunt (35%). Upgrade it at its station like your own armour, up to quality 4, for 2 more armour and 10% more resistance each time. An older barding can still be the right choice for the biome you're heading to.
-- **Light:** any helmet with a light, such as the dvergr circlet, makes your pet carry that light.
+- **Head:** any helmet with a light, such as the dvergr circlet, makes your pet carry that light.
+- **Charm:** one charm per pet, so each is a choice for where you're going:
+  - **Elements** (40% less of that damage), for one your barding doesn't cover: **ember** (fire; forge), **bog** (poison; workbench), **frost** (workbench) and **storm** (lightning; forge). With barding that resists the same element, the two stack.
+  - **Strength charm** (forge): 10% more health and damage.
+  - **Bond charm** (workbench): your bond grows 25% faster.
+  - **Saddlebags** (workbench): one more row in its pouch. Empty that row before taking them off.
+  - **Your own trinkets:** the health, stamina, resist and swim trinkets. The pet fills with adrenaline as it hits and is hit (`Charm Adrenaline Per Hit` under `[Gear]`), and when full the trinket's burst starts on it, as it does for you. The pet screen shows how full it is. Stamina bursts refill and speed up a mount's stamina. Eitr and damage trinkets don't work on pets.
 
 A pet's gear and pouch stay with it at home and between worlds. Releasing a pet gives its gear and what's in its pouch back to you; a pet that dies for good drops them.
 

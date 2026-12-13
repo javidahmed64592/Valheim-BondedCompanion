@@ -1,3 +1,4 @@
+using BondedCompanion.Companion;
 using BondedCompanion.Core;
 using BondedCompanion.Gear;
 using BondedCompanion.UI;
@@ -19,14 +20,38 @@ internal static class Character_ApplyDamage_GearPatch
         using SlowCalls.Timer timer = SlowCalls.Time("Character_ApplyDamage_Gear");
 
         ZNetView nview = __instance.m_nview;
-        if (!__instance.IsPlayer() && nview != null && nview.IsValid())
+        if (!__instance.IsPlayer() && nview != null && nview.IsValid() && CompanionZdo.IsCompanion(nview.GetZDO()))
         {
+            if (hit.GetAttacker() != null && hit.GetTotalDamage() > 0f)
+            {
+                PetCharms.AddAdrenaline(__instance, 1f);
+            }
+
             PetGear.Resist(nview.GetZDO(), hit);
-            float armour = PetGear.Armour(nview.GetZDO());
+            float armour = PetGear.Armour(nview.GetZDO()) + PetCharms.ExtraArmour(__instance);
             if (armour > 0f)
             {
                 hit.ApplyArmor(armour);
             }
+        }
+    }
+}
+
+/// <summary>
+/// A pet's hits give it adrenaline for the trinket it wears as its charm. Vanilla's Character.AddAdrenaline does nothing
+/// for creatures (Player overrides it), so this prefix only ever sees creatures.
+/// </summary>
+[HarmonyPatch(typeof(Character), nameof(Character.AddAdrenaline))]
+[Feature(Features.Gear)]
+internal static class Character_AddAdrenaline_CharmPatch
+{
+    private static void Prefix(Character __instance, float v)
+    {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_AddAdrenaline_Charm");
+
+        if (!__instance.IsPlayer())
+        {
+            PetCharms.AddAdrenaline(__instance, v);
         }
     }
 }

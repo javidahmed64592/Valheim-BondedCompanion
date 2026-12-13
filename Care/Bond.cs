@@ -117,7 +117,7 @@ internal static class Bond
     {
         if (zdo != null && zdo.IsOwner() && xp > 0f)
         {
-            CareZdo.SetBondXp(zdo, CareZdo.BondXp(zdo) + (xp * _xpRate.Value));
+            CareZdo.SetBondXp(zdo, CareZdo.BondXp(zdo) + (xp * _xpRate.Value * Gear.PetCharms.BondFactor(zdo)));
         }
     }
 
