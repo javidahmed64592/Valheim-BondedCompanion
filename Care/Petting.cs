@@ -92,7 +92,9 @@ internal static class Petting
         StatusEffect current = player.GetSEMan().GetStatusEffect(EffectHash);
         float left = current != null ? current.GetRemaningTime() : 0f;
         float oldRegen = current is SE_Stats old ? old.m_staminaRegenMultiplier : 1f;
-        StatusEffect effect = player.GetSEMan().AddStatusEffect(EffectHash, resetTime: true);
+        // AddStatusEffect returns null when the effect is already there (after resetting its time), so that one is changed.
+        current?.ResetTime();
+        StatusEffect effect = current ?? player.GetSEMan().AddStatusEffect(EffectHash, resetTime: true);
         if (effect is SE_Stats stats)
         {
             stats.m_ttl = Mathf.Max(seconds, left);
