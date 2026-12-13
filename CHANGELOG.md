@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Petting several pets:** each of your pets can be comforted on its own. Before, being comforted by one pet stopped petting any other from comforting it (or giving bond experience) until it wore off.
 - **Barding upgrades:** barding upgrades at its station like your own armour, up to quality 4, for 2 more armour each time. Gear on a pet keeps its quality, so a Dvergr circlet comes back at the quality it went on.
 - **Care timers in a HomeBubble** now stay still on the pet screen, instead of flickering between two minutes.
 - **New pet screen:** wider, with everything in a fixed place. Bond and health are bars, and each gear slot has its own card: what the pet wears and what that does, what to do while it's empty, and every item that could go there with its recipe on hover (unknown ones show as "?"). Care shows bars for well fed, rested and comforted with what to do when each runs out, and a box for each tier of food with what it does and its foods (hover one for where to get it). A collar's card shows its perks while the pet is with you, or its job while it's at home. A thin purple bar under the health bar above your pet shows its bond progress.
