@@ -22,7 +22,15 @@ namespace BondedCompanion.UI;
 internal static class PetScreen
 {
     private const float Width = 920f;
-    private const float Height = 710f;
+    private const float Height = 750f;
+
+    /// <summary>The space between boxes, and the width of each of the three columns the boxes line up on.</summary>
+    private const float Gap = 10f;
+    private const float Column = (Width - (2 * Padding) - (2 * Gap)) / 3f;
+
+    /// <summary>The care box's own padding, and the width of the columns inside it.</summary>
+    private const int CarePadding = 10;
+    private const float CareColumn = (Width - (2 * Padding) - (2 * CarePadding) - (2 * Gap)) / 3f;
     private const int Padding = 20;
     private const float StatsHeight = 106f;
     private const float CareHeight = 164f;
@@ -381,7 +389,7 @@ internal static class PetScreen
 
         VerticalLayoutGroup layout = _panel.AddComponent<VerticalLayoutGroup>();
         layout.padding = new RectOffset(Padding, Padding, Padding, Padding);
-        layout.spacing = 10f;
+        layout.spacing = Gap;
         layout.childControlWidth = true;
         layout.childControlHeight = true;
         layout.childForceExpandWidth = true;
@@ -393,12 +401,12 @@ internal static class PetScreen
 
         CreateStats(_panel.transform);
 
-        GameObject gear = ScreenParts.Group(_panel.transform, "Gear", vertical: false, spacing: 10f);
+        GameObject gear = ScreenParts.Group(_panel.transform, "Gear", vertical: false, spacing: Gap);
         gear.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
         ScreenParts.Size(gear, height: GearCard.CardHeight);
         foreach (GearSlot slot in PetGear.Slots)
         {
-            Cards[slot] = new GearCard(gear.transform, slot, () => Unequip(slot));
+            Cards[slot] = new GearCard(gear.transform, slot, Column, () => Unequip(slot));
         }
 
         CreateCare(_panel.transform);
@@ -424,12 +432,13 @@ internal static class PetScreen
     /// <summary>The bond and health bars on the left, the numbers they make on the right.</summary>
     private static void CreateStats(Transform parent)
     {
-        GameObject stats = ScreenParts.Group(parent, "Stats", vertical: false, spacing: 10f);
+        GameObject stats = ScreenParts.Group(parent, "Stats", vertical: false, spacing: Gap);
         ScreenParts.Size(stats, height: StatsHeight);
         stats.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
 
+        // The bars span the first two columns and the numbers the third, lining up with the gear cards below.
         GameObject bars = ScreenParts.Group(stats.transform, "Bars", vertical: true, spacing: 8f, box: true, padding: 10);
-        ScreenParts.Size(bars, height: StatsHeight, flexibleWidth: 1f);
+        ScreenParts.Size(bars, width: (2 * Column) + Gap, height: StatsHeight);
         // Health above the bond, as the bars over its head are.
         _health = new ScreenParts.Bar(bars.transform, ScreenParts.HealthColour, 26f, 16);
         _bond = new ScreenParts.Bar(bars.transform, ScreenParts.BondColour, 26f, 16);
@@ -437,7 +446,7 @@ internal static class PetScreen
         ScreenParts.Size(_bondHint.gameObject, height: 18f);
 
         GameObject numbers = ScreenParts.Group(stats.transform, "Numbers", vertical: true, spacing: 0f, box: true, padding: 10);
-        ScreenParts.Size(numbers, width: 290f, height: StatsHeight);
+        ScreenParts.Size(numbers, width: Column, height: StatsHeight);
         _numbers = ScreenParts.Label(numbers.transform, "", 16, GUIManager.Instance.ValheimBeige, TextAnchor.UpperLeft);
         _numbers.lineSpacing = 1.05f;
         ScreenParts.Size(_numbers.gameObject, flexibleHeight: 1f);
@@ -447,27 +456,31 @@ internal static class PetScreen
     private static void CreateCare(Transform parent)
     {
         GUIManager gui = GUIManager.Instance;
-        GameObject care = ScreenParts.Group(parent, "Care", vertical: true, spacing: 6f, box: true, padding: 10);
+        GameObject care = ScreenParts.Group(parent, "Care", vertical: true, spacing: 6f, box: true, padding: CarePadding);
         ScreenParts.Size(care, height: CareHeight);
 
         Text title = ScreenParts.Label(care.transform, "$bondedcompanion_screen_care", 20, gui.ValheimOrange, TextAnchor.MiddleLeft, bold: true);
         ScreenParts.Size(title.gameObject, height: 24f);
 
-        GameObject bars = ScreenParts.Group(care.transform, "CareBars", vertical: false, spacing: 10f);
+        GameObject bars = ScreenParts.Group(care.transform, "CareBars", vertical: false, spacing: Gap);
         bars.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
         ScreenParts.Size(bars, height: 26f);
         _fed = new ScreenParts.Bar(bars.transform, ScreenParts.FedColour, 26f, 14);
         _rested = new ScreenParts.Bar(bars.transform, ScreenParts.RestedColour, 26f, 14);
         _comforted = new ScreenParts.Bar(bars.transform, ScreenParts.ComfortColour, 26f, 14);
+        foreach (Transform bar in bars.transform)
+        {
+            ScreenParts.Size(bar.gameObject, width: CareColumn, height: 26f);
+        }
 
         // A box per tier of food: its name, what it does, and the foods in it.
-        GameObject diet = ScreenParts.Group(care.transform, "Diet", vertical: false, spacing: 10f);
+        GameObject diet = ScreenParts.Group(care.transform, "Diet", vertical: false, spacing: Gap);
         diet.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
         ScreenParts.Size(diet, height: 80f);
         for (int tier = 1; tier <= 3; tier++)
         {
             GameObject group = ScreenParts.Group(diet.transform, "Tier" + tier, vertical: true, spacing: 3f, box: true, padding: 6);
-            ScreenParts.Size(group, height: 80f, flexibleWidth: 1f);
+            ScreenParts.Size(group, width: CareColumn, height: 80f);
             Text label = ScreenParts.Label(group.transform, "", 15, ScreenParts.Dim, TextAnchor.MiddleLeft, bold: true);
             ScreenParts.Size(label.gameObject, height: 18f);
             Text effect = ScreenParts.Label(group.transform, "", 13, ScreenParts.Dim, TextAnchor.MiddleLeft);

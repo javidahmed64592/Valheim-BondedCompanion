@@ -83,7 +83,7 @@ internal static class GearPrefabs
     }
 
     /// <summary>The most lights the pet screen shows; more could come from other mods.</summary>
-    private const int MaxLights = 8;
+    private const int MaxLights = 16;
 
     private static List<string> _lights;
 

@@ -19,9 +19,12 @@ namespace BondedCompanion.UI;
 /// </summary>
 internal sealed class GearCard
 {
-    public const float CardHeight = 262f;
+    /// <summary>Room for two rows of options, so more gear can come without the card changing shape.</summary>
+    public const float CardHeight = 296f;
     private const float OptionSize = 30f;
-    private const int MaxOptions = 8;
+    private const float OptionGap = 3f;
+    private const int OptionsPerRow = 8;
+    private const int MaxOptions = OptionsPerRow * 2;
 
     private readonly GearSlot _slot;
     private readonly ScreenParts.ItemIcon _worn;
@@ -30,11 +33,11 @@ internal sealed class GearCard
     private readonly Text _effect;
     private readonly ScreenParts.ItemIcon[] _options = new ScreenParts.ItemIcon[MaxOptions];
 
-    public GearCard(Transform parent, GearSlot slot, UnityEngine.Events.UnityAction unequip)
+    public GearCard(Transform parent, GearSlot slot, float width, UnityEngine.Events.UnityAction unequip)
     {
         _slot = slot;
         GameObject card = ScreenParts.Group(parent, "Gear_" + slot, vertical: true, spacing: 6f, box: true, padding: 10);
-        ScreenParts.Size(card, height: CardHeight, flexibleWidth: 1f);
+        ScreenParts.Size(card, width: width, height: CardHeight);
 
         Text title = ScreenParts.Label(card.transform, "$bondedcompanion_slot_" + slot.ToString().ToLowerInvariant(), 20,
             Jotunn.Managers.GUIManager.Instance.ValheimOrange, TextAnchor.MiddleLeft, bold: true);
@@ -54,8 +57,14 @@ internal sealed class GearCard
             13, ScreenParts.Dim, TextAnchor.LowerLeft);
         ScreenParts.Size(options.gameObject, height: 18f);
 
-        GameObject optionRow = ScreenParts.Group(card.transform, "Options", vertical: false, spacing: 3f);
-        ScreenParts.Size(optionRow, height: OptionSize);
+        GameObject optionRow = new("Options", typeof(RectTransform), typeof(GridLayoutGroup));
+        optionRow.transform.SetParent(card.transform, false);
+        GridLayoutGroup grid = optionRow.GetComponent<GridLayoutGroup>();
+        grid.cellSize = new Vector2(OptionSize, OptionSize);
+        grid.spacing = new Vector2(OptionGap, OptionGap);
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = OptionsPerRow;
+        ScreenParts.Size(optionRow, height: (OptionSize * 2f) + OptionGap);
         for (int i = 0; i < MaxOptions; i++)
         {
             _options[i] = new ScreenParts.ItemIcon(optionRow.transform, OptionSize);
