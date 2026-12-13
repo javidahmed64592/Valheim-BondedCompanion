@@ -28,7 +28,7 @@ public class BondedCompanionPlugin : BaseUnityPlugin
 {
     public const string PluginGUID = "javidahmed64592.bondedcompanion";
     public const string PluginName = "Bonded Companion";
-    public const string PluginVersion = "0.1.0";
+    public const string PluginVersion = "0.1.1";
 
     internal static ManualLogSource _log;
 
