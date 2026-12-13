@@ -177,7 +177,6 @@ internal static class RideKeyHints
         RectTransform container = new GameObject(ContainerName, typeof(RectTransform)).GetComponent<RectTransform>();
         container.SetParent(keyHints.transform, false);
         RectTransform stack = CreateStack(container);
-        string longestLabel = LongestLabel();
 
         foreach (Hint hint in Hints)
         {
@@ -190,8 +189,7 @@ internal static class RideKeyHints
                 Object.DestroyImmediate(item.transform.GetChild(i).gameObject);
             }
 
-            // Sized with the longest label first, so the column fits every label.
-            hint.LabelText = AddText(labelTemplate, item.transform, longestLabel);
+            hint.LabelText = AddText(labelTemplate, item.transform, "");
             hint.LabelText.alignment = TextAlignmentOptions.Right;
             hint.ShownLabel = null;
             hint.Row = item;
@@ -210,6 +208,13 @@ internal static class RideKeyHints
             }
         }
 
+        // Sized with the widest label first, so the column fits every label.
+        string widest = WidestLabel(Hints[0].LabelText);
+        foreach (Hint hint in Hints)
+        {
+            hint.LabelText.text = widest;
+        }
+
         LayoutRebuilder.ForceRebuildLayoutImmediate(stack);
         EqualiseWidths();
         foreach (Hint hint in Hints)
@@ -224,26 +229,39 @@ internal static class RideKeyHints
         return true;
     }
 
-    private static string LongestLabel()
+    /// <summary>
+    /// The label that renders widest in this label's font: measured, not counted, as letters differ in width ("Rear and
+    /// stamp" is wider than "Stop auto walk", with as many letters).
+    /// </summary>
+    private static string WidestLabel(TextMeshProUGUI measure)
     {
-        string longest = "";
+        string widest = "";
+        float width = -1f;
+        foreach (string token in AllLabels())
+        {
+            string text = Localization.instance.Localize(token);
+            float textWidth = measure.GetPreferredValues(text).x;
+            if (textWidth > width)
+            {
+                width = textWidth;
+                widest = text;
+            }
+        }
+
+        return widest;
+    }
+
+    private static IEnumerable<string> AllLabels()
+    {
         foreach (string token in OtherLabels)
         {
-            longest = Longer(longest, token);
+            yield return token;
         }
 
         foreach (string token in MountAttacks.AllLabels())
         {
-            longest = Longer(longest, token);
+            yield return token;
         }
-
-        return longest;
-    }
-
-    private static string Longer(string longest, string token)
-    {
-        string text = Localization.instance.Localize(token);
-        return text.Length > longest.Length ? text : longest;
     }
 
     private static RectTransform CreateStack(RectTransform parent)
