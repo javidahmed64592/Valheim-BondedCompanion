@@ -195,7 +195,10 @@ internal sealed class GearCard
             PetRole.Forager => Localization.instance.Localize("$bondedcompanion_perks_forager",
                 ScreenParts.Whole(Roles.RolePerks.ForagerRange(zdo)), ScreenParts.Whole(Roles.RolePerks.ForagerChance(zdo))),
             PetRole.Scout => Localization.instance.Localize("$bondedcompanion_perks_scout",
-                ScreenParts.Whole(Roles.RolePerks.ScoutRange(zdo)), ScreenParts.Whole(Roles.RolePerks.ScoutSpeed(zdo))),
+                ScreenParts.Whole(Roles.RolePerks.ScoutRange(zdo)), ScreenParts.Whole(Roles.RolePerks.ScoutSpeed(zdo)),
+                Roles.RolePerks.ShowsTrophies(zdo)
+                    ? Localization.instance.Localize("$bondedcompanion_perks_scout_trophies")
+                    : Localization.instance.Localize("$bondedcompanion_perks_scout_dots", Roles.RolePerks.ScoutTrophyLevel.ToString(CultureInfo.InvariantCulture))),
             PetRole.Hauler => Localization.instance.Localize("$bondedcompanion_perks_hauler", ScreenParts.Whole(Roles.RolePerks.HaulerCarry(zdo))),
             _ => "",
         };

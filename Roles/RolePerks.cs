@@ -68,11 +68,10 @@ internal static class RolePerks
     private static BondScaled _scoutRange;
     private static BondScaled _scoutSpeed;
     private static BondScaled _haulerCarry;
+    private static ConfigEntry<int> _scoutTrophyLevel;
 
     private static readonly HashSet<ZDOID> Warned = [];
 
-    /// <summary>The minimap pin a scout shows for each creature near it, and a scout at home for each enemy there.</summary>
-    private static readonly Dictionary<Character, Minimap.PinData> Pins = [];
     private static float _nextCheck;
     private static float _nextPins;
     private static float _lastWarning = float.MinValue;
@@ -96,9 +95,21 @@ internal static class RolePerks
             "How far from a scout, in metres, wild creatures show on your minimap", 60f, 4f, 200f);
         _scoutSpeed = new BondScaled(config, "Roles", "Scout Speed Bonus",
             "How much faster, in percent, you move with a scout nearby", 5f, 0.55f, 100f);
+        _scoutTrophyLevel = config.Bind("Roles", "Scout Trophy Icons Level", 5,
+            new ConfigDescription(
+                "From this bond level, a scout's minimap pins show each creature's trophy instead of a red (enemy) or green (animal) dot. (Synced with server)",
+                new AcceptableValueRange<int>(0, 100), new ConfigurationManagerAttributes { IsAdminOnly = true }));
         _haulerCarry = new BondScaled(config, "Roles", "Hauler Carry Weight",
             "How much more weight you can carry with a hauler nearby", 25f, 5f, 1000f);
     }
+
+    /// <summary>Whether a scout's minimap pins show the creatures' trophies: from <c>Scout Trophy Icons Level</c>.</summary>
+    public static bool ShowsTrophies(ZDO zdo)
+    {
+        return Bond.Level(zdo) >= _scoutTrophyLevel.Value;
+    }
+
+    public static int ScoutTrophyLevel => _scoutTrophyLevel.Value;
 
     /// <summary>Registers each role's status effect on its owner. Called from the plugin's Awake.</summary>
     public static void Register()
@@ -455,57 +466,33 @@ internal static class RolePerks
 
     /// <summary>
     /// Shows a pin on the minimap where each creature near the scout is now, calm or alerted, and each enemy a scout at
-    /// home spotted around its home; none without either.
+    /// home spotted around its home; none without either. From <c>Scout Trophy Icons Level</c>, a scout's pins show
+    /// the creatures' trophies.
     /// </summary>
     private static void UpdatePins(Character scout, ZDO zdo)
     {
-        Minimap minimap = Minimap.instance;
-        if (minimap == null)
-        {
-            return;
-        }
-
-        HashSet<Character> seen = [];
+        Dictionary<Character, bool> creatures = [];
         if (scout != null)
         {
             float range = ScoutRange(zdo);
+            bool trophies = ShowsTrophies(zdo);
             foreach (BaseAI ai in BaseAI.m_instances)
             {
                 Character creature = ai.m_character;
                 if (creature != null && !creature.IsDead() && !creature.IsPlayer() && !creature.IsTamed()
                     && Vector3.Distance(creature.transform.position, scout.transform.position) <= range)
                 {
-                    _ = seen.Add(creature);
+                    creatures[creature] = trophies;
                 }
             }
         }
 
-        seen.UnionWith(ScoutLookout.Spotted());
-        foreach (Character creature in seen)
+        foreach ((Character creature, bool trophies) in ScoutLookout.Spotted())
         {
-            if (Pins.TryGetValue(creature, out Minimap.PinData pin))
-            {
-                pin.m_pos = creature.transform.position;
-            }
-            else
-            {
-                Pins[creature] = minimap.AddPin(creature.transform.position, Minimap.PinType.Icon3, "", save: false, isChecked: false);
-            }
+            creatures[creature] = (creatures.TryGetValue(creature, out bool already) && already) || trophies;
         }
 
-        if (Pins.Count == seen.Count)
-        {
-            return;
-        }
-
-        foreach (Character creature in new List<Character>(Pins.Keys))
-        {
-            if (!seen.Contains(creature))
-            {
-                minimap.RemovePin(Pins[creature]);
-                _ = Pins.Remove(creature);
-            }
-        }
+        ScoutPins.Show(creatures);
     }
 
     /// <summary>A scout growls when an enemy starts hunting its owner.</summary>
