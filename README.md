@@ -163,6 +163,7 @@ On the world select screen, a world where you have pets at home shows how many, 
 ## Configuration
 
 Settings are in `BepInEx/config/javidahmed64592.bondedcompanion.cfg`: the keys, which animals you can bond with and what they eat, health, care, the bond, roles, gear and taming. Settings marked "(Synced with server)" use the server's values.
+Changes saved to the file apply straight away, in game or on a server; a server sends its synced settings to every player.
 
 Any part of the mod can be turned off by adding its name to `DisabledFeatures` under `[Debug]`: `Combat modes`, `Injury`, `Care`, `Hover text`, `Chat commands`, `Gear`, `Pet screen`, `Roles`, `Select screen`, `Riding`, `Base safety`, `Water`, `Taming` or `Babies`. `Select screen` also stops the mod asking the game at startup to make every creature model loadable, which it needs to show your companion at the menu.
 

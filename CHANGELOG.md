@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Settings apply live:** saving the config file applies the changes straight away, in game or on a server, without a restart. On a server, synced settings reach every player. The log lists the settings that changed.
+
 ## 0.1.1
 
 - A pet's head light is now a copy of the helmet's own light, so mods that change that light work on pets too. With Dvergr Headlamp 0.2.0, you can change the brightness of your pet's headlamp, and your companion keeps it from world to world.
