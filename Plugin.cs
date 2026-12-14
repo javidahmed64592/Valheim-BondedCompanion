@@ -65,10 +65,13 @@ public class BondedCompanionPlugin : BaseUnityPlugin
         {
             MainMenu.MenuPreview.PrepareAssets();
         }
+
+        ConfigReload.Watch(this, Logger);
     }
 
     private void OnDestroy()
     {
+        ConfigReload.Stop();
         _harmony?.UnpatchSelf();
     }
 }
