@@ -7,32 +7,31 @@ using Jotunn.Managers;
 
 namespace BondedCompanion.Core;
 
+/// <summary>
+/// Loads every embedded Translations/&lt;Language&gt;.json into Jotunn. Missing languages and keys fall back to English.
+/// </summary>
 internal static class Translations
 {
-    /// <summary>
-    /// Embedded translation files: BondedCompanion.Translations.<Language>.json
-    /// </summary>
-    private const string TranslationResourcePrefix = "BondedCompanion.Translations.";
+    private const string ResourcePrefix = "BondedCompanion.Translations.";
+    private const string ResourceSuffix = ".json";
 
-    /// <summary>
-    /// Loads every embedded Translations/<Language>.json. Missing languages fall back to English.
-    /// </summary>
     public static void Load()
     {
-        CustomLocalization loc = LocalizationManager.Instance.GetLocalization();
+        CustomLocalization localization = LocalizationManager.Instance.GetLocalization();
         Assembly assembly = Assembly.GetExecutingAssembly();
         foreach (string resource in assembly.GetManifestResourceNames())
         {
-            if (!resource.StartsWith(TranslationResourcePrefix, StringComparison.Ordinal) || !resource.EndsWith(".json", StringComparison.Ordinal))
+            if (!resource.StartsWith(ResourcePrefix, StringComparison.Ordinal)
+                || !resource.EndsWith(ResourceSuffix, StringComparison.Ordinal))
             {
                 continue;
             }
 
             string language = resource.Substring(
-                TranslationResourcePrefix.Length,
-                resource.Length - TranslationResourcePrefix.Length - ".json".Length);
+                ResourcePrefix.Length,
+                resource.Length - ResourcePrefix.Length - ResourceSuffix.Length);
             using StreamReader reader = new(assembly.GetManifestResourceStream(resource));
-            loc.AddJsonFile(language, reader.ReadToEnd());
+            localization.AddJsonFile(language, reader.ReadToEnd());
         }
     }
 }
