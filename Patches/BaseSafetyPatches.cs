@@ -48,3 +48,19 @@ internal static class Aoe_ShouldHit_Patch
         }
     }
 }
+
+/// <summary>
+/// The butcher's knife does nothing to pets and their babies. This runs in the game of the player who swings it, the
+/// only one that knows the weapon: the hit it sends on doesn't say.
+/// </summary>
+[HarmonyPatch(typeof(Character), nameof(Character.Damage))]
+[Feature(Features.BaseSafety)]
+internal static class Character_Damage_Patch
+{
+    private static bool Prefix(Character __instance, HitData hit)
+    {
+        using SlowCalls.Timer timer = SlowCalls.Time("Character_Damage");
+
+        return !BaseSafety.IsButcheringPet(__instance, hit);
+    }
+}

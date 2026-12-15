@@ -97,6 +97,7 @@ Type `/companion rest`, or aim Guard (Alt + H) at a bed, to send your companion 
 - **Take one along:** look at one of your pets at home and press **H**. It becomes your companion, and your current companion stays at home at your nearest bed for its kind.
 - **Life at home:** by day a pet roams around its bed and does its role's job there (see the collar card); at night it sleeps in a bed until morning. Pets at home are saved with your character and are only in the world while you are, so nothing can happen to them while you're away, and they only work while you're there.
 - **Safe around your base:** tame animals, bonded or not, do no damage to anything a player built or planted, and the fires of a player's hearth, campfire or brazier don't burn them.
+- **Safe from the butcher's knife:** it does nothing to pets, yours or another player's, or to their babies. Ordinary tames can still be slaughtered; release a pet first if you want to slaughter it.
 
 ## Commands
 

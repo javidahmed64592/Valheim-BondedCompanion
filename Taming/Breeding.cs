@@ -30,6 +30,12 @@ internal static class Breeding
     private static Vector3 _bornAt;
     private static float _nextAdopt;
 
+    /// <summary>Whether this is the baby of a player's pet, or one that has grown up but isn't bonded yet.</summary>
+    public static bool IsBornToPet(ZDO zdo)
+    {
+        return zdo.GetLong(BornToKey) != 0L;
+    }
+
     /// <summary>Before a tame's breeding tick: notes the owner of a pet that's about to give birth.</summary>
     public static void BeforeProcreate(Procreation procreation)
     {
