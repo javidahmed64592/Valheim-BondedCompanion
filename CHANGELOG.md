@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - **Settings apply live:** saving the config file applies the changes straight away, in game or on a server, without a restart. On a server, synced settings reach every player. The log lists the settings that changed.
 - **Butcher's knife:** it no longer hurts pets, yours or another player's, or their babies. Ordinary tames can still be slaughtered.
