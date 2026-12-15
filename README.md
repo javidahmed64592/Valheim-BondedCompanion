@@ -4,12 +4,12 @@
 
 # BondedCompanion
 
-Bond with your tames and make them your own: pets that travel between worlds with your character, fight at your side, ride with you, wear gear, take on roles and work at home. Feed, rest and pet them to grow your bond.
+Turn your tames into pets that give you bonuses. Take one with you to any world to fight, heal, scout, forage or carry for you, and keep the rest at home.
 
 ![Your companion beside your character on the select screen](https://github.com/javidahmed64592/Valheim-BondedCompanion/raw/main/images/character_select_wolf.png)
 
-Vanilla tames are livestock: they live in one world, get lost when you travel, and die for good.
-BondedCompanion lets each character keep a few tames as pets that belong to them and are worth looking after, and take one of them wherever they go.
+Each character can have up to 5 pets. One goes wherever you go, and the others live and work at home.
+Look after them to grow your bond, which makes them stronger and their bonuses bigger.
 
 This guide takes you from your first pet through everything the pet screen shows.
 
