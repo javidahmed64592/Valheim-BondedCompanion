@@ -1,7 +1,7 @@
 {
   "name": "BondedCompanion",
   "description": "Turn your tames into pets that give you bonuses. Take one with you to any world to fight, heal, scout, forage or carry for you, and keep the rest at home.",
-  "version_number": "0.2.0",
+  "version_number": "0.2.1",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2360",
     "ValheimModding-Jotunn-2.30.3"
